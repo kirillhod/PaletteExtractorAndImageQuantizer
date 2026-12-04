@@ -1243,13 +1243,14 @@ function handleResizeInput(side, commit) {
     return;
   }
   // Leave partial typing alone; the derived side and the clamped value follow when the
-  // field holds a usable number. Do not rebuild the working image yet: a slow typist
-  // walks the target through values like 1 and 12 px, and remapping the view through
-  // those resolutions hits the zoom limit and loses the zoom and pan. The change event
-  // (Enter, blur, or a spinner click) commits the field and rebuilds once.
+  // field holds a usable number. Typing previews live, and the canvas remaps from the
+  // last zoom/pan anchor, so an intermediate target cannot move the final view.
   if (!Number.isFinite(raw) || raw < 1) return;
   resizeState.value = Math.min(max, Math.max(1, Math.round(raw)));
   updateResizeUi();
+  commitSettingsHistory();
+  scheduleProcess();
+  sessionUrl?.syncUrlState();
 }
 
 resizeEnabled?.addEventListener('change', () => {

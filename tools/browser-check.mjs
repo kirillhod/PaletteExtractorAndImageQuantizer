@@ -824,10 +824,11 @@ async function runViewport(viewportWidth, viewportHeight, full) {
       });
     }
 
-    await check(`resize typing keeps the zoomed view at ${viewportWidth}px`, async () => {
+    await check(`resize typing previews live and keeps the view at ${viewportWidth}px`, async () => {
       // A touch keyboard types one digit at a time, often slower than the process
-      // debounce. Rebuilding at every intermediate value remaps the view through 1 px,
-      // where the zoom limit drops the scale, so the committed target lands at fit.
+      // debounce. The preview must follow those digits, and the view must remap from the
+      // last zoom/pan rather than from the intermediate working image: 4 px clamps the
+      // display scale, and chaining from it would land the final target at fit.
       const coverage = () =>
         evaluate(
           session,
@@ -872,12 +873,11 @@ async function runViewport(viewportWidth, viewportHeight, full) {
         })()`,
         true,
       );
-      await sleep(500);
+      await sleep(600);
       const midway = await coverage();
-      assert.equal(
-        midway.opaque,
-        midway.width,
-        'an intermediate digit does not rebuild the working image',
+      assert.ok(
+        midway.opaque < midway.width,
+        'the intermediate digit rebuilds the working image and updates the preview',
       );
 
       await evaluate(
@@ -893,7 +893,11 @@ async function runViewport(viewportWidth, viewportHeight, full) {
       );
       await sleep(1200);
       const after = await coverage();
-      assert.equal(after.opaque, after.width, 'the committed target keeps the zoomed view');
+      assert.equal(
+        after.opaque,
+        after.width,
+        'the final target is remapped from the anchor, not the clamped intermediate',
+      );
 
       const restored = await evaluate(
         session,
@@ -911,7 +915,7 @@ async function runViewport(viewportWidth, viewportHeight, full) {
       );
       assert.equal(restored, '64', 'the source size is back for the checks that follow');
       await sleep(600);
-      return `${before.opaque}/${before.width} -> ${midway.opaque}/${midway.width} -> ${after.opaque}/${after.width} opaque`;
+      return `${before.opaque}/${before.width} -> ${midway.opaque}/${midway.width} (live) -> ${after.opaque}/${after.width} opaque`;
     });
 
     if (full) {

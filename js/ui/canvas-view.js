@@ -74,6 +74,24 @@ export function createCanvasView(options) {
   let pinchDistance = 0;
   let pinchMidX = 0;
   let pinchMidY = 0;
+  /**
+   * The view the user last chose with a zoom, pan, fit, or frame change. Resize swaps
+   * remap from this anchor rather than from the current working image, so an
+   * intermediate target such as 1 px can hit the zoom limit without moving the final
+   * view. Interactive gestures move the anchor; a resize swap must not.
+   * @type {{ view:{scale:number,offsetX:number,offsetY:number}, image:{width:number,height:number}, frame:{width:number,height:number} }|null}
+   */
+  let viewAnchor = null;
+
+  /** Remember the current view and the image it was chosen on. */
+  function captureViewAnchor() {
+    if (!original) return;
+    viewAnchor = {
+      view: { scale, offsetX, offsetY },
+      image: { width: original.width, height: original.height },
+      frame: { width: frame.clientWidth, height: frame.clientHeight },
+    };
+  }
 
   /**
    * @param {ImageLike|null} image
@@ -127,6 +145,7 @@ export function createCanvasView(options) {
     offsetX = (width - original.width * scale) / 2;
     offsetY = (height - original.height * scale) / 2;
     autoFit = true;
+    captureViewAnchor();
     scheduleRender();
   }
 
@@ -138,6 +157,7 @@ export function createCanvasView(options) {
     offsetX = (width - original.width) / 2;
     offsetY = (height - original.height) / 2;
     autoFit = false;
+    captureViewAnchor();
     scheduleRender();
   }
 
@@ -159,6 +179,7 @@ export function createCanvasView(options) {
     offsetX = localX - imageX * scale;
     offsetY = localY - imageY * scale;
     autoFit = false;
+    captureViewAnchor();
     scheduleRender();
   }
 
@@ -170,6 +191,7 @@ export function createCanvasView(options) {
     offsetX += dx;
     offsetY += dy;
     autoFit = false;
+    captureViewAnchor();
     scheduleRender();
   }
 
@@ -650,6 +672,7 @@ export function createCanvasView(options) {
       );
       offsetX = next.offsetX;
       offsetY = next.offsetY;
+      captureViewAnchor();
     }
     renderNow();
     lastFrameWidth = width;
@@ -663,17 +686,7 @@ export function createCanvasView(options) {
      * @param {{ preserveView?: boolean }} [options]
      */
     setOriginal(image, options = {}) {
-      const previous = original
-        ? {
-            width: original.width,
-            height: original.height,
-            scale,
-            offsetX,
-            offsetY,
-            autoFit,
-          }
-        : null;
-      const previousFrame = { width: lastFrameWidth, height: lastFrameHeight };
+      const wasAutoFit = autoFit;
       original = image
         ? { width: image.width, height: image.height, data: image.data ?? null }
         : null;
@@ -683,21 +696,24 @@ export function createCanvasView(options) {
             ? toCanvas({ data: image.data, width: image.width, height: image.height })
             : null))
         : null;
+      if (!image) viewAnchor = null;
       reduced = null;
       reducedBuffer = null;
       errorMap = null;
       errorBuffer = null;
       worstPixels = null;
-      // Toggling Resize output swaps the working image under the same view. Remap the
-      // scale to the new resolution instead of fitting, which would throw away the user's
-      // zoom and pan. A fitted view stays fitted through the normal fit path.
-      if (options.preserveView && previous && !previous.autoFit && original) {
+      // Toggling Resize output or editing its width swaps the working image under the
+      // same view. Remap from the anchor of the last user gesture, not from the current
+      // working image: typing can pass through 1 px, where the display scale clamps, and
+      // chaining from that clamped state would lose the final view. A fitted view stays
+      // fitted through the normal fit path.
+      if (options.preserveView && viewAnchor && original && !wasAutoFit) {
         const next = mapViewToImage(
-          previous,
-          previous,
+          viewAnchor.view,
+          viewAnchor.image,
           original,
           { width: frame.clientWidth, height: frame.clientHeight },
-          previousFrame,
+          viewAnchor.frame,
         );
         scale = next.scale;
         offsetX = next.offsetX;

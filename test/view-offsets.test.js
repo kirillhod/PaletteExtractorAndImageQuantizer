@@ -91,6 +91,21 @@ test('the remapped scale stays inside the zoom limits', () => {
   assert.equal(next.offsetY, 350 - (350 / (40 * 600)) * 300 * 64);
 });
 
+test('remapping from a fixed anchor survives a clamped intermediate target', () => {
+  // Typing a size can pass through 1 px, where the display scale clamps at 64. The next
+  // swap must start from the anchored view again, not from the clamped intermediate, or
+  // the final view lands somewhere else.
+  const anchor = { scale: 2, offsetX: -200, offsetY: -100 };
+  const anchorImage = { width: 800, height: 600 };
+  const frame = { width: 1000, height: 700 };
+  const tiny = mapViewToImage(anchor, anchorImage, { width: 1, height: 1 }, frame, frame);
+  assert.equal(tiny.scale, 64);
+  assert.deepEqual(
+    mapViewToImage(anchor, anchorImage, { width: 400, height: 300 }, frame, frame),
+    { scale: 4, offsetX: -200, offsetY: -100 },
+  );
+});
+
 test('invalid dimensions leave the view untouched', () => {
   const view = { scale: 2, offsetX: 5, offsetY: 6 };
   assert.deepEqual(
