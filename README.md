@@ -4,7 +4,7 @@
 
 <p align="center"><strong>PEIQ</strong> · browser-local palette compiler</p>
 
-<p align="center">Extract 2–256 colors from any image, map it to built-in or imported palettes, dither, and export validated indexed PNGs, palette strips, reduced PNGs, and .hex/.gpl/.json files. Runs entirely in browser.</p>
+<p align="center">Extract 2-256 colors from any image, map it to built-in or imported palettes, dither, and export validated indexed PNGs, palette strips, reduced PNGs, and .hex/.gpl/.pal/.ase/.json files. Runs entirely in browser.</p>
 
 <p align="center">
   <a href="https://kirillhod.github.io/PaletteExtractorAndImageQuantizer/"><strong>Open the app</strong></a> ·
@@ -24,7 +24,7 @@
 | **Map** | Built-in or imported palettes · nearest color |
 | **Dither** | Error diffusion · Bayer 2/4/8 · blue noise |
 | **Check** | CIEDE2000 metrics · error map · 20 worst pixels |
-| **Export** | Indexed PNG · palette strip · reduced PNG · HEX/GPL/JSON |
+| **Export** | Indexed PNG · palette strip · reduced PNG · HEX/GPL/PAL/ASE/JSON |
 
 ## How it works
 
@@ -110,7 +110,7 @@ Measurements use the preview; fully transparent pixels are skipped.
 | **Indexed PNG** | `PLTE` and optional `tRNS`, at the smallest bit depth (1, 2, 4, or 8 bits) |
 | **Palette strip** | Exact `N×1` or `1×N` PNG |
 | **Reduced PNG** | RGBA for previews and sharing |
-| **Palette files** | `.hex`, `.gpl`, or `.json`; the HEX list also copies to the clipboard |
+| **Palette files** | `.hex`, `.gpl`, `.pal`, `.ase`, or `.json`; the HEX list also copies to the clipboard |
 
 Every export is decoded or parsed again and compared before the Save link appears; a mismatch blocks the download. PNG output is compressed losslessly: file size drops, the pixels and palette do not change. **Save** and **Copy** work on every validated result; PNGs copy as images where the browser allows it, palette files as text.
 

@@ -1,8 +1,10 @@
 // @ts-check
 import { paletteHexList } from '../core/palette.js';
+import { formatAsePalette, parseAsePalette } from '../core/formats/ase.js';
 import { formatGplPalette, parseGplPalette } from '../core/formats/gpl.js';
 import { formatHexPalette, parseHexPalette } from '../core/formats/hex.js';
 import { formatPaletteJson, parsePaletteJson } from '../core/formats/json.js';
+import { formatPalPalette, parsePalPalette } from '../core/formats/pal.js';
 import { copyText } from './dom.js';
 import {
   clearDownloadLinks,
@@ -224,31 +226,45 @@ export function createExportController(deps) {
     const id = beginExport('status.progressPaletteFile');
     if (!id) return;
     const formatValue = document.getElementById('palette-format')?.value;
-    const format = formatValue === 'gpl' ? 'gpl' : formatValue === 'json' ? 'json' : 'hex';
+    const format =
+      formatValue === 'gpl' ||
+      formatValue === 'json' ||
+      formatValue === 'pal' ||
+      formatValue === 'ase'
+        ? formatValue
+        : 'hex';
     const base = baseName(app.name);
     const colors = app.palette.map((entry) => entry.color);
     const expected = app.palette.map((entry) => entry.color);
-    let text;
-    let parsed;
+    const names = app.palette.map((entry) => entry.name);
+    /** @type {Uint8Array} */
+    let bytes;
+    let parsed = expected;
 
     try {
       if (format === 'gpl') {
-        text = formatGplPalette(
-          colors,
-          base,
-          app.palette.map((entry) => entry.name),
-        );
+        const text = formatGplPalette(colors, base, names);
         parsed = parseGplPalette(text).colors;
+        bytes = new TextEncoder().encode(text);
+      } else if (format === 'pal') {
+        const text = formatPalPalette(colors);
+        parsed = parsePalPalette(text).colors;
+        bytes = new TextEncoder().encode(text);
+      } else if (format === 'ase') {
+        bytes = formatAsePalette(colors, base, names);
+        parsed = parseAsePalette(bytes).colors;
       } else if (format === 'json') {
-        text = await formatPaletteJson(app.palette, {
+        const text = await formatPaletteJson(app.palette, {
           name: base,
           order: deps.getSortOrder(),
           space: deps.getColorSpace(),
         });
         parsed = parsePaletteJson(text).colors;
+        bytes = new TextEncoder().encode(text);
       } else {
-        text = formatHexPalette(colors);
+        const text = formatHexPalette(colors);
         parsed = parseHexPalette(text).colors;
+        bytes = new TextEncoder().encode(text);
       }
     } catch (error) {
       finishExport();
@@ -256,7 +272,7 @@ export function createExportController(deps) {
       return;
     }
 
-    const compareAlpha = format !== 'gpl';
+    const compareAlpha = format === 'hex' || format === 'json';
     const validation = validatePaletteColors(parsed, expected, compareAlpha, format);
     if (!validation.ok) {
       finishExport();
@@ -269,12 +285,16 @@ export function createExportController(deps) {
       return;
     }
 
-    const bytes = new TextEncoder().encode(text);
     showDownloadLinks(
       [
         {
           name: `${base}-palette.${format}`,
-          mime: format === 'json' ? 'application/json' : 'text/plain',
+          mime:
+            format === 'json'
+              ? 'application/json'
+              : format === 'ase'
+                ? 'application/octet-stream'
+                : 'text/plain',
           data: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
           validation,
         },
@@ -310,7 +330,7 @@ export function createExportController(deps) {
  * @param {{ r:number,g:number,b:number,a:number }[]} parsed
  * @param {{ r:number,g:number,b:number,a:number }[]} expected
  * @param {boolean} compareAlpha
- * @param {'hex'|'gpl'|'json'} format
+ * @param {'hex'|'gpl'|'json'|'pal'|'ase'} format
  * @returns {{ ok:boolean, detail:string }}
  */
 function validatePaletteColors(parsed, expected, compareAlpha, format) {
@@ -329,7 +349,7 @@ function validatePaletteColors(parsed, expected, compareAlpha, format) {
       return { ok: false, detail: `color ${i + 1} does not round-trip` };
     }
   }
-  const alphaNote = compareAlpha ? '' : '; alpha not stored by GPL';
+  const alphaNote = compareAlpha ? '' : `; alpha not stored by ${format.toUpperCase()}`;
   return {
     ok: true,
     detail: `${expected.length} colors · .${format} · RGB exact${alphaNote}`,

@@ -12,9 +12,9 @@ Sections: §10, §12.
 
 ## 10. Testing
 
-> **v1.0.0 scope:** tests for QA metrics, palette editing, presets, `.ase`/CSS/DTCG
-> exports, manifest, and deep links are post-1.0 reference. The release suite covers the
-> lean feature matrix in §2.
+> **v1.0.0 scope:** tests for QA metrics, palette editing, presets, CSS/DTCG exports,
+> manifest, and deep links are post-1.0 reference. The release suite covers the lean
+> feature matrix in §2.
 
 ### 10.1 Framework
 
@@ -46,7 +46,7 @@ Sections: §10, §12.
 | `map.test.js` | exact/LUT modes, tie-break, alpha, compliance |
 | `dither.test.js` | kernels, serpentine, strength, edge stop, Bayer, blue noise, compliance |
 | `png.test.js` | encode/decode, filters 0–4, bit depths, tRNS, packing, round-trip, native compression and stored fallback |
-| `formats.test.js` | .hex/.gpl/.pal/.json round-trips |
+| `formats.test.js` | .hex/.gpl/.pal/.ase/.json round-trips |
 | `palettes.test.js` | built-in counts/values, import parsers |
 | `metrics.test.js` | ΔE stats, p95, worst pixels, compliance |
 | `pipeline.test.js` | stage composition, preview vs final params |
@@ -123,8 +123,8 @@ Sections: §10, §12.
 ## 12. Export contracts
 
 > **v1.0.0 scope:** native palette JSON, palette strip, indexed PNG, reduced RGBA PNG,
-> `.hex`, and `.gpl`. The `.pal`/`.css`/`.tokens.json`/`.ase` exports, QA report, and
-> manifest below are post-1.0 reference and are not release-blocking.
+> `.hex`, and `.gpl`; `.pal` and `.ase` arrived in 1.8. The `.css`/`.tokens.json` exports,
+> QA report, and manifest below are post-1.0 reference and are not release-blocking.
 
 ### 12.1 Native palette JSON
 
@@ -200,14 +200,17 @@ Zlib:
 |---|---|
 | `.hex` | One `#rrggbb` per line, lowercase, no blank lines except an optional trailing newline |
 | `.gpl` | `GIMP Palette`, `Name:`, `Columns:`, `#`, then `R G B\tName` |
-| `.pal` | JASC: `JASC-PAL`, `0100`, count, then `R G B` *(post-1.0)* |
+| `.pal` | JASC: `JASC-PAL`, `0100`, count, then `R G B`; RGB only |
+| `.ase` | Adobe Swatch Exchange 1.0: `ASEF`, version 1.0, a group named after the palette, `RGB ` entries with UTF-16BE names, normal color type; RGB only |
 | `.css` | `:root { --peiq-color-1: #rrggbb; ... }` *(post-1.0)* |
 | `.tokens.json` | DTCG `color` object *(post-1.0)* |
-| `.ase` | Adobe Swatch Exchange *(post-1.0)* |
 | Manifest | §12.6 *(post-1.0)* |
 | QA JSON | §12.5 *(post-1.0)* |
 
-All text formats use LF and UTF-8. No BOM.
+All text formats use LF and UTF-8. No BOM. `.ase` is binary: the version, block counts,
+block lengths, and name lengths are big-endian unsigned integers, and RGB channels are
+big-endian IEEE-754 floats in 0..1. Neither `.pal` nor `.ase` stores alpha; their export
+validation compares RGB and names the omitted alpha in the result.
 
 ### 12.5 QA report
 

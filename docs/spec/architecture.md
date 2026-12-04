@@ -272,8 +272,8 @@ No error may be swallowed. Every warning is visible in the status bar and in the
 
 ## 14. File-by-file implementation checklist
 
-> **Scope note.** Every row exists today except five reference rows that did not ship:
-> `js/core/formats/ase.js`, `css.js`, `dtcg.js`, `manifest.js`, and `js/core/log.js`. They
+> **Scope note.** Every row exists today except four reference rows that did not ship:
+> `js/core/formats/css.js`, `dtcg.js`, `manifest.js`, and `js/core/log.js`. They
 > keep the intended shape of those features; creating one needs a scope decision in the
 > spec and an entry in the decision log. The feature matrix in §2 and milestones in
 > `docs/history/milestones.md` §15 are authoritative.
@@ -390,7 +390,7 @@ Legend: **S** = signatures/notes, **T** = required tests.
 | `js/core/formats/hex.js` | Read/write `.hex` | `formats.test.js` |
 | `js/core/formats/gpl.js` | Read/write `.gpl` | `formats.test.js` |
 | `js/core/formats/pal.js` | Read/write JASC `.pal` | `formats.test.js` |
-| `js/core/formats/ase.js` | Read/write Adobe `.ase` | `ase.test.js` |
+| `js/core/formats/ase.js` | Read/write Adobe `.ase` | `formats.test.js` |
 | `js/core/formats/css.js` | CSS variables | `formats.test.js` |
 | `js/core/formats/dtcg.js` | DTCG tokens | `formats.test.js` |
 | `js/core/formats/json.js` | Native palette JSON read/write | `formats.test.js` |

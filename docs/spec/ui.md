@@ -124,13 +124,14 @@ becomes the button’s `aria-label`.
   2–256 via a range plus a numeric field (kept in sync; commits clamp and empty falls back
   to 16), working space, with refinement defaulting on for median cut and Wu. **Default:
   Wu, K=16, Oklab.**
-- Map: built-in target palette (PICO-8, Game Boy, C64, ZX Spectrum, EGA), "Load palette
-  file…" for `.hex`, `.gpl`, `.pal`, `.json`, and 1×N/N×1 PNG strips, transparent index,
-  alpha threshold. Map does not extract colors: the target palette is used as-is and the
-  extractor settings apply only in Extract mode. The hint and the Help section explain
-  that every pixel becomes the nearest color in the target palette and that the right half
-  of the preview is the result. The transparent index defaults to **None** in both modes;
-  choosing one removes that entry from the preview and the indexed/strip output. When the
+- Map: ten built-in target palettes (PICO-8, Game Boy, C64, ZX Spectrum, EGA, NES, CGA,
+  Apple II, MSX, Teletext), "Load palette file…" for `.hex`, `.gpl`, `.pal`, `.json`, and
+  1×N/N×1 PNG strips, transparent index, alpha threshold. Map does not extract colors:
+  the target palette is used as-is and the extractor settings apply only in Extract mode.
+  The hint and the Help section explain that every pixel becomes the nearest color in the
+  target palette and that the right half of the preview is the result. The transparent
+  index defaults to **None** in both modes; choosing one removes that entry from the
+  preview and the indexed/strip output. When the
   image has transparency and no index is chosen, indexed export reserves the cheapest
   entry and names it in the export result. A restored session keeps the target palette name
   it showed, including imported files.
@@ -238,8 +239,8 @@ becomes the button’s `aria-label`.
 - Secondary: "Palette strip", "Reduced PNG", "Copy HEX".
 - Every completed export appears as a validated file row with **Save file** and **Copy**.
   Copy uses the already validated bytes: PNG results are written to the clipboard as
-  `image/png`; `.hex`, `.gpl`, and `.json` results are copied as text. Copy is never
-  offered before validation and never replaces Save.
+  `image/png`; `.hex`, `.gpl`, `.pal`, and `.json` results are copied as text. `.ase` is
+  binary and saves only. Copy is never offered before validation and never replaces Save.
 - While an export runs, show an indeterminate bar pinned to the top edge of the panel and
   put the stage in the status bar; mark the panel `aria-busy`, keep the previous validated
   block mounted and inert, and disable every export/copy button.
@@ -255,7 +256,7 @@ becomes the button’s `aria-label`.
   is decoded and compared to the index map.
 - Strip orientation toggle `N×1` / `1×N` with a filename preview.
 - Contract summary before download: `K`, bit depth, transparent index, dimensions.
-- Palette-file exports: `.hex`, `.gpl`, and native `.json`.
+- Palette-file exports: `.hex`, `.gpl`, `.pal`, `.ase`, and native `.json`.
 - After validation, show a `Save <file>` link. The actual file write is a real user
   gesture; browsers may block an async automatic download after a worker response. No
   silent auto-download.

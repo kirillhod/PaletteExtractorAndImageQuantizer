@@ -15,23 +15,23 @@ Sections: §1, §2, §3, §13, §19.
 ### 1.1 One sentence
 
 A browser-local **palette compiler** that turns one image into palette-compliant,
-engine-ready assets — indexed PNG, palette strip, reduced PNG, and `.hex`/`.gpl`/`.json`
-palette files — with deterministic output and no uploads.
+engine-ready assets - indexed PNG, palette strip, reduced PNG, and `.hex`/`.gpl`/`.pal`/
+`.ase`/`.json` palette files - with deterministic output and no uploads.
 
 ### 1.2 Target users
 
 | User | Job to be done |
 |---|---|
 | Indie pixel artist | Constrain a sprite or tileset to a fixed palette, preview dithering, and export an indexed PNG that imports cleanly. |
-| Hobbyist / game jam developer | Match art to PICO-8, Game Boy, C64, ZX Spectrum, or EGA without installing an editor. |
-| UI / brand designer | Extract a small palette from an image and save HEX/GPL/JSON for a design system. |
+| Hobbyist / game jam developer | Match art to PICO-8, Game Boy, C64, ZX Spectrum, EGA, NES, CGA, Apple II, MSX, or Teletext without installing an editor. |
+| UI / brand designer | Extract a small palette from an image and save HEX/GPL/PAL/ASE/JSON for a design system. |
 
 ### 1.3 What v1.0.0 is
 
 - A single-page, static, local-only web tool.
 - An extractor **and** a fixed-palette mapper for one image at a time.
 - A producer of a small, validated handoff set: indexed PNG, palette strip, reduced RGBA
-  PNG, HEX copy, and palette files in `.hex`, `.gpl`, and `.json`.
+  PNG, HEX copy, and palette files in `.hex`, `.gpl`, `.pal`, `.ase`, and `.json`.
 - Deterministic for a fixed browser version + parameters + seed.
 - Two complete themes, dark and light, with automatic system detection, a 3-state header
   toggle (auto / light / dark), persisted preference, and no mixed tokens.
@@ -84,7 +84,7 @@ add it to the 1.0 release without a scope decision and a spec update.
 | F-10 | Indexed PNG export with reserved transparent index | MUST | M2 | Bit depth rule, `PLTE`/`tRNS`, round-trip equality |
 | F-11 | 1×N / N×1 palette strip export + validation | MUST | M1 | Exact dimensions, no profile, every pixel validated |
 | F-12 | Reduced RGBA PNG + HEX copy | MUST | M1 | Download or copy the current palette without changing order |
-| F-13 | Palette exports: `.hex`, `.gpl`, `.json` | MUST | M3 | Round-trip to the same colors; no manifest or extra formats in v1.0 |
+| F-13 | Palette exports: `.hex`, `.gpl`, `.pal`, `.ase`, `.json` | MUST | M3, 1.8 | Round-trip to the same colors; no manifest or other extra formats |
 | F-14 | Export validation, progress, and one-at-a-time lock | MUST | M3 | Decode/compare before Save; all buttons disabled while busy; progress visible |
 | F-15 | Responsive layout + keyboard + ARIA | MUST | M4 | Usable at 360 px; all controls reachable by keyboard |
 | F-16 | Static deploy on GitHub Pages | MUST | M4 | HTTPS page loads; worker and all assets resolve under the repo subpath |
@@ -263,8 +263,7 @@ current as of `v1.7.2` (2026-12-04); an open row that has a roadmap proposal nam
 | Palette swap / recolor preview | Open — R-5 | Needs a second palette and index contract |
 | Manifest + QA JSON | Open, low priority | Only valuable with batch/CI, which is not planned |
 | `.pal` import | Shipped in M2 | Parses into the same color list as the other importers |
-| `.pal` and `.ase` export | Open — R-3 | Aseprite and GIMP handoff; `.hex`, `.gpl`, `.json` cover the rest |
-| `.css` and DTCG token export | Open — R-9 | Design-token consumers are a separate audience |
+| `.css` and DTCG token export | Open - R-9 | Design-token consumers are a separate audience |
 | Help guide with 12+ topics, deep links | Open — R-4 | Extraction and mapping guides exist; long-form content is a separate project |
 | Batch/ZIP, CLI, WASM, API | Not planned for v1.x | The landscape refresh shows batch/API is already served by free tools; conflicts with local-first simplicity |
 | Animation frames, NES banks, palette cycling, min-churn | Not planned for v1.x | Needs a different data model and asset pipeline |
@@ -322,7 +321,6 @@ describes what shipped, which is why a proposal can sit past the version it name
 
 | ID | Item | State | Proposed for | Done when |
 |---|---|---|---|---|
-| R-3 | Extra palette formats: `.pal` and `.ase` export | Open: `.pal` imports, no export | 1.8 | Both formats parse back to the identical color list and order; the download aborts on a mismatch. |
 | R-4 | Help deep links and the wider 12+ topic guide | Open: extraction and mapping guides exist, without deep links | Unassigned | Every guide topic has its own URL and opens from Help without scrolling; external links still open only on click. |
 | R-5 | Palette roles, presets, palette swap | Open | Unassigned | Roles survive reorder and export; presets are deterministic and reversible; the swap preview exports validated output. |
 | R-6 | Batch/ZIP, CLI, WASM, print/CMYK, neural quantization, accounts | Not planned; see §19 | — | — |
@@ -333,5 +331,3 @@ describes what shipped, which is why a proposal can sit past the version it name
   `Next` row in [`docs/agent/status.md`](../agent/status.md) points at it.
 - IDs are never reused. A closed or rejected row is removed, so gaps such as R-1 and R-2
   are normal.
-- `1.7` shipped other work instead, so R-3 stays open past the version it first named;
-  [`releases.md`](../history/releases.md) §17 has the detail.

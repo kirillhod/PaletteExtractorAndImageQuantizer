@@ -99,12 +99,22 @@ function renderDownloadLinks() {
     copy.setAttribute('aria-label', t('export.copyFileAria', { name: file.name }));
     copy.addEventListener('click', () => copyFile(file));
 
-    row.append(link, copy);
+    row.append(link);
+    // ASE is binary and the clipboard copy path is text-only, so it saves only.
+    if (isCopyable(file.mime)) row.append(copy);
     host.append(row);
   }
 
   host.hidden = false;
   pulseNextRender = false;
+}
+
+/**
+ * @param {string} mime
+ * @returns {boolean}
+ */
+function isCopyable(mime) {
+  return mime === 'image/png' || mime === 'text/plain' || mime === 'application/json';
 }
 
 /**

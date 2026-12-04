@@ -766,6 +766,65 @@ async function runViewport(viewportWidth, viewportHeight, full) {
     }
 
     if (full) {
+      await check('palette files export PAL and ASE with validated bytes', async () => {
+        const results = {};
+        for (const format of ['pal', 'ase']) {
+          const deadline = Date.now() + CHECK_TIMEOUT;
+          for (;;) {
+            const ready = await evaluate(
+              session,
+              `Boolean(document.querySelector('#download-result a[download$="-palette.${format}"]'))`,
+            );
+            if (ready) break;
+            const failure = await evaluate(
+              session,
+              "document.querySelector('.peiq-toast--error')?.textContent ?? ''",
+            );
+            if (failure) throw new Error(`${format} export failed: ${failure}`);
+            await evaluate(
+              session,
+              `(() => {
+                const select = document.getElementById('palette-format');
+                select.value = '${format}';
+                select.dispatchEvent(new Event('change', { bubbles: true }));
+                document.getElementById('export-palette').click();
+              })()`,
+              true,
+            );
+            if (Date.now() > deadline) {
+              throw new Error(`${format} export timed out after ${CHECK_TIMEOUT} ms`);
+            }
+            await sleep(150);
+          }
+          results[format] = await evaluate(
+            session,
+            `(async () => {
+              const link = document.querySelector('#download-result a[download$="-palette.${format}"]');
+              const bytes = new Uint8Array(await (await fetch(link.href)).arrayBuffer());
+              const view = new DataView(bytes.buffer);
+              return {
+                name: link.download,
+                size: bytes.length,
+                text: new TextDecoder().decode(bytes),
+                signature: [...bytes.subarray(0, 4)],
+                blocks: view.getUint32(8, false),
+                hasCopy: Boolean(link.parentElement.querySelector('button')),
+              };
+            })()`,
+          );
+        }
+        assert.match(results.pal.text, /^JASC-PAL\n0100\n\d+\n/);
+        assert.equal(results.pal.name.endsWith('-palette.pal'), true);
+        assert.equal(results.pal.hasCopy, true);
+        assert.deepEqual(results.ase.signature, [65, 83, 69, 70]);
+        assert.equal(results.ase.name.endsWith('-palette.ase'), true);
+        assert.ok(results.ase.blocks >= 3, `expected group and colors, got ${results.ase.blocks}`);
+        assert.equal(results.ase.hasCopy, false, 'binary ASE saves only');
+        return `${results.pal.size} PAL bytes, ${results.ase.size} ASE bytes`;
+      });
+    }
+
+    if (full) {
       await check('keyboard focus order reaches every control with a visible ring', async () => {
         const positive = await evaluate(
           session,
