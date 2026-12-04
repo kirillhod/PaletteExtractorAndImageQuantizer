@@ -633,18 +633,26 @@ async function buildWorkingImage(signature) {
   app.outputWidth = fullTarget.width;
   app.outputHeight = fullTarget.height;
 
+  // Resize changes the working resolution, not the view: keep the user's zoom and pan
+  // scaled to the new pixel grid. Loading a new file still fits from scratch.
   if (enabled) {
-    canvasView.setOriginal({
-      width: working.width,
-      height: working.height,
-      data: working.data,
-    });
+    canvasView.setOriginal(
+      {
+        width: working.width,
+        height: working.height,
+        data: working.data,
+      },
+      { preserveView: true },
+    );
   } else {
-    canvasView.setOriginal({
-      width: app.width,
-      height: app.height,
-      bitmap: app.originalBitmap,
-    });
+    canvasView.setOriginal(
+      {
+        width: app.width,
+        height: app.height,
+        bitmap: app.originalBitmap,
+      },
+      { preserveView: true },
+    );
   }
 
   app.workingSignature = signature;

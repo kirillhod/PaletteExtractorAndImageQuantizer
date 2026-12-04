@@ -210,3 +210,24 @@ section numbers below are its original ones.
       color-assignment rule changed.
 - [x] `APP_VERSION` and `package.json` = `1.9.0`.
 - [x] Annotated tag `v1.9.0` on the version-bump commit.
+
+### v1.9.1
+
+**Changelog**
+
+- Changing **Resize output** or its width, height, kernel, or palette source keeps the
+  current zoom and pan. The scale is remapped to the new working resolution, so the same
+  image region stays on screen at the same size; a fitted view stays fitted, and loading
+  another image still fits from scratch.
+
+- [x] `npm test` 275 passing plus 20 browser checks at 1280x900 and 360x800.
+- [x] Manual browser pass at 1440 px and 360 px, English and Russian: fit and zoomed views,
+      resize on, width edits, resize off, the derived side, and no horizontal overflow.
+      Chrome and Edge paths are covered by the smoke suite; Firefox, Safari, and touch
+      gestures remain manual (L-8).
+- [x] README screenshots and `assets/og-image.png` stay current: the visible layout is
+      unchanged and the captures show the same fit view, so no capture differs.
+- [x] URL `v=1`, session record v2, palette JSON v1, and the export filenames stay
+      compatible. `ALGORITHM_VERSION` stays 5 because no color-assignment rule changed.
+- [x] `APP_VERSION` and `package.json` = `1.9.1`.
+- [x] Annotated tag `v1.9.1` on the version-bump commit.

@@ -367,7 +367,7 @@ export const EN_MESSAGES = {
   'help.resizeLead': 'Resize output sets the exported pixel size before mapping.',
   'help.resizeSizeLabel': 'Size',
   'help.resizeSize':
-    'Turn it on in Extract, then edit width or height; the other side follows the source aspect ratio. The result never upscales past the source or crops. Both canvas halves, picking, and QA use the resized image.',
+    'Turn it on in Extract, then edit width or height; the other side follows the source aspect ratio. The result never upscales past the source or crops. Both canvas halves, picking, and QA use the resized image. Changing the size keeps your current zoom and pan.',
   'help.resizeKernel':
     'Area averages every overlapping source pixel with alpha weighting and is the default. Nearest keeps exact source pixels for pixel art.',
   'help.resizePalette':

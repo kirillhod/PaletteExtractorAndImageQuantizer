@@ -1,5 +1,5 @@
 // @ts-check
-import { recenterOffsets } from '../core/view-offsets.js';
+import { mapViewToImage, recenterOffsets } from '../core/view-offsets.js';
 import { clampCanvasZoom } from '../core/zoom.js';
 
 /**
@@ -660,8 +660,20 @@ export function createCanvasView(options) {
   return {
     /**
      * @param {OriginalInput|null} image
+     * @param {{ preserveView?: boolean }} [options]
      */
-    setOriginal(image) {
+    setOriginal(image, options = {}) {
+      const previous = original
+        ? {
+            width: original.width,
+            height: original.height,
+            scale,
+            offsetX,
+            offsetY,
+            autoFit,
+          }
+        : null;
+      const previousFrame = { width: lastFrameWidth, height: lastFrameHeight };
       original = image
         ? { width: image.width, height: image.height, data: image.data ?? null }
         : null;
@@ -676,6 +688,24 @@ export function createCanvasView(options) {
       errorMap = null;
       errorBuffer = null;
       worstPixels = null;
+      // Toggling Resize output swaps the working image under the same view. Remap the
+      // scale to the new resolution instead of fitting, which would throw away the user's
+      // zoom and pan. A fitted view stays fitted through the normal fit path.
+      if (options.preserveView && previous && !previous.autoFit && original) {
+        const next = mapViewToImage(
+          previous,
+          previous,
+          original,
+          { width: frame.clientWidth, height: frame.clientHeight },
+          previousFrame,
+        );
+        scale = next.scale;
+        offsetX = next.offsetX;
+        offsetY = next.offsetY;
+        autoFit = false;
+        scheduleRender();
+        return;
+      }
       autoFit = true;
       fit();
       scheduleRender();

@@ -293,6 +293,10 @@ becomes the button’s `aria-label`.
   Resized), both halves share the target size, and picking and the loupe read the resized
   pixels. QA compares the mapped target with the resized source. With resize off, the left
   half is the full-resolution decode.
+- Changing a resize setting MUST keep the view: the image point under the frame center
+  stays centered and the working image keeps its on-screen size, so the scale is remapped
+  to the new pixel grid instead of resetting to fit. A fitted view stays fitted, and
+  loading another image still fits from scratch.
 - Pixelated rendering at ≥100%; smooth below. The error map replaces the mapped preview
   on the right half when enabled, using the same pan, zoom, and divider; numbered markers
   locate the worst pixels from the QA list. Palette-swap previews are post-1.0.
