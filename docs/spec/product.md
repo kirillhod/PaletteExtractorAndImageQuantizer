@@ -92,11 +92,11 @@ add it to the 1.0 release without a scope decision and a spec update.
 | F-18 | Help: `?` tooltips, How-it-works, references, credits | MUST | M3–M4 | Every non-obvious control has a tooltip; references open only on click; nothing auto-opens |
 
 **v1.1 (complete):** minimal palette editor + locks, ΔE00 summary/error
-map/worst pixels, URL state. **Later/not planned for v1.x:** palette roles, contrast
-matrix, presets, palette swap, manifest/QA JSON, `.pal`/`.css`/`.ase`/DTCG exports, deep
-links, 12+ guide topics, batch/ZIP, CLI/WASM, animation, NES banks, Yliluoma, exact
-mapping for photos, SSIM/APCA, palette cycling, min-churn, print/CMYK, neural
-quantization, accounts/cloud. See §19.
+map/worst pixels, URL state. **v1.9 (complete):** output resize with the palette-source
+option. **Later/not planned for v1.x:** palette roles, contrast matrix, presets, palette
+swap, manifest/QA JSON, `.css`/DTCG exports, deep links, 12+ guide topics, batch/ZIP,
+CLI/WASM, animation, NES banks, Yliluoma, exact mapping for photos, SSIM/APCA, palette
+cycling, min-churn, print/CMYK, neural quantization, accounts/cloud. See §19.
 
 ---
 
@@ -251,7 +251,7 @@ palette files are copied.
 
 The v1.0 scope decision parked these items. Nothing here is release-blocking for `1.0.0`,
 and none starts without a new scope decision and a matching spec update. Statuses are
-current as of `v1.8.0` (2026-12-04); an open row that has a roadmap proposal names it.
+current as of `v1.9.0` (2026-12-04); an open row that has a roadmap proposal names it.
 
 | Item | Status | Why it stays where it is |
 |---|---|---|
@@ -291,7 +291,7 @@ append-only history.
   [`docs/agent/status.md`](../agent/status.md) points at it.
 - An empty table means nothing is known, not that nothing is wrong.
 
-Last reviewed 2026-12-04, after `v1.8.0`.
+Last reviewed 2026-12-04, after `v1.9.0`.
 
 ### 20.1 Known issues
 
@@ -305,7 +305,7 @@ No open defects are known as of the 2026-12-04 review.
 | ID | Behavior | Why it stays | Reference |
 |---|---|---|---|
 | L-1 | Indexed PNG transparency is binary; semi-transparent pixels become one declared index and raise a warning. | PNG `tRNS` stores one alpha byte per palette entry, so partial alpha cannot round-trip; the contract prefers a validated file over a lossy promise. | §5.4, §12.3 |
-| L-2 | The mapping preview is scaled by area above a 4,194,304-pixel budget; export always re-decodes at full resolution. | The canvas is a preview, not the artifact; keeping the whole image at full size would cost memory without improving the export. | §4.5, §9.2 |
+| L-2 | The mapping preview is scaled by area above a 4,194,304-pixel budget; export always re-decodes at full resolution. | The canvas is a preview, not the artifact; keeping the whole image at full size would cost memory without improving the export. Export applies the enabled resize only after the fresh full-resolution decode. | §4.5, §9.2 |
 | L-3 | One image at a time, file ≤ 64 MiB, pixels ≤ 16,777,216. | Caps are enforced before allocation so a decompression bomb or an absurd dimension cannot exhaust the tab. | §3.3, §11 |
 | L-4 | The extractor takes 2–256 colors; an imported or edited palette may hold 1–256 entries. | The lower bound belongs to extraction (one color is not a palette to choose from), while single-color palettes stay valid as data. | §2 F-05, Appendix A |
 | L-5 | The site is available in English and Russian only. | Documentation stays English; each added locale is a full message table that must stay in step with every UI change. | §8.11 |
@@ -324,7 +324,6 @@ describes what shipped, which is why a proposal can sit past the version it name
 | R-4 | Help deep links and the wider 12+ topic guide | Open: extraction and mapping guides exist, without deep links | Unassigned | Every guide topic has its own URL and opens from Help without scrolling; external links still open only on click. |
 | R-5 | Palette roles, presets, palette swap | Open | Unassigned | Roles survive reorder and export; presets are deterministic and reversible; the swap preview exports validated output. |
 | R-6 | Batch/ZIP, CLI, WASM, print/CMYK, neural quantization, accounts | Not planned; see §19 | — | — |
-| R-8 | Output resize with a palette-source option | Open | 1.9 | A width or height sets the output and the other side is derived; no upscale or crop; the palette comes from the output size or the original; indexed and reduced export, the canvas, and QA use the target size, and export re-decodes at full resolution with a warning. |
 | R-9 | Palette formats: `.css` and DTCG tokens | Open | Unassigned | Each format parses back to the identical color list; the download aborts on a mismatch. |
 
 - `Unassigned` means no version is approved yet. Approval sets the version here and the

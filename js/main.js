@@ -11,6 +11,7 @@ import {
 } from './core/palette.js';
 import { pickedMarkersFromArray } from './core/picked-markers.js';
 import { previewSize } from './core/preview-size.js';
+import { resizeImage, resizeTarget } from './core/resize.js';
 import { APP_VERSION } from './core/version.js';
 import { BUILTIN_PALETTES } from './core/palettes/builtin.js';
 import { parsePaletteFile } from './core/palettes/import.js';
@@ -72,6 +73,17 @@ const importPalette = document.getElementById('import-palette');
 const transparentIndex = /** @type {HTMLSelectElement|null} */ (document.getElementById('transparent-index'));
 const alphaThreshold = /** @type {HTMLInputElement|null} */ (document.getElementById('alpha-threshold'));
 const alphaThresholdValue = document.getElementById('alpha-threshold-value');
+const resizeEnabled = /** @type {HTMLInputElement|null} */ (document.getElementById('resize-enabled'));
+const resizeFields = document.getElementById('resize-fields');
+const resizeWidth = /** @type {HTMLInputElement|null} */ (document.getElementById('resize-width'));
+const resizeHeight = /** @type {HTMLInputElement|null} */ (document.getElementById('resize-height'));
+const resizeKernel = /** @type {HTMLSelectElement|null} */ (document.getElementById('resize-kernel'));
+const resizePaletteSource = /** @type {HTMLSelectElement|null} */ (
+  document.getElementById('resize-palette-source')
+);
+const resizeMaxHint = document.getElementById('resize-max-hint');
+const resizePaletteHint = document.getElementById('resize-palette-hint');
+const railPreviewHint = document.getElementById('rail-preview-hint');
 const ditherMethod = /** @type {HTMLSelectElement|null} */ (document.getElementById('dither-method'));
 const ditherStrength = /** @type {HTMLInputElement|null} */ (document.getElementById('dither-strength'));
 const ditherStrengthValue = document.getElementById('dither-strength-value');
@@ -107,6 +119,8 @@ const app = {
   height: 0,
   /** @type {ImageData|null} */
   preview: null,
+  /** @type {ImageData|null} */
+  sourcePreview: null,
   /** @type {{ data: Uint8ClampedArray, width:number, height:number }|null} */
   reduced: null,
   /** @type {ImageBitmap|null} */
@@ -119,7 +133,17 @@ const app = {
   previewBusy: false,
   exportRequestId: 0,
   exportBusy: false,
+  outputWidth: 0,
+  outputHeight: 0,
+  workingSignature: '',
 };
+
+const resizeState = {
+  /** @type {'width'|'height'} */
+  side: 'width',
+  value: 0,
+};
+let workingPending = '';
 
 const palettePreview = createPalettePreview({
   getPalette: () => app.palette,
@@ -236,6 +260,7 @@ const paletteEditor = createPaletteEditor({
   onPaletteEdited: () => {
     settingsBaseline = null;
     if (mode === 'map') fixedColors = app.palette.map((entry) => ({ ...entry.color }));
+    updateResizeUi();
   },
   requestPreview: () => processPreview(),
   scheduleSessionSave: () => scheduleSessionSave(),
@@ -276,6 +301,8 @@ sessionUrl = createSessionUrl({
   getImportedName: () => importedName,
   getPaletteName: () => paletteEditor.getPaletteName(),
   getControlsParams: () => controls.getParams(),
+  getResizeState: () => getResizeParams(),
+  applyResizeState: (resize) => applyResizeState(resize),
   setMode: (next) => setMode(next),
   loadFile: (file, restore) => loadFile(file, restore),
   updateDitherLabels: () => updateDitherLabels(),
@@ -455,6 +482,7 @@ function readSettings() {
     ...controls.getParams(),
     dither: readDitherSettings(),
     alphaThreshold: Number(alphaThreshold?.value ?? 128),
+    resize: getResizeParams(),
   };
 }
 
@@ -463,6 +491,8 @@ function settingsEqual(next, previous) {
   if (!next || !previous) return false;
   const nextDither = next.dither ?? {};
   const previousDither = previous.dither ?? {};
+  const nextResize = next.resize ?? {};
+  const previousResize = previous.resize ?? {};
   return (
     next.method === previous.method &&
     next.colors === previous.colors &&
@@ -471,8 +501,157 @@ function settingsEqual(next, previous) {
     nextDither.method === previousDither.method &&
     nextDither.strength === previousDither.strength &&
     nextDither.serpentine === previousDither.serpentine &&
-    nextDither.edgeStop === previousDither.edgeStop
+    nextDither.edgeStop === previousDither.edgeStop &&
+    Boolean(nextResize.enabled) === Boolean(previousResize.enabled) &&
+    nextResize.side === previousResize.side &&
+    Number(nextResize.value) === Number(previousResize.value) &&
+    nextResize.kernel === previousResize.kernel &&
+    nextResize.paletteSource === previousResize.paletteSource
   );
+}
+
+/**
+ * @returns {{ enabled:boolean, side:'width'|'height', value:number, kernel:'area'|'nearest', paletteSource:'output'|'original' }}
+ */
+function getResizeParams() {
+  return {
+    enabled: Boolean(resizeEnabled?.checked),
+    side: resizeState.side,
+    value: resizeState.value,
+    kernel: resizeKernel?.value === 'nearest' ? 'nearest' : 'area',
+    paletteSource: resizePaletteSource?.value === 'original' ? 'original' : 'output',
+  };
+}
+
+/**
+ * @param {{ enabled?:boolean, side?:'width'|'height', value?:number, kernel?:'area'|'nearest', paletteSource?:'output'|'original' }} resize
+ */
+function applyResizeState(resize) {
+  if (!resize || typeof resize !== 'object') return;
+  if (resizeEnabled) resizeEnabled.checked = resize.enabled === true;
+  resizeState.side = resize.side === 'height' ? 'height' : 'width';
+  const value = Number(resize.value);
+  resizeState.value = Number.isFinite(value) && value > 0 ? Math.round(value) : 0;
+  if (resizeKernel) resizeKernel.value = resize.kernel === 'nearest' ? 'nearest' : 'area';
+  if (resizePaletteSource) {
+    resizePaletteSource.value = resize.paletteSource === 'original' ? 'original' : 'output';
+  }
+  updateResizeUi();
+}
+
+/**
+ * Keep the two size fields derived from one anchor, show the current limit, and lock the
+ * palette source while palette edits are in charge of the colors.
+ */
+function updateResizeUi() {
+  const enabled = Boolean(resizeEnabled?.checked);
+  const hasImage = app.width > 0 && app.height > 0;
+  if (resizeFields) resizeFields.hidden = !enabled;
+  if (resizeWidth) resizeWidth.disabled = !enabled || !hasImage;
+  if (resizeHeight) resizeHeight.disabled = !enabled || !hasImage;
+  if (resizeKernel) resizeKernel.disabled = !enabled;
+  const locked = enabled && app.paletteEdited;
+  if (resizePaletteSource) resizePaletteSource.disabled = !enabled || locked;
+  if (resizePaletteHint) {
+    resizePaletteHint.hidden = !locked;
+    resizePaletteHint.textContent = locked ? t('resize.paletteLocked') : '';
+  }
+
+  let target = { width: app.width, height: app.height };
+  if (hasImage) {
+    const max = resizeState.side === 'height' ? app.height : app.width;
+    if (resizeState.value > max) resizeState.value = max;
+    target = resizeTarget(
+      { width: app.width, height: app.height },
+      resizeState.side,
+      resizeState.value,
+    );
+  }
+  if (resizeWidth) {
+    resizeWidth.max = String(app.width || 1);
+    resizeWidth.value = hasImage ? String(target.width) : '';
+  }
+  if (resizeHeight) {
+    resizeHeight.max = String(app.height || 1);
+    resizeHeight.value = hasImage ? String(target.height) : '';
+  }
+  if (resizeMaxHint) {
+    resizeMaxHint.textContent =
+      enabled && hasImage ? t('resize.maxHint', { width: app.width, height: app.height }) : '';
+  }
+  if (railPreviewHint) {
+    railPreviewHint.textContent =
+      enabled && hasImage
+        ? t('rail.previewHintResized', { width: target.width, height: target.height })
+        : t('rail.previewHint');
+  }
+}
+
+function currentResizeSignature() {
+  return [
+    app.width,
+    app.height,
+    resizeEnabled?.checked ? 1 : 0,
+    resizeState.side,
+    resizeState.value,
+    resizeKernel?.value === 'nearest' ? 'nearest' : 'area',
+  ].join('|');
+}
+
+/**
+ * Rebuild the working image from the preview-sized source. The full target size is kept
+ * for export; only a target above the preview budget is scaled down for mapping and the
+ * canvas, and the status line then names the preview size.
+ *
+ * @param {string} signature
+ */
+async function buildWorkingImage(signature) {
+  if (!app.sourcePreview || !app.originalBitmap) {
+    app.previewBusy = false;
+    return;
+  }
+  const enabled = Boolean(resizeEnabled?.checked);
+  const fullTarget = enabled
+    ? resizeTarget(
+        { width: app.width, height: app.height },
+        resizeState.side,
+        resizeState.value,
+      )
+    : { width: app.width, height: app.height };
+  let working = app.sourcePreview;
+  if (enabled) {
+    const preview = previewSize(fullTarget.width, fullTarget.height);
+    working = resizeImage(
+      app.sourcePreview,
+      { width: preview.width, height: preview.height },
+      resizeKernel?.value === 'nearest' ? 'nearest' : 'area',
+    );
+  }
+  if (currentResizeSignature() !== signature) return;
+
+  app.preview = working;
+  app.outputWidth = fullTarget.width;
+  app.outputHeight = fullTarget.height;
+
+  if (enabled) {
+    canvasView.setOriginal({
+      width: working.width,
+      height: working.height,
+      data: working.data,
+    });
+  } else {
+    canvasView.setOriginal({
+      width: app.width,
+      height: app.height,
+      bitmap: app.originalBitmap,
+    });
+  }
+
+  app.workingSignature = signature;
+  workingPending = '';
+  updateResizeUi();
+  renderOriginalLabels();
+  processPreview();
 }
 
 /**
@@ -499,8 +678,10 @@ function applySettingsSnapshot(settings) {
   if (alphaThreshold && Number.isFinite(Number(settings.alphaThreshold))) {
     alphaThreshold.value = String(Math.round(Number(settings.alphaThreshold)));
   }
+  if (settings.resize) applyResizeState(settings.resize);
   updateDitherLabels();
   updateDitherControls();
+  updateResizeUi();
 }
 
 /** The state just before a settings gesture, including the current palette edits. */
@@ -532,6 +713,7 @@ function getParams() {
     dither: readDitherSettings(),
     alphaThreshold: Number(alphaThreshold?.value ?? 128),
     transparentIndex: Number(transparentIndex?.value ?? -1),
+    resize: getResizeParams(),
   };
 }
 
@@ -566,6 +748,7 @@ function setMode(next) {
     app.palette = [];
   }
   paletteEditor.renderCurrentPalette();
+  updateResizeUi();
   if (app.preview) processPreview();
   sessionUrl?.syncUrlState();
 }
@@ -622,8 +805,25 @@ function populateBuiltinPalettes() {
   }
 }
 
-function processPreview() {
-  if (!app.preview) return;
+async function processPreview() {
+  if (!app.sourcePreview || !app.preview) return;
+  app.previewBusy = true;
+  const signature = currentResizeSignature();
+  if (signature !== app.workingSignature) {
+    if (workingPending === signature) return;
+    workingPending = signature;
+    try {
+      await buildWorkingImage(signature);
+    } catch (error) {
+      app.previewBusy = false;
+      toast(localizeError(error), 'error');
+      setStatusMessage('toast.processingFailed');
+    } finally {
+      if (workingPending === signature) workingPending = '';
+    }
+    return;
+  }
+
   app.previewBusy = true;
   qualityPanel.reset({ disable: true });
   if (mode === 'map' && fixedColors.length === 0) {
@@ -638,6 +838,18 @@ function processPreview() {
   const id = nextRequestId++;
   app.previewRequestId = id;
   const copy = new Uint8ClampedArray(app.preview.data);
+  const useOriginalPalette =
+    Boolean(resizeEnabled?.checked) &&
+    resizePaletteSource?.value === 'original' &&
+    !app.paletteEdited &&
+    Boolean(app.sourcePreview);
+  const paletteCopy = useOriginalPalette && app.sourcePreview
+    ? new Uint8ClampedArray(app.sourcePreview.data)
+    : null;
+  /** @type {ArrayBuffer[]} */
+  const transfer = [copy.buffer];
+  if (paletteCopy) transfer.push(paletteCopy.buffer);
+
   worker.postMessage(
     {
       type: 'process',
@@ -647,9 +859,20 @@ function processPreview() {
         width: app.preview.width,
         height: app.preview.height,
       },
-      params: getProcessParams(),
+      ...(paletteCopy && app.sourcePreview
+        ? {
+            paletteImage: {
+              data: paletteCopy.buffer,
+              width: app.sourcePreview.width,
+              height: app.sourcePreview.height,
+            },
+          }
+        : {}),
+      // The main thread already produced the working image; the worker must not resize
+      // it a second time.
+      params: { ...getProcessParams(), resize: { enabled: false } },
     },
-    [copy.buffer],
+    transfer,
   );
 
   if (!app.hasResult) {
@@ -710,7 +933,12 @@ async function loadFile(file, restore = null) {
     app.name = file.name || 'image';
     app.width = width;
     app.height = height;
+    app.sourcePreview = preview;
     app.preview = preview;
+    app.outputWidth = width;
+    app.outputHeight = height;
+    app.workingSignature = '';
+    workingPending = '';
     app.reduced = null;
     app.palette = [];
     app.hasResult = false;
@@ -775,6 +1003,7 @@ async function loadFile(file, restore = null) {
     if (hero) hero.hidden = true;
     if (workspace) workspace.hidden = false;
     rail.setAvailable(true);
+    updateResizeUi();
     canvasView.setOriginal({ width, height, bitmap });
     paletteEditor.renderCurrentPalette();
     if (restore && restore.transparentId !== null && restore.transparentId !== undefined) {
@@ -909,10 +1138,11 @@ function toggleOriginalState() {
 
 function renderOriginalLabels() {
   const next = toggleOriginal.getAttribute('aria-pressed') === 'true';
-  const label = next ? t('toolbar.reduced') : t('toolbar.original');
-  const shortLabelText = next
-    ? t('toolbar.reducedShort')
-    : t('toolbar.originalShort');
+  const resized = Boolean(resizeEnabled?.checked);
+  const leftKey = resized ? 'toolbar.resized' : 'toolbar.original';
+  const leftShortKey = resized ? 'toolbar.resizedShort' : 'toolbar.originalShort';
+  const label = next ? t('toolbar.reduced') : t(leftKey);
+  const shortLabelText = next ? t('toolbar.reducedShort') : t(leftShortKey);
   const longLabel = document.getElementById('toggle-original-label');
   const shortLabel = document.getElementById('toggle-original-short');
   if (longLabel) longLabel.textContent = label;
@@ -927,9 +1157,15 @@ function renderOriginalLabels() {
  */
 function sourceStatusItems() {
   const items = [{ value: `${app.width}×${app.height}`, labelKey: 'status.source' }];
+  if (resizeEnabled?.checked && app.outputWidth > 0) {
+    items.push({
+      value: `${app.outputWidth}×${app.outputHeight}`,
+      labelKey: 'status.output',
+    });
+  }
   if (
     app.preview &&
-    (app.preview.width !== app.width || app.preview.height !== app.height)
+    (app.preview.width !== app.outputWidth || app.preview.height !== app.outputHeight)
   ) {
     items.push({
       value: `${app.preview.width}×${app.preview.height}`,
@@ -960,6 +1196,7 @@ function refreshDynamicUi() {
   paletteEditor.renderCustomPaletteOption();
   sessionUrl?.renderStatus();
   renderOriginalLabels();
+  updateResizeUi();
   if (canvasEmpty) canvasEmpty.textContent = t('canvas.processing');
   paletteEditor.refreshHint();
   const progressKey = exportController.getProgressKey();
@@ -977,6 +1214,56 @@ const controls = initControls({
     sessionUrl?.syncUrlState();
   },
 });
+
+/**
+ * @param {'width'|'height'} side
+ * @param {boolean} commit
+ */
+function handleResizeInput(side, commit) {
+  if (!app.width || !app.height) return;
+  const input = side === 'width' ? resizeWidth : resizeHeight;
+  const raw = Number(input?.value);
+  const max = side === 'width' ? app.width : app.height;
+  resizeState.side = side;
+  if (commit) {
+    resizeState.value =
+      Number.isFinite(raw) && raw > 0 ? Math.min(max, Math.max(1, Math.round(raw))) : 0;
+    updateResizeUi();
+    commitSettingsHistory();
+    scheduleProcess();
+    sessionUrl?.syncUrlState();
+    return;
+  }
+  // Leave partial typing alone; the derived side and the clamped value follow when the
+  // field holds a usable number.
+  if (!Number.isFinite(raw) || raw < 1) return;
+  resizeState.value = Math.min(max, Math.max(1, Math.round(raw)));
+  updateResizeUi();
+  commitSettingsHistory();
+  scheduleProcess();
+  sessionUrl?.syncUrlState();
+}
+
+resizeEnabled?.addEventListener('change', () => {
+  updateResizeUi();
+  commitSettingsHistory();
+  scheduleProcess();
+  sessionUrl?.syncUrlState();
+});
+resizeKernel?.addEventListener('change', () => {
+  commitSettingsHistory();
+  scheduleProcess();
+  sessionUrl?.syncUrlState();
+});
+resizePaletteSource?.addEventListener('change', () => {
+  commitSettingsHistory();
+  scheduleProcess();
+  sessionUrl?.syncUrlState();
+});
+resizeWidth?.addEventListener('input', () => handleResizeInput('width', false));
+resizeWidth?.addEventListener('change', () => handleResizeInput('width', true));
+resizeHeight?.addEventListener('input', () => handleResizeInput('height', false));
+resizeHeight?.addEventListener('change', () => handleResizeInput('height', true));
 
 // Extractor settings replace the color set, so manual edits and their markers no
 // longer describe it. History keeps the prior state and undo restores it.
@@ -1004,12 +1291,20 @@ for (const id of [
   'edge-stop',
   'alpha-threshold',
   'transparent-index',
+  'resize-enabled',
+  'resize-width',
+  'resize-height',
+  'resize-kernel',
+  'resize-palette-source',
 ]) {
   const control = document.getElementById(id);
   if (!control) continue;
   control.addEventListener('pointerdown', captureSettingsBaseline);
-  if (id === 'colors-number') control.addEventListener('focusin', captureSettingsBaseline);
-  else control.addEventListener('keydown', captureSettingsBaseline);
+  if (id === 'colors-number' || id === 'resize-width' || id === 'resize-height') {
+    control.addEventListener('focusin', captureSettingsBaseline);
+  } else {
+    control.addEventListener('keydown', captureSettingsBaseline);
+  }
 }
 initTooltips();
 

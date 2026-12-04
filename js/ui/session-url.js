@@ -43,6 +43,8 @@ import { setStatusMessage, toastKey } from './status.js';
  * @property {(file: File, restore?: any) => Promise<void>} loadFile
  * @property {() => void} updateDitherLabels
  * @property {() => void} updateDitherControls
+ * @property {() => any} getResizeState
+ * @property {(resize:any) => void} applyResizeState
  * @property {() => void} scheduleSessionSave
  */
 
@@ -90,6 +92,7 @@ export function createSessionUrl(deps) {
 
   function buildUrlState() {
     const params = deps.getControlsParams();
+    const resize = deps.getResizeState();
     const selectedPalette = paletteSelect?.value ?? 'pico-8';
     const palette = BUILTIN_PALETTES.some((entry) => entry.id === selectedPalette)
       ? selectedPalette
@@ -107,6 +110,11 @@ export function createSessionUrl(deps) {
       alphaThreshold: Number(alphaThreshold?.value ?? 128),
       transparentIndex: Number(transparentIndex?.value ?? -1),
       sortOrder: deps.getSortOrder(),
+      resize: resize.enabled === true,
+      resizeSide: resize.side,
+      resizeValue: resize.value,
+      resizeKernel: resize.kernel,
+      resizePalette: resize.paletteSource,
     };
   }
 
@@ -142,6 +150,13 @@ export function createSessionUrl(deps) {
       if (alphaThreshold) alphaThreshold.value = String(state.alphaThreshold);
       deps.setSortOrder(state.sortOrder);
       if (paletteSelect) paletteSelect.value = state.palette;
+      deps.applyResizeState({
+        enabled: state.resize,
+        side: state.resizeSide,
+        value: state.resizeValue,
+        kernel: state.resizeKernel,
+        paletteSource: state.resizePalette,
+      });
 
       deps.setMode(state.mode);
       paletteState.pendingTransparentIndex = state.transparentIndex;

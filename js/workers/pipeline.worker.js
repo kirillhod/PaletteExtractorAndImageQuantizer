@@ -27,7 +27,14 @@ self.onmessage = async (event) => {
         width: message.image.width,
         height: message.image.height,
       };
-      const result = await runPreview({ image, params: message.params });
+      const paletteImage = message.paletteImage
+        ? {
+            data: new Uint8ClampedArray(message.paletteImage.data),
+            width: message.paletteImage.width,
+            height: message.paletteImage.height,
+          }
+        : undefined;
+      const result = await runPreview({ image, paletteImage, params: message.params });
       if (cancelled.has(requestId)) {
         cancelled.delete(requestId);
         return;
@@ -105,6 +112,7 @@ self.onmessage = async (event) => {
       };
       const result = await exportReduced({
         image,
+        palette: message.palette,
         params: message.params,
         name: message.name,
       });

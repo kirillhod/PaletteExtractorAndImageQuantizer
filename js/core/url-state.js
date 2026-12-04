@@ -20,6 +20,11 @@
  * @property {number} alphaThreshold
  * @property {number} transparentIndex
  * @property {UrlSort} sortOrder
+ * @property {boolean} resize
+ * @property {'width'|'height'} resizeSide
+ * @property {number} resizeValue
+ * @property {'area'|'nearest'} resizeKernel
+ * @property {'output'|'original'} resizePalette
  */
 
 export const URL_VERSION = 1;
@@ -38,6 +43,11 @@ export const URL_DEFAULTS = {
   alphaThreshold: 128,
   transparentIndex: -1,
   sortOrder: 'source',
+  resize: false,
+  resizeSide: 'width',
+  resizeValue: 0,
+  resizeKernel: 'area',
+  resizePalette: 'output',
 };
 
 const METHODS = new Set(['popularity', 'median-cut', 'wu', 'octree', 'kmeans']);
@@ -69,6 +79,10 @@ const SORTS = new Set([
   'perceptual-flow',
 ]);
 const PALETTE_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
+const RESIZE_SIDES = new Set(['width', 'height']);
+const RESIZE_KERNELS = new Set(['area', 'nearest']);
+const RESIZE_PALETTES = new Set(['output', 'original']);
+const MAX_RESIZE = 16_777_216;
 
 /**
  * Serialize settings for the URL hash. Defaults are omitted; image data is never
@@ -100,6 +114,13 @@ export function encodeUrlState(state) {
   add('alpha', normalized.alphaThreshold, URL_DEFAULTS.alphaThreshold);
   add('transparent', normalized.transparentIndex, URL_DEFAULTS.transparentIndex);
   add('sort', normalized.sortOrder, URL_DEFAULTS.sortOrder);
+  if (normalized.resize) {
+    pairs.push(['rz', '1']);
+    add('rs', normalized.resizeSide, URL_DEFAULTS.resizeSide);
+    add('rv', normalized.resizeValue, URL_DEFAULTS.resizeValue);
+    add('rk', normalized.resizeKernel, URL_DEFAULTS.resizeKernel);
+    add('rp', normalized.resizePalette, URL_DEFAULTS.resizePalette);
+  }
 
   return pairs.map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join('&');
 }
@@ -135,6 +156,11 @@ export function decodeUrlState(hash) {
     alphaThreshold: number('alpha', URL_DEFAULTS.alphaThreshold, 0, 255),
     transparentIndex: number('transparent', URL_DEFAULTS.transparentIndex, -1, 255),
     sortOrder: pick('sort', URL_DEFAULTS.sortOrder),
+    resize: pick('rz', URL_DEFAULTS.resize ? '1' : '0') === '1',
+    resizeSide: pick('rs', URL_DEFAULTS.resizeSide),
+    resizeValue: number('rv', URL_DEFAULTS.resizeValue, 0, MAX_RESIZE),
+    resizeKernel: pick('rk', URL_DEFAULTS.resizeKernel),
+    resizePalette: pick('rp', URL_DEFAULTS.resizePalette),
   });
 }
 
@@ -161,6 +187,17 @@ function normalizeState(state) {
     sortOrder: SORTS.has(String(state.sortOrder))
       ? /** @type {UrlSort} */ (state.sortOrder)
       : URL_DEFAULTS.sortOrder,
+    resize: state.resize === true,
+    resizeSide: RESIZE_SIDES.has(String(state.resizeSide))
+      ? /** @type {'width'|'height'} */ (state.resizeSide)
+      : URL_DEFAULTS.resizeSide,
+    resizeValue: clampInt(state.resizeValue, 0, MAX_RESIZE, URL_DEFAULTS.resizeValue),
+    resizeKernel: RESIZE_KERNELS.has(String(state.resizeKernel))
+      ? /** @type {'area'|'nearest'} */ (state.resizeKernel)
+      : URL_DEFAULTS.resizeKernel,
+    resizePalette: RESIZE_PALETTES.has(String(state.resizePalette))
+      ? /** @type {'output'|'original'} */ (state.resizePalette)
+      : URL_DEFAULTS.resizePalette,
   };
 }
 

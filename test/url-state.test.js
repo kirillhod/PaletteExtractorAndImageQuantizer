@@ -87,3 +87,31 @@ test('perceptual sort modes round-trip through the URL', () => {
     assert.deepEqual(decodeUrlState(encodeUrlState(state)), state);
   }
 });
+
+test('resize settings round-trip and stay out of the URL when off', () => {
+  assert.equal(encodeUrlState(URL_DEFAULTS), 'v=1');
+  const state = {
+    ...URL_DEFAULTS,
+    resize: true,
+    resizeSide: /** @type {const} */ ('height'),
+    resizeValue: 240,
+    resizeKernel: /** @type {const} */ ('nearest'),
+    resizePalette: /** @type {const} */ ('original'),
+  };
+  const encoded = encodeUrlState(state);
+  assert.match(encoded, /rz=1/);
+  assert.match(encoded, /rs=height/);
+  assert.match(encoded, /rv=240/);
+  assert.match(encoded, /rk=nearest/);
+  assert.match(encoded, /rp=original/);
+  assert.deepEqual(decodeUrlState(`#${encoded}`), state);
+});
+
+test('invalid resize values fall back and the size clamps to the pixel cap', () => {
+  const state = decodeUrlState('#v=1&rz=1&rs=diagonal&rv=99999999&rk=lanczos&rp=palette');
+  assert.equal(state.resize, true);
+  assert.equal(state.resizeSide, URL_DEFAULTS.resizeSide);
+  assert.equal(state.resizeValue, 16_777_216);
+  assert.equal(state.resizeKernel, URL_DEFAULTS.resizeKernel);
+  assert.equal(state.resizePalette, URL_DEFAULTS.resizePalette);
+});

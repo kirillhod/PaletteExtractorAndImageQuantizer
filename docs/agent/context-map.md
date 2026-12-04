@@ -27,6 +27,7 @@ plan X`, which finds the section in whichever file holds it.
 | Color conversion, distance, contrast | `js/core/color.js` | plan §5 | `node --test test/color.test.js` |
 | Histogram, extraction | `js/core/histogram.js`, `js/core/quantize/` | plan §6.2-§6.4 | `test/quantize.test.js`, `test/quantize-advanced.test.js` |
 | Mapping, tie-break, alpha | `js/core/map.js` | plan §6.5 | `test/map.test.js` |
+| Output resize | `js/core/resize.js` | plan §6.11 | `test/resize.test.js` |
 | Dithering | `js/core/dither/`, `assets/blue-noise-64.bin` | plan §6.6 | `test/dither.test.js`, `test/golden.test.js` |
 | Palette model, add/remove/lock | `js/core/palette.js` | plan §6.7 | `test/palette.test.js` |
 | Palette order, perceptual sort | `js/core/palette-order.js` | plan §6.7, §8.4 | `test/palette-order.test.js` |

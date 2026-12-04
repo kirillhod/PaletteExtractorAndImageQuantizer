@@ -204,6 +204,18 @@ Their scope and verification live in [`releases.md`](releases.md) §17; the exit
 - **Exit:** `1.8.0` tagged; `npm test` 251 passing plus 19 browser checks; the manual pass
   at 1280/360 px in English and Russian is green; `ALGORITHM_VERSION` stays 5.
 
+### v1.9.0 — output resize (complete)
+
+- [x] Add explicit **Resize output**: one edited side derives the other from the source
+      aspect ratio, no upscale or crop; Area and Nearest kernels.
+- [x] Extract from the target by default, or keep the original image as the palette source;
+      mapping, both canvas halves, picking, and QA use the target.
+- [x] Export re-decodes at full resolution, resizes to the exact target, validates, and
+      warns; the URL and session persist one anchor side and value.
+- [x] Add resize unit, pipeline, URL, session, and browser smoke coverage.
+- **Exit:** `1.9.0` tagged; `npm test` 266 passing plus 20 browser checks; the manual pass
+  at 1280/360 px in English and Russian is green; `ALGORITHM_VERSION` stays 5.
+
 ### M7 — Later / not planned for v1.x
 
 Palette roles, contrast matrix, presets, palette swap, manifest/QA JSON, `.css`/DTCG

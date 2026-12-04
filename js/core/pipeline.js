@@ -4,6 +4,7 @@ import { extractPalette } from './quantize/index.js';
 import { createPalette } from './palette.js';
 import { buildMapper, indicesToRgba, mapPixels } from './map.js';
 import { ditherPixels } from './dither/index.js';
+import { resizeImage, resizeTarget } from './resize.js';
 import { encodeIndexedPng, encodeRgbaPng, encodeStripPng } from './png/encode.js';
 import { decodePng } from './png/decode.js';
 
@@ -12,6 +13,15 @@ import { decodePng } from './png/decode.js';
 /** @typedef {import('./types.js').Palette} Palette */
 /** @typedef {import('./types.js').ExportFile} ExportFile */
 /** @typedef {import('./dither/index.js').DitherParams} DitherParams */
+/** @typedef {'area'|'nearest'} ResizeKernel */
+/**
+ * @typedef {Object} ResizeParams
+ * @property {boolean} [enabled]
+ * @property {'width'|'height'} [side]
+ * @property {number} [value]
+ * @property {ResizeKernel} [kernel]
+ * @property {'output'|'original'} [paletteSource]
+ */
 
 /**
  * @typedef {ExtractParams & {
@@ -21,16 +31,19 @@ import { decodePng } from './png/decode.js';
  *   dither?: Partial<DitherParams>,
  *   alphaThreshold?: number,
  *   transparentIndex?: number,
+ *   resize?: ResizeParams,
  * }} PipelineParams
  */
 
 /**
- * @param {{ image: ImageDataLite, params: PipelineParams }} job
+ * @param {{ image: ImageDataLite, params: PipelineParams, paletteImage?: ImageDataLite }} job
  */
 export async function runPreview(job) {
   const { image, params } = job;
+  const working = applyResize(image, params.resize);
+  const paletteImage = job.paletteImage ?? working;
   const t0 = now();
-  const hist = buildHistogram(image);
+  const hist = buildHistogram(paletteImage);
   const t1 = now();
 
   const colors = params.paletteOverride?.length
@@ -41,7 +54,11 @@ export async function runPreview(job) {
   if (colors.length === 0) {
     return {
       palette: [],
-      preview: { data: new Uint8ClampedArray(image.data.length), width: image.width, height: image.height },
+      preview: {
+        data: new Uint8ClampedArray(working.data.length),
+        width: working.width,
+        height: working.height,
+      },
       uniqueColors: hist.occupied.length,
       timings: { histogramMs: Math.round(t1 - t0), extractMs: 0, mapMs: 0 },
     };
@@ -56,15 +73,15 @@ export async function runPreview(job) {
 
   let preview;
   if ((dither.method ?? 'none') === 'none') {
-    const mapped = mapPixels(image, palette, {
+    const mapped = mapPixels(working, palette, {
       space: params.space,
       alphaThreshold,
       transparentIndex,
       mapper,
     });
-    preview = { data: mapped.data, width: image.width, height: image.height };
+    preview = { data: mapped.data, width: working.width, height: working.height };
   } else {
-    const dithered = ditherPixels(image, palette, {
+    const dithered = ditherPixels(working, palette, {
       ...dither,
       space: params.space,
       alphaThreshold,
@@ -74,9 +91,9 @@ export async function runPreview(job) {
     // The index map carries no alpha. Reuse the source coverage so dithering does not
     // paint fully transparent pixels with palette[0] (a real color when no transparent
     // index is reserved) and does not flatten semi-transparent pixels.
-    preview = indicesToRgba(dithered.indices, image.width, image.height, palette, {
+    preview = indicesToRgba(dithered.indices, working.width, working.height, palette, {
       transparentIndex,
-      alphaSource: image.data,
+      alphaSource: working.data,
     });
   }
   const t3 = now();
@@ -128,23 +145,33 @@ export async function exportStrip(job) {
 }
 
 /**
- * @param {{ image: ImageDataLite, params: PipelineParams, name: string }} job
+ * @param {{ image: ImageDataLite, params: PipelineParams, name: string, palette?: Palette }} job
  * @returns {Promise<{ files: ExportFile[], palette: Palette, timings: object }>}
  */
 export async function exportReduced(job) {
   const { image, params, name } = job;
+  const working = applyResize(image, params.resize);
+  const override = job.palette?.length
+    ? job.palette.map((entry) => ({ ...entry.color }))
+    : params.paletteOverride;
   // RGBA output preserves the source alpha exactly. Do not let the indexed
   // transparent-index rule flatten semi-transparent pixels in this export.
   const result = await runPreview({
-    image,
-    params: { ...params, transparentIndex: -1 },
+    image: working,
+    params: {
+      ...params,
+      resize: undefined,
+      ...(override?.length ? { paletteOverride: override } : {}),
+      transparentIndex: -1,
+    },
   });
   for (let i = 3; i < result.preview.data.length; i += 4) {
-    result.preview.data[i] = image.data[i];
+    result.preview.data[i] = working.data[i];
   }
-  const png = await encodeRgbaPng(image.width, image.height, result.preview.data);
+  const png = await encodeRgbaPng(working.width, working.height, result.preview.data);
   const decoded = await decodePng(png);
   const validation = validateReduced(decoded, result.palette);
+  const warning = resizeWarning(image, working);
   const base = baseName(name);
 
   return {
@@ -156,6 +183,7 @@ export async function exportReduced(job) {
         mime: 'image/png',
         data: toArrayBuffer(png),
         validation,
+        ...(warning ? { warnings: [warning] } : {}),
       },
     ],
   };
@@ -166,8 +194,9 @@ export async function exportReduced(job) {
  * @returns {Promise<{ files: ExportFile[] }>}
  */
 export async function exportIndexed(job) {
-  const { image, palette, params, name } = job;
+  const { palette, params, name } = job;
   if (palette.length === 0) throw new Error('palette must not be empty');
+  const image = applyResize(job.image, params.resize);
   const alphaThreshold = params.alphaThreshold ?? 128;
   let transparentIndex = params.transparentIndex ?? -1;
 
@@ -213,7 +242,14 @@ export async function exportIndexed(job) {
     transparentIndex,
   });
   const validation = validateIndexed(decoded, expected, palette.length);
+  const resizeNotice = resizeWarning(job.image, image);
   const base = baseName(name);
+  const warnings = [
+    ...(autoTransparent
+      ? [{ key: 'export.autoTransparentIndex', params: autoTransparent }]
+      : []),
+    ...(resizeNotice ? [resizeNotice] : []),
+  ];
 
   return {
     files: [
@@ -222,13 +258,7 @@ export async function exportIndexed(job) {
         mime: 'image/png',
         data: toArrayBuffer(png),
         validation,
-        ...(autoTransparent
-          ? {
-              warnings: [
-                { key: 'export.autoTransparentIndex', params: autoTransparent },
-              ],
-            }
-          : {}),
+        ...(warnings.length > 0 ? { warnings } : {}),
       },
     ],
   };
@@ -313,6 +343,39 @@ function validateIndexed(decoded, expected, paletteSize) {
   }
   const bitDepth = paletteSize <= 2 ? 1 : paletteSize <= 4 ? 2 : paletteSize <= 16 ? 4 : 8;
   return { ok: true, detail: `${paletteSize} colors · ${bitDepth}-bit indexed · exact` };
+}
+
+/**
+ * @param {ImageDataLite} image
+ * @param {ResizeParams} [resize]
+ * @returns {ImageDataLite}
+ */
+function applyResize(image, resize) {
+  if (!resize?.enabled) return image;
+  const target = resizeTarget(
+    image,
+    resize.side === 'height' ? 'height' : 'width',
+    resize.value ?? 0,
+  );
+  return resizeImage(image, target, resize.kernel === 'nearest' ? 'nearest' : 'area');
+}
+
+/**
+ * @param {ImageDataLite} source
+ * @param {ImageDataLite} output
+ * @returns {{ key:string, params:Record<string, number> }|null}
+ */
+function resizeWarning(source, output) {
+  if (source.width === output.width && source.height === output.height) return null;
+  return {
+    key: 'export.resizedOutput',
+    params: {
+      fromWidth: source.width,
+      fromHeight: source.height,
+      toWidth: output.width,
+      toHeight: output.height,
+    },
+  };
 }
 
 /**

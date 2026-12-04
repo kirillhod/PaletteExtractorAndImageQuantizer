@@ -168,6 +168,7 @@ export function createExportController(deps) {
           type: 'export-reduced',
           requestId: id,
           image: { data: full.data.buffer, width: app.width, height: app.height },
+          palette: app.palette.map((entry) => ({ ...entry, color: { ...entry.color } })),
           params,
           name,
         },

@@ -131,6 +131,7 @@ Thresholds are displayed, never used to hide raw values.
 | Stage | Input | Output | Invariants |
 |---|---|---|---|
 | Decode | File/Blob | `ImageDataLite` | sRGB 8-bit, orientation applied, dimensions capped |
+| Resize | pixels, target | `ImageDataLite` | area or nearest; downscale only; aspect preserved |
 | Histogram | pixels | `Histogram` | 5-bit bins, alpha-weighted |
 | Extract | histogram, params | `Palette` | 1..min(K, unique) entries; deterministic |
 | Order | palette, order | reindexed palette | ID stable; index is a permutation |
@@ -139,6 +140,11 @@ Thresholds are displayed, never used to hide raw values.
 | Index | map, palette | indexed image model | bit depth rule, transparent index valid |
 | Encode | indexed model | PNG bytes | required chunks only |
 | Report | inputs/outputs | `Report` | metrics recomputable from artifacts |
+
+When **Resize output** is enabled, Resize runs after Decode and before Histogram and Map.
+Extraction reads the resized pixels by default; `Palette from: Original image` keeps the
+histogram on the original preview while Map still reads the resized pixels. Export repeats
+the same resize on the full-resolution decode.
 
 ### 6.2 Histogram (`core/histogram.js`)
 
@@ -467,6 +473,28 @@ Implemented in v1.1 on the preview.
   preview with an explanatory message.
 - Render `newColor = swapPalette[oldIndex].color`; transparent index stays transparent.
 - No file export in v1; preview only.
+
+### 6.11 Output resize (`core/resize.js`)
+
+- The UI exposes one edited side (width or height); `resizeTarget(source, side, value)`
+  derives the other by `round(otherSource * requested / editedSource)` and clamps both to
+  the source size. A value of 0, `NaN`, or `Infinity` means the source size. The result is
+  always at least 1 px and never larger than the source: no upscale, and the derived side
+  is not cropped.
+- `resizeImage(image, target, 'area')` averages every source pixel that overlaps the
+  target pixel, weighted by overlap area and by alpha, so transparent pixels do not darken
+  the result; the output alpha is the area average. `'nearest'` samples the source pixel
+  at the target pixel center and keeps its exact RGBA; it is the pixel-art option.
+- A target equal to the source is a no-op and returns the input. An upscale target or an
+  unknown kernel throws at the boundary.
+- Preview order: decode → resize the preview-sized source to the target (scaled down again
+  only when the target exceeds the 4,194,304-pixel preview budget) → histogram (target or
+  original) → map/dither. Both canvas halves, picking, and QA use the resulting image.
+- Export order: re-decode at full resolution → resize to the exact target → map/dither →
+  encode → validate the target dimensions and pixels. The result carries a warning naming
+  the source and target sizes.
+- Area and nearest are deterministic and use only integer overlap arithmetic and `f64`
+  accumulation; `ALGORITHM_VERSION` does not change because no color-assignment rule does.
 
 ---
 

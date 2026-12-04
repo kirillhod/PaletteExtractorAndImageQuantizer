@@ -56,6 +56,8 @@ export const EN_MESSAGES = {
   'export.validatedHint': 'Validated. Save the file or copy it.',
   'export.autoTransparentIndex':
     'No transparent index was set, so index {index} ({hex}) was reserved for transparency ({countLabel} affected). Choose a transparent index to control which entry is reserved.',
+  'export.resizedOutput':
+    'Output resized from {fromWidth}×{fromHeight} to {toWidth}×{toHeight}.',
   'export.saveFile': 'Save {name}',
   'export.copyFile': 'Copy',
   'export.copyFileAria': 'Copy {name} to clipboard',
@@ -73,6 +75,8 @@ export const EN_MESSAGES = {
   'toolbar.originalShort': 'Original',
   'toolbar.reducedShort': 'Reduced',
   'toolbar.originalAria': 'Toggle original',
+  'toolbar.resized': 'Resized source',
+  'toolbar.resizedShort': 'Resized',
   'toolbar.maximize': 'Full screen',
   'toolbar.maximizeAria': 'Show the canvas full screen',
   'toolbar.hide': 'Hide canvas',
@@ -159,6 +163,8 @@ export const EN_MESSAGES = {
   'rail.announce.shown': 'Settings shown',
   'rail.announce.hidden': 'Settings hidden',
   'rail.previewHint': 'Export always uses the full-resolution image.',
+  'rail.previewHintResized':
+    'Export resizes the full-resolution image to {width}×{height}.',
 
   'mode.label': 'Mode',
   'mode.tooltip':
@@ -188,6 +194,22 @@ export const EN_MESSAGES = {
     'Oklab is perceptual and recommended. sRGB matches legacy tooling and keeps distances in 0-255 RGB. Popularity and Octree always use sRGB.',
   'space.oklab': 'Oklab (recommended)',
   'space.srgb': 'sRGB',
+
+  'resize.enable': 'Resize output',
+  'resize.tooltip':
+    'Resize the pixels before mapping. Edit width or height; the other side follows the source aspect ratio. Area averages pixels; Nearest keeps exact pixels for pixel art. No upscale and no crop.',
+  'resize.width': 'Width',
+  'resize.height': 'Height',
+  'resize.kernel': 'Kernel',
+  'resize.kernelArea': 'Area (smooth)',
+  'resize.kernelNearest': 'Nearest (pixel art)',
+  'resize.palette': 'Palette from',
+  'resize.paletteOutput': 'Output size',
+  'resize.paletteOriginal': 'Original image',
+  'resize.maxHint': 'Up to {width}×{height}.',
+  'resize.paletteLocked': 'Palette source is fixed while you edit palette colors.',
+  'resize.hint':
+    'Extraction, mapping, the canvas, and QA use the resized image. Export re-decodes the original at full resolution and resizes it again.',
 
   'targetPalette.label': 'Target palette',
   'targetPalette.tooltip':
@@ -242,6 +264,7 @@ export const EN_MESSAGES = {
 
   'status.ms': '{value} ms',
   'status.source': 'source',
+  'status.output': 'output',
   'status.preview': 'preview',
   'status.unique': 'unique',
   'status.extract': 'extract',
@@ -259,7 +282,7 @@ export const EN_MESSAGES = {
   'status.validatedReady': 'Validated: {detail} — save link ready',
   'status.validationFailed': 'Palette validation failed',
   'status.buildingStrip': 'Building and validating the palette strip…',
-  'status.encodingReduced': 'Encoding the full-resolution PNG…',
+  'status.encodingReduced': 'Encoding the reduced RGBA PNG…',
   'status.encodingIndexed': 'Encoding and validating the indexed PNG…',
   'status.savedSessionCouldNotClear': 'Saved session could not be cleared',
   'status.sessionRestoreFailed': 'Saved session could not be restored',

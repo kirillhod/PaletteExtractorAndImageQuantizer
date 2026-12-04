@@ -181,6 +181,12 @@ Sections: §10, §12.
 | Filename | `{name}-{K}c-indexed.png` |
 | Validation | Decode indices and compare to the generated index map |
 
+With **Resize output** on, the encoded width and height are the target size. Export
+re-decodes the original at full resolution, applies the same area or nearest resize in the
+worker, maps the target pixels, validates the target dimensions and pixels, and attaches a
+warning naming the source and target sizes. The reduced RGBA PNG follows the same target
+size and warning.
+
 Zlib:
 
 - **Encoder:** `CompressionStream('deflate')` where the platform provides it, written

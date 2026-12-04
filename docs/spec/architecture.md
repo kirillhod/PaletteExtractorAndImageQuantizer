@@ -33,6 +33,11 @@ Sections: §4, §9, §11, §14.
 \* Decoding of the **source image** happens on the main thread via `createImageBitmap`
 and canvas; core receives an `ImageDataLite`. The **own PNG decoder** lives in core.
 
+When **Resize output** is enabled, the main thread produces the target-sized working image
+with `core/resize.js` before sending it to the worker, so the worker maps the pixels that
+will be encoded. Export re-decodes the full-resolution source and applies the same resize
+inside the worker. See §4.5 and [`algorithms.md`](algorithms.md) §6.11.
+
 ### 4.2 Import rules
 
 - `core/**` MUST NOT import from `ui/**`, `workers/**`, `content/**`, or `main.js`.
@@ -167,9 +172,10 @@ Rules:
 
 - `decoding` runs on the main thread; the worker is idle.
 - `processing` sends the mapping preview: the full image up to a 4,194,304-pixel budget,
-  otherwise the same aspect ratio scaled by area to sit just under it. The full-resolution
-  decode is kept for the original half of the canvas, and export re-decodes the file for a
-  fresh full-resolution copy.
+  otherwise the same aspect ratio scaled by area to sit just under it. With **Resize
+  output** on, the target is derived first and then fits the same budget; both halves use
+  the target, and picking and QA read it. The full-resolution decode is kept for export,
+  which re-decodes the file, resizes to the exact target, and warns.
 - `ready` means the preview and palette are consistent.
 - A parameter change triggers `processing` after a 150 ms debounce.
 - Export while processing is disabled.
@@ -209,8 +215,9 @@ Errors carry a human-readable `message` and optional `details`. No silent catch.
 - Web Worker for all core work; decode on main thread.
 - Full image up to a 4,194,304-pixel preview budget; above it, scale by area so the preview
   lands just under the budget and keeps the source aspect ratio. The original half of the
-  canvas always draws the full-resolution decode; the status line names the preview size
-  when it differs from the source.
+  canvas always draws the full-resolution decode unless **Resize output** is on; then both
+  halves, picking, and QA use the target image, and the status line names the preview size
+  when it differs from the output size.
 - 5-bit histogram; Oklab per bin/unique color; 6-bit mapper LUT.
 - Exact mapper for ≤65,536 unique colors.
 - ED error rows as `Float32Array`; avoid per-pixel object allocation.
@@ -374,6 +381,7 @@ Legend: **S** = signatures/notes, **T** = required tests.
 | `js/core/preview-bg.js` | `normalizePreviewBackground`, `DEFAULT_PREVIEW_BACKGROUND`, gray presets; no DOM | `preview-bg.test.js` |
 | `js/core/palette-order.js` | Deterministic CIEDE2000 perceptual orders (`perceptual`, `perceptual-path`, `perceptual-flow`) | `palette-order.test.js` |
 | `js/core/preview-size.js` | `previewSize(width, height)`, `PREVIEW_FULL_PIXELS`: area-budgeted preview scaling; no DOM | `preview-size.test.js` |
+| `js/core/resize.js` | `resizeTarget(source, side, value)` and `resizeImage(image, target, kernel)`; area or nearest, downscale only | `resize.test.js` |
 | `js/core/picked-markers.js` | Picked-color marker map serialization, validation, and cloning | `picked-markers.test.js` |
 | `js/core/map.js` | `buildMapper`, `buildExactMap`, `mapPixels`, `mapIndices`, `indicesToRgba` | `map.test.js` |
 | `js/core/dither/index.js` | `ditherPixels(image, palette, dither)` | `dither.test.js` |

@@ -28,6 +28,17 @@ export function cloneSettings(settings) {
       serpentine: settings.dither?.serpentine,
       edgeStop: settings.dither?.edgeStop,
     },
+    ...(settings.resize && typeof settings.resize === 'object'
+      ? {
+          resize: {
+            enabled: settings.resize.enabled === true,
+            side: settings.resize.side,
+            value: settings.resize.value,
+            kernel: settings.resize.kernel,
+            paletteSource: settings.resize.paletteSource,
+          },
+        }
+      : {}),
   };
 }
 

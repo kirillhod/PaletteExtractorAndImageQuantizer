@@ -33,9 +33,10 @@
 3. **Dither** and compare the result with the original.
 4. **Export** a validated indexed PNG, palette strip, reduced PNG, or palette file.
 
-> The original half always draws the full-resolution image. Mapping uses the full image up to
-> 4,194,304 pixels and scales larger images to that budget for the preview; the status line
-> names the preview size when it differs. Export always processes the original at full resolution.
+> The original half draws the full-resolution image unless **Resize output** is on; then
+> both halves, picking, and QA use the target size. Mapping uses up to 4,194,304 pixels and
+> scales a larger target for the preview; the status line names the preview size when it
+> differs. Export re-decodes the original at full resolution and applies the same resize.
 
 ## In detail
 
@@ -45,6 +46,7 @@
 - **Algorithms:** popularity, median cut, Wu (default), octree, K-means++.
 - **Range:** 2–256 colors, set with a slider or typed as an exact number.
 - **Space:** Oklab (default) or sRGB. Median cut and Wu run a Lloyd refinement pass after the initial split.
+- **Resize:** optional downscale from one edited side; the other follows the source aspect ratio. Area averages pixels, Nearest keeps them for pixel art, and the palette can come from the output size or the original. No upscale or crop.
 - **Order:** source, manual, hue grouped, hue perceptual, lightness, perceptual smooth, perceptual color path, perceptual flow. The direction button reverses hue grouped, hue perceptual, and lightness.
 - **Editor:** change a HEX value, copy it from the button beside the field, add or remove entries, lock entries, and move colors with <kbd>←</kbd>/<kbd>→</kbd> or by dragging a swatch in Edit mode. A move cannot cross a locked entry.
 - **Preview and picks:** full-screen strip with a gap between colors on a switchable neutral background, or any color that is remembered. HEX/RGB captions copy on click. Pick colors on the canvas; each sampled color gets a draggable anchor.

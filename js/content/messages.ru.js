@@ -57,6 +57,8 @@ export const RU_MESSAGES = {
   'export.validatedHint': 'Проверка пройдена. Сохраните файл или скопируйте его.',
   'export.autoTransparentIndex':
     'Прозрачный индекс не был задан, поэтому для прозрачности зарезервирован индекс {index} ({hex}); затронуто: {countLabel}. Выберите прозрачный индекс, чтобы указать нужный цвет.',
+  'export.resizedOutput':
+    'Размер выхода изменён с {fromWidth}×{fromHeight} на {toWidth}×{toHeight}.',
   'export.saveFile': 'Сохранить {name}',
   'export.copyFile': 'Копировать',
   'export.copyFileAria': 'Скопировать {name} в буфер обмена',
@@ -74,6 +76,8 @@ export const RU_MESSAGES = {
   'toolbar.originalShort': 'Ориг.',
   'toolbar.reducedShort': 'Рез.',
   'toolbar.originalAria': 'Переключить оригинал',
+  'toolbar.resized': 'Изменённый источник',
+  'toolbar.resizedShort': 'Изменённый',
   'toolbar.maximize': 'Во весь экран',
   'toolbar.maximizeAria': 'Показать холст во весь экран',
   'toolbar.hide': 'Скрыть холст',
@@ -160,6 +164,8 @@ export const RU_MESSAGES = {
   'rail.announce.shown': 'Настройки показаны',
   'rail.announce.hidden': 'Настройки скрыты',
   'rail.previewHint': 'Экспорт всегда использует изображение в полном разрешении.',
+  'rail.previewHintResized':
+    'Экспорт изменит размер полноразмерного изображения до {width}×{height}.',
 
   'mode.label': 'Режим',
   'mode.tooltip':
@@ -189,6 +195,22 @@ export const RU_MESSAGES = {
     'Oklab учитывает особенности восприятия, поэтому рекомендуется. sRGB совместим со старыми инструментами и измеряет расстояния в RGB 0–255. «Популярность» и «Октодерево» всегда работают в sRGB.',
   'space.oklab': 'Oklab (рекомендуется)',
   'space.srgb': 'sRGB',
+
+  'resize.enable': 'Изменить размер',
+  'resize.tooltip':
+    'Изменить размер пикселей перед сопоставлением. Задайте ширину или высоту; вторая сторона сохранит пропорции исходника. Area усредняет пиксели; Nearest сохраняет точные пиксели для пиксель-арта. Без увеличения и обрезки.',
+  'resize.width': 'Ширина',
+  'resize.height': 'Высота',
+  'resize.kernel': 'Метод',
+  'resize.kernelArea': 'Area (сглаживание)',
+  'resize.kernelNearest': 'Nearest (пиксель-арт)',
+  'resize.palette': 'Палитра из',
+  'resize.paletteOutput': 'Выходного размера',
+  'resize.paletteOriginal': 'Исходного изображения',
+  'resize.maxHint': 'До {width}×{height}.',
+  'resize.paletteLocked': 'Источник палитры фиксирован, пока вы редактируете цвета.',
+  'resize.hint':
+    'Извлечение, сопоставление, холст и QA используют изображение после изменения размера. Экспорт заново декодирует оригинал в полном разрешении и изменяет его размер.',
 
   'targetPalette.label': 'Целевая палитра',
   'targetPalette.tooltip':
@@ -244,6 +266,7 @@ export const RU_MESSAGES = {
 
   'status.ms': '{value} мс',
   'status.source': 'размер',
+  'status.output': 'выход',
   'status.preview': 'превью',
   'status.unique': 'уникальных цветов',
   'status.extract': 'на извлечение',
@@ -262,7 +285,7 @@ export const RU_MESSAGES = {
   'status.validatedReady': 'Проверка пройдена: {detail} — ссылка для сохранения готова',
   'status.validationFailed': 'Проверка палитры не пройдена',
   'status.buildingStrip': 'Создание и проверка полосы палитры…',
-  'status.encodingReduced': 'Кодирование PNG полного разрешения…',
+  'status.encodingReduced': 'Кодирование уменьшенного RGBA PNG…',
   'status.encodingIndexed': 'Кодирование и проверка индексированного PNG…',
   'status.savedSessionCouldNotClear': 'Не удалось удалить сохранённую сессию',
   'status.sessionRestoreFailed': 'Не удалось восстановить сохранённую сессию',

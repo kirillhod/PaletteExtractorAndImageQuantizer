@@ -144,13 +144,16 @@ Import direction is one-way: `ui → worker → core`. `content` is static data 
    chunks `IHDR`, `PLTE`, optional `tRNS`, `IDAT`, `IEND` only; filter 0; indices packed
    MSB-first; no ICC/gAMA/sRGB/pHYs/tEXt. Strip: exact `N×1` or `1×N`, 8-bit, no padding
    or profile. Every export is decoded and compared; a mismatch aborts the download.
-8. **Never silently downscale or crop the final output.** The original half of the canvas
-   always draws the full-resolution decode. The mapping preview keeps the full image up to
-   a 4,194,304-pixel budget and scales anything larger by area to sit just under it, keeping
-   the aspect ratio; the status line names the preview size whenever it differs from the
-   source. Export re-decodes the original at full resolution. Reject > 16,777,216 pixels
-   with a clear error. Reduced-size export requires an explicit opt-in and a warning in the
-   export result.
+8. **Never silently downscale or crop the final output.** Without an explicit resize, the
+   original half of the canvas draws the full-resolution decode, the mapping preview keeps
+   the full image up to a 4,194,304-pixel budget and scales anything larger by area to sit
+   just under it, and the status line names the preview size whenever it differs from the
+   source. **Resize output** is the explicit opt-in: one edited side derives the other from
+   the source aspect ratio, never upscaling or cropping; extraction (unless the source
+   palette is chosen), mapping, both canvas halves, picking, and QA use the target size;
+   export re-decodes the original at full resolution, applies the same resize, validates
+   the result, and warns. Reject > 16,777,216 pixels with a clear error. Reduced-size export
+   (the RGBA PNG) requires its own explicit opt-in and warning.
 9. **Worker protocol.** Monotonic `requestId`; stale results ignored; buffers transferred,
    not cloned; worker stateless between jobs; yield every 64 rows so `cancel` is
    deliverable; one in-flight job; replace the worker after a crash.
@@ -338,8 +341,9 @@ A change is done only when:
   [`docs/history/decisions.md`](docs/history/decisions.md); closed milestones in
   [`docs/history/milestones.md`](docs/history/milestones.md). The single-file plan is
   archived. Do not duplicate feature lists or counts here.
-- Released `v1.8.0`; M6.3-M6.7, the 1.7.x increments, and the 1.8.0 palette handoff are
-  complete. Status and the test count live in `docs/agent/status.md`.
+- Released `v1.9.0`; M6.3-M6.7, the 1.7.x increments, the 1.8.0 palette handoff, and the
+  1.9.0 output resize are complete. Status and the test count live in
+  `docs/agent/status.md`.
 - Next: no active milestone; the scheduled tasks, open proposals, accepted limitations,
   and parked scope live in `docs/agent/status.md` and
   [`docs/spec/product.md`](docs/spec/product.md) §19-§20 — start there when asked what to

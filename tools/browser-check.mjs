@@ -825,6 +825,82 @@ async function runViewport(viewportWidth, viewportHeight, full) {
     }
 
     if (full) {
+      await check('resized output exports at the target size and warns', async () => {
+        await evaluate(
+          session,
+          "document.getElementById('resize-enabled').click()",
+          true,
+        );
+        await evaluate(
+          session,
+          `(() => {
+            const width = document.getElementById('resize-width');
+            width.value = '48';
+            width.dispatchEvent(new Event('input', { bubbles: true }));
+            width.dispatchEvent(new Event('change', { bubbles: true }));
+          })()`,
+          true,
+        );
+        await waitForExpression(
+          session,
+          "document.getElementById('resize-height').value === '32'",
+          STARTUP_TIMEOUT,
+          'derived resize height',
+        );
+        await sleep(500);
+        const deadline = Date.now() + CHECK_TIMEOUT;
+        for (;;) {
+          const ready = await evaluate(
+            session,
+            "Boolean(document.querySelector('#download-result a[download$=\"-indexed.png\"]'))",
+          );
+          if (ready) break;
+          const idle = await evaluate(
+            session,
+            "(() => { const button = document.getElementById('export-indexed'); return !button.disabled && !button.closest('[aria-busy=\"true\"]'); })()",
+          );
+          if (idle) {
+            await evaluate(
+              session,
+              "document.getElementById('export-indexed').click()",
+              true,
+            );
+          }
+          if (Date.now() > deadline) {
+            throw new Error(`resized export timed out after ${CHECK_TIMEOUT} ms`);
+          }
+          await sleep(200);
+        }
+        const result = await evaluate(
+          session,
+          `(async () => {
+            const link = document.querySelector('#download-result a[download$="-indexed.png"]');
+            const bytes = new Uint8Array(await (await fetch(link.href)).arrayBuffer());
+            const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+            const warning = document.querySelector('#download-result .peiq-hint--warning');
+            const out = {
+              width: bitmap.width,
+              height: bitmap.height,
+              widthField: document.getElementById('resize-width').value,
+              heightField: document.getElementById('resize-height').value,
+              warning: warning?.textContent ?? '',
+              status: document.getElementById('statusbar').innerText,
+            };
+            bitmap.close();
+            return out;
+          })()`,
+        );
+        assert.equal(result.width, 48);
+        assert.equal(result.height, 32);
+        assert.equal(result.widthField, '48');
+        assert.equal(result.heightField, '32');
+        assert.match(result.warning, /48/);
+        assert.match(result.warning, /32/);
+        return `48×32, warning "${result.warning.trim()}"`;
+      });
+    }
+
+    if (full) {
       await check('keyboard focus order reaches every control with a visible ring', async () => {
         const positive = await evaluate(
           session,

@@ -180,3 +180,33 @@ section numbers below are its original ones.
       color decision changed.
 - [x] `APP_VERSION` and `package.json` = `1.8.0`.
 - [x] Annotated tag `v1.8.0` on the version-bump commit.
+
+### v1.9.0
+
+**Changelog**
+
+- **Resize output** joins Extract: edit width or height, the other side follows the source
+  aspect ratio, and the result never upscales or crops. Area is the default kernel;
+  Nearest keeps exact pixels for pixel art.
+- The palette comes from the output size by default, or from the original image; the
+  source option locks while palette colors are edited. Both canvas halves, picking, and QA
+  use the resized image.
+- Export re-decodes the original at full resolution, applies the same resize, validates the
+  target pixels, and warns with the source and target sizes.
+- The URL and session persist one edited side, its value, the kernel, and the palette
+  source.
+- README screenshots are refreshed from the current UI; the social preview stays unchanged.
+
+- [x] `npm test` 266 passing plus 20 browser checks at 1280x900 and 360x800.
+- [x] Manual browser pass at 1280 px and 360 px, English and Russian: resize on and off,
+      the derived side, Area and Nearest, the original palette source, palette-edit lock,
+      undo, session restore, both themes, and no horizontal overflow. Chrome and Edge paths
+      are covered by the smoke suite; Firefox, Safari, and touch gestures remain manual (L-8).
+- [x] Refreshed `assets/screenshots/workspace-dark.png` and
+      `assets/screenshots/map-dither-dark.png`; `assets/og-image.png` stays as it was.
+- [x] URL `v=1` gains `rz`/`rs`/`rv`/`rk`/`rp` with defaults omitted; session record v2
+      keeps the same flat settings; palette JSON v1 and export filenames stay compatible,
+      and 1.8.0 URLs and sessions load. `ALGORITHM_VERSION` stays 5 because no
+      color-assignment rule changed.
+- [x] `APP_VERSION` and `package.json` = `1.9.0`.
+- [x] Annotated tag `v1.9.0` on the version-bump commit.

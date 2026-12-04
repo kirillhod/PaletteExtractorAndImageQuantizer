@@ -303,6 +303,41 @@
                   <option value="srgb" data-i18n="space.srgb">sRGB</option>
                 </select>
               </div>
+              <div class="peiq-field">
+                <div class="peiq-check-row">
+                  <label class="peiq-check-label" for="resize-enabled">
+                    <input class="peiq-check" id="resize-enabled" type="checkbox">
+                    <span data-i18n="resize.enable">Resize output</span>
+                  </label>
+                  <button class="peiq-help" type="button" data-i18n-tooltip="resize.tooltip" data-tooltip="Resize the pixels before mapping. Edit width or height; the other side follows the source aspect ratio. Area averages pixels; Nearest keeps exact pixels for pixel art. No upscale and no crop.">?</button>
+                </div>
+              </div>
+              <div class="peiq-field-stack" id="resize-fields" hidden>
+                <div class="peiq-field">
+                  <div class="peiq-range-row">
+                    <label class="peiq-label" for="resize-width" data-i18n="resize.width">Width</label>
+                    <input class="peiq-input peiq-number" id="resize-width" type="number" min="1" step="1" inputmode="numeric" disabled>
+                    <label class="peiq-label" for="resize-height" data-i18n="resize.height">Height</label>
+                    <input class="peiq-input peiq-number" id="resize-height" type="number" min="1" step="1" inputmode="numeric" disabled>
+                  </div>
+                  <span class="peiq-hint" id="resize-max-hint"></span>
+                </div>
+                <div class="peiq-field">
+                  <label class="peiq-label" for="resize-kernel" data-i18n="resize.kernel">Kernel</label>
+                  <select class="peiq-select" id="resize-kernel" disabled>
+                    <option value="area" data-i18n="resize.kernelArea">Area (smooth)</option>
+                    <option value="nearest" data-i18n="resize.kernelNearest">Nearest (pixel art)</option>
+                  </select>
+                </div>
+                <div class="peiq-field">
+                  <label class="peiq-label" for="resize-palette-source" data-i18n="resize.palette">Palette from</label>
+                  <select class="peiq-select" id="resize-palette-source" disabled>
+                    <option value="output" data-i18n="resize.paletteOutput">Output size</option>
+                    <option value="original" data-i18n="resize.paletteOriginal">Original image</option>
+                  </select>
+                  <span class="peiq-hint" id="resize-palette-hint" hidden></span>
+                </div>
+              </div>
             </div>
 
             <div class="peiq-field-stack" id="map-controls" hidden>
@@ -337,7 +372,7 @@
               </div>
               <input class="peiq-range" id="alpha-threshold" type="range" min="1" max="254" value="128">
             </div>
-            <p class="peiq-hint" data-i18n="rail.previewHint">Export always uses the full-resolution image.</p>
+            <p class="peiq-hint" id="rail-preview-hint" data-i18n="rail.previewHint">Export always uses the full-resolution image.</p>
           </div>
         </details>
 

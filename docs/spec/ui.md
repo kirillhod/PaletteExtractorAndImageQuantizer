@@ -124,6 +124,13 @@ becomes the button’s `aria-label`.
   2–256 via a range plus a numeric field (kept in sync; commits clamp and empty falls back
   to 16), working space, with refinement defaulting on for median cut and Wu. **Default:
   Wu, K=16, Oklab.**
+- Extract also has **Resize output**, off by default. When on, width and height are shown;
+  editing one derives the other from the source aspect ratio, the limit is the source size
+  (no upscale), and the kernel is Area (default, smooth) or Nearest (pixel art). **Palette
+  from** chooses Output size (default) or Original image; it is disabled while palette
+  colors are edited. Both canvas halves, picking, and QA use the resized image, and the
+  status line names source, output, and preview sizes when they differ. A resize warning
+  appears in the export result.
 - Map: ten built-in target palettes (PICO-8, Game Boy, C64, ZX Spectrum, EGA, NES, CGA,
   Apple II, MSX, Teletext), "Load palette file…" for `.hex`, `.gpl`, `.pal`, `.json`, and
   1×N/N×1 PNG strips, transparent index, alpha threshold. Map does not extract colors:
@@ -282,6 +289,10 @@ becomes the button’s `aria-label`.
   pixel by pixel instead of stopping at a stage-sized view.
 - Pan: drag with one finger or the mouse; two-finger pinch also pans by its midpoint.
 - `O` toggles original.
+- With **Resize output** on, the left half draws the resized source (the toggle says
+  Resized), both halves share the target size, and picking and the loupe read the resized
+  pixels. QA compares the mapped target with the resized source. With resize off, the left
+  half is the full-resolution decode.
 - Pixelated rendering at ≥100%; smooth below. The error map replaces the mapped preview
   on the right half when enabled, using the same pan, zoom, and divider; numbered markers
   locate the worst pixels from the QA list. Palette-swap previews are post-1.0.
@@ -436,7 +447,8 @@ site. Learning is opt-in, contextual, and dismissible.
 ### 8.9 URL state
 
 - The hash stores normalized settings only: mode, extractor, color count, space, built-in
-  palette id, dither settings, alpha threshold, transparent index, and sort order.
+  palette id, dither settings, alpha threshold, transparent index, sort order, and the
+  resize settings (`rz`, `rs`, `rv`, `rk`, `rp`).
 - Defaults are omitted; `v=1` versions the format. Image bytes, palette edits, imported
   palette contents, and QA results are never serialized.
 - User changes rewrite the hash with `history.replaceState`; loading a URL or editing the

@@ -54,6 +54,13 @@ test('history snapshots keep palette edits and settings together', () => {
       serpentine: true,
       edgeStop: 0.5,
     },
+    resize: {
+      enabled: true,
+      side: 'width',
+      value: 320,
+      kernel: 'nearest',
+      paletteSource: 'original',
+    },
   };
   const snapshot = {
     palette,
@@ -68,8 +75,10 @@ test('history snapshots keep palette edits and settings together', () => {
   assert.deepEqual(copy, snapshot);
   copy.settings.colors = 2;
   copy.settings.dither.strength = 0;
+  copy.settings.resize.value = 2;
   assert.equal(settings.colors, 16);
   assert.equal(settings.dither.strength, 0.8);
+  assert.equal(settings.resize.value, 320);
   assert.equal('settings' in clonePaletteSnapshot({ ...snapshot, settings: undefined }), false);
 });
 
