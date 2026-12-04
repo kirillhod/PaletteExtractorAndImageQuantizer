@@ -251,7 +251,7 @@ palette files are copied.
 
 The v1.0 scope decision parked these items. Nothing here is release-blocking for `1.0.0`,
 and none starts without a new scope decision and a matching spec update. Statuses are
-current as of `v1.7.2` (2026-12-04); an open row that has a roadmap proposal names it.
+current as of `v1.8.0` (2026-12-04); an open row that has a roadmap proposal names it.
 
 | Item | Status | Why it stays where it is |
 |---|---|---|
@@ -291,7 +291,7 @@ append-only history.
   [`docs/agent/status.md`](../agent/status.md) points at it.
 - An empty table means nothing is known, not that nothing is wrong.
 
-Last reviewed 2026-12-04, after `v1.7.2`.
+Last reviewed 2026-12-04, after `v1.8.0`.
 
 ### 20.1 Known issues
 

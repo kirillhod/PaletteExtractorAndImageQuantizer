@@ -151,3 +151,32 @@ section numbers below are its original ones.
       1.7.1 URLs and sessions load. `ALGORITHM_VERSION` is 5 because dither output changed.
 - [x] `APP_VERSION` and `package.json` = `1.7.2`.
 - [x] Annotated tag `v1.7.2` on the version-bump commit.
+
+### v1.8.0
+
+**Changelog**
+
+- Five hardware palette packs join the built-in select: NES (54), CGA (16), Apple II (16),
+  MSX (16), and Teletext (8). NES folds the repeated black and white outputs of the 2C02G
+  reference palette; CGA carries its own name over the same 16 RGBI values as EGA.
+- Palette files gain JASC `.pal` and Adobe `.ase` export. Both parse back and compare RGB
+  before Save; `.ase` is binary and saves without the text-only Copy button.
+- The palette format select lists `.hex`, `.gpl`, `.pal`, `.ase`, and `.json`, and the
+  page description names the formats.
+- Appendix C now holds all ten built-in palettes, and `test/palettes.test.js` compares the
+  data to it in order.
+- The browser smoke suite gains a PAL/ASE export check.
+
+- [x] `npm test` 251 passing plus 19 browser checks at 1280x900 and 360x800.
+- [x] Manual browser pass at 1280 px and 360 px, English and Russian: all five new packs
+      report their documented counts, PAL and ASE downloads validate, ASE has no Copy
+      button, both themes cycle, and there is no horizontal overflow. Chrome and Edge paths
+      are covered by the smoke suite; Firefox, Safari, and touch gestures remain manual (L-8).
+- [x] README screenshots and `assets/og-image.png` stay current: the visible closed
+      controls still show PICO-8 and `.hex`, and no capture differs; `assets/PROVENANCE.md`
+      needs no change.
+- [x] URL `v=1`, session record v2, palette JSON v1, and the existing export filenames stay
+      compatible; 1.7.2 URLs and sessions load. `ALGORITHM_VERSION` stays 5 because no
+      color decision changed.
+- [x] `APP_VERSION` and `package.json` = `1.8.0`.
+- [x] Annotated tag `v1.8.0` on the version-bump commit.

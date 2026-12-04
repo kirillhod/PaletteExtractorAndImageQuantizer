@@ -338,8 +338,8 @@ A change is done only when:
   [`docs/history/decisions.md`](docs/history/decisions.md); closed milestones in
   [`docs/history/milestones.md`](docs/history/milestones.md). The single-file plan is
   archived. Do not duplicate feature lists or counts here.
-- Released `v1.7.2`; M6.3-M6.7 and the 1.7.x increments are complete. Status and the test
-  count live in `docs/agent/status.md`.
+- Released `v1.8.0`; M6.3-M6.7, the 1.7.x increments, and the 1.8.0 palette handoff are
+  complete. Status and the test count live in `docs/agent/status.md`.
 - Next: no active milestone; the scheduled tasks, open proposals, accepted limitations,
   and parked scope live in `docs/agent/status.md` and
   [`docs/spec/product.md`](docs/spec/product.md) §19-§20 — start there when asked what to

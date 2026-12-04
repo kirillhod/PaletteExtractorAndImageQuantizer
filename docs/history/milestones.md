@@ -194,9 +194,18 @@ Their scope and verification live in [`releases.md`](releases.md) §17; the exit
 - **1.7.1** — 240 tests plus 18 browser checks; `ALGORITHM_VERSION` 4.
 - **1.7.2** — 244 tests plus 18 browser checks; `ALGORITHM_VERSION` 5.
 
+### v1.8.0 — palette handoff (complete)
+
+- [x] Ship five hardware palette packs: NES (54), CGA (16), Apple II (16), MSX (16), and
+      Teletext (8), with Appendix C values and a data-to-document sync test.
+- [x] Export JASC `.pal` and Adobe `.ase`; both parse back and compare RGB before Save,
+      and binary ASE saves without the text-only Copy button.
+- [x] Add the PAL/ASE export check to the browser smoke suite.
+- **Exit:** `1.8.0` tagged; `npm test` 251 passing plus 19 browser checks; the manual pass
+  at 1280/360 px in English and Russian is green; `ALGORITHM_VERSION` stays 5.
+
 ### M7 — Later / not planned for v1.x
 
-Palette roles, contrast matrix, presets, palette swap, manifest/QA JSON, `.pal`/`.css`/
-`.ase`/DTCG exports, batch/ZIP, CLI/WASM, animation, NES banks, Yliluoma, exact mapping
-for photos, SSIM/APCA, palette cycling, min-churn, print/CMYK, neural quantization,
-accounts/cloud.
+Palette roles, contrast matrix, presets, palette swap, manifest/QA JSON, `.css`/DTCG
+exports, batch/ZIP, CLI/WASM, animation, NES banks, Yliluoma, exact mapping for photos,
+SSIM/APCA, palette cycling, min-churn, print/CMYK, neural quantization, accounts/cloud.
