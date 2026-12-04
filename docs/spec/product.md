@@ -77,7 +77,7 @@ add it to the 1.0 release without a scope decision and a spec update.
 | F-03 | Extraction: popularity, median cut, Wu, octree, K-means++ | MUST | M1–M2 | Each method returns a valid palette; deterministic with same seed |
 | F-04 | Working space Oklab (default) and sRGB | MUST | M1 | Conversions match §5; the choice is visible in the UI |
 | F-05 | Fixed-palette import (.hex/.gpl/.pal/.json/PNG strip) | MUST | M2 | 1–256 entries; invalid files rejected with a specific error |
-| F-06 | Built-in palettes (PICO-8, Game Boy, C64, ZX Spectrum, EGA) | MUST | M2 | Counts and values match Appendix C; selectable in one click |
+| F-06 | Built-in palettes (PICO-8, Game Boy, C64, ZX Spectrum, EGA, NES, CGA, Apple II, MSX, Teletext) | MUST | M2 | Counts and values match Appendix C; selectable in one click |
 | F-07 | Map image → palette, documented tie-break | MUST | M2 | 100% of opaque pixels use a palette entry; lowest index wins ties |
 | F-08 | Dithering: none, FS, Atkinson, Stucki, Jarvis, Burkes, Sierra, Bayer 2/4/8, blue noise | MUST | M2 | Palette compliance preserved; strength/serpentine/edge-stop behave per §6.6 |
 | F-09 | Palette ordering: source, manual, hue, hue perceptual, lightness ↑/↓, perceptual smooth/color path/flow | MUST | M1 | Strip and swatches follow the order; one direction button flips the directional families |
@@ -212,12 +212,19 @@ declares its own favicon for browser tabs and bookmarks.
 | Commodore 64 (VICE) | 16 | VICE default palette | Values in Appendix C |
 | ZX Spectrum | 15 | Hardware palette: 8 normal + 7 bright (black shared) | Values in Appendix C |
 | EGA | 16 | IBM EGA standard | Values in Appendix C |
+| NES (2C02) | 54 | NESdev 2C02G reference palette, duplicate outputs removed | Values in Appendix C |
+| CGA | 16 | IBM CGA RGBI; color 6 is the brown variant | Values in Appendix C |
+| Apple II | 16 | AppleWin low-resolution palette; grays 5 and 10 share a value | Values in Appendix C |
+| MSX | 16 | TMS9918A fixed palette; index 0 is transparent | Values in Appendix C |
+| Teletext | 8 | Level 1 full-intensity colors | Values in Appendix C |
 | Grayscale 4/8/16 | generated | 0..255 even steps | Generated |
 | 1-bit | 2 | `#000000`, `#ffffff` | Generated |
 | RGB332 | 256 | 3/3/2 bit levels | Generated |
 
-NES is deferred to v1.1 together with palette banks: the NES master palette varies by
-emulator/PPU revision and the meaningful workflow requires per-region banks.
+The NES pack uses the NESdev 2C02G reference palette and folds its repeated black and
+white outputs, so it holds the 54 distinct colors rather than all 64 PPU indices. CGA and
+EGA share the same 16 RGBI values; both names stay because the hardware and the color
+model differ even when the numbers do not.
 
 ### 13.2 Import rules
 
@@ -319,7 +326,6 @@ describes what shipped, which is why a proposal can sit past the version it name
 | R-4 | Help deep links and the wider 12+ topic guide | Open: extraction and mapping guides exist, without deep links | Unassigned | Every guide topic has its own URL and opens from Help without scrolling; external links still open only on click. |
 | R-5 | Palette roles, presets, palette swap | Open | Unassigned | Roles survive reorder and export; presets are deterministic and reversible; the swap preview exports validated output. |
 | R-6 | Batch/ZIP, CLI, WASM, print/CMYK, neural quantization, accounts | Not planned; see §19 | — | — |
-| R-7 | Hardware palette packs | Open | 1.8 | Each pack's values and counts match Appendix C, the select lists it, and it maps and exports like any built-in. |
 | R-8 | Output resize with a palette-source option | Open | 1.9 | A width or height sets the output and the other side is derived; no upscale or crop; the palette comes from the output size or the original; indexed and reduced export, the canvas, and QA use the target size, and export re-decodes at full resolution with a warning. |
 | R-9 | Palette formats: `.css` and DTCG tokens | Open | Unassigned | Each format parses back to the identical color list; the download aborts on a mismatch. |
 

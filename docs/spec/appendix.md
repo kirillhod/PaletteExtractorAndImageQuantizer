@@ -83,6 +83,54 @@ All values are lowercase `#rrggbb`, in export order.
 #555555 #5555ff #55ff55 #55ffff #ff5555 #ff55ff #ffff55 #ffffff
 ```
 
+**NES (54; NESdev 2C02G reference palette, duplicate outputs removed)**
+
+```
+#545454 #001e74 #081090 #300088 #440064 #5c0030 #540400 #3c1800
+#202a00 #083a00 #004000 #003c00 #00323c #000000 #989698 #084cc4
+#3032ec #5c1ee4 #8814b0 #a01464 #982220 #783c00 #545a00 #287200
+#087c00 #007628 #006678 #eceeec #4c9aec #787cec #b062ec #e454ec
+#ec58b4 #ec6a64 #d48820 #a0aa00 #74c400 #4cd020 #38cc6c #38b4cc
+#3c3c3c #a8ccec #bcbcec #d4b2ec #ecaeec #ecaed4 #ecb4b0 #e4c490
+#ccd278 #b4de78 #a8e290 #98e2b4 #a0d6e4 #a0a2a0
+```
+
+**CGA (16; IBM RGBI, color 6 is brown)**
+
+```
+#000000 #0000aa #00aa00 #00aaaa #aa0000 #aa00aa #aa5500 #aaaaaa
+#555555 #5555ff #55ff55 #55ffff #ff5555 #ff55ff #ffff55 #ffffff
+```
+
+**Apple II (16; AppleWin low-resolution palette)**
+
+```
+#000000 #930b7c #1f35d3 #bb36ff #00760c #7e7e7e #07a8e0 #9dacff
+#624c00 #f9561d #7e7e7e #ff81ec #43c800 #dccd16 #5df784 #ffffff
+```
+
+**MSX (16; TMS9918A fixed palette, index 0 transparent)**
+
+```
+#000000 #010101 #3eb849 #74d07d #5955e0 #8076f1 #b95e51 #65dbef
+#db6559 #ff897d #ccc35e #ded087 #3aa241 #b766b5 #cccccc #ffffff
+```
+
+**Teletext (8; Level 1 full-intensity colors)**
+
+```
+#000000 #ff0000 #00ff00 #ffff00 #0000ff #ff00ff #00ffff #ffffff
+```
+
+Sources: [PICO-8 manual](https://www.lexaloffle.com/dl/docs/pico-8_manual.html),
+[Pan Docs](https://gbdev.io/pandocs/), [VICE](https://vice-emu.sourceforge.io/),
+[ZX Spectrum ULA](https://worldofspectrum.org/), [IBM EGA](https://en.wikipedia.org/wiki/Enhanced_Graphics_Adapter),
+[NESdev PPU palettes](https://www.nesdev.org/wiki/PPU_palettes),
+[IBM CGA](https://en.wikipedia.org/wiki/Color_Graphics_Adapter),
+[Apple II colors](https://meresh.com/a2colors.html) (AppleWin low-resolution values),
+[MSX TMS9918A palette](https://paulwratt.github.io/programmers-palettes/HW-MSX/HW-MSX.html),
+and [Teletext](https://en.wikipedia.org/wiki/Teletext).
+
 **Generated**
 
 - Grayscale 4/8/16: evenly spaced 0..255, rounded.

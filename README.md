@@ -64,6 +64,11 @@ Reordering changes the exported index order. The preview and reduced PNG keep th
 | Commodore 64 (VICE) | 16 |
 | ZX Spectrum | 15 |
 | EGA | 16 |
+| NES (2C02) | 54 |
+| CGA | 16 |
+| Apple II | 16 |
+| MSX | 16 |
+| Teletext | 8 |
 
 - **Import:** `.hex`, `.gpl`, `.pal`, `.json`, or a PNG palette strip (`N×1` or `1×N`), up to 256 colors.
 - **Mapping:** every pixel becomes the nearest color in the target palette. Method, color count, and working space apply in Extract mode only.

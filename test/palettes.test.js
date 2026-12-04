@@ -1,6 +1,7 @@
 // @ts-check
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 
 import { parseHex } from '../js/core/color.js';
 import { BUILTIN_PALETTES } from '../js/core/palettes/builtin.js';
@@ -14,11 +15,32 @@ test('built-in palettes have the documented counts and valid hex values', () => 
     ['c64', 16],
     ['zx-spectrum', 15],
     ['ega', 16],
+    ['nes', 54],
+    ['cga', 16],
+    ['apple-ii', 16],
+    ['msx', 16],
+    ['teletext', 8],
   ]);
+  assert.equal(BUILTIN_PALETTES.length, expected.size);
   for (const palette of BUILTIN_PALETTES) {
     assert.equal(palette.colors.length, expected.get(palette.id), palette.id);
     for (const hex of palette.colors) parseHex(hex);
   }
+});
+
+test('built-in palettes match Appendix C in order and value', () => {
+  const appendix = fs.readFileSync(
+    new URL('../docs/spec/appendix.md', import.meta.url),
+    'utf8',
+  );
+  const section = appendix.split('## Appendix C')[1]?.split('## Appendix D')[0] ?? '';
+  const blocks = [...section.matchAll(/```\n([^`]+)\n```/g)].map((match) =>
+    match[1].trim().split(/\s+/),
+  );
+  assert.equal(blocks.length, BUILTIN_PALETTES.length, 'Appendix C block count');
+  BUILTIN_PALETTES.forEach((palette, index) => {
+    assert.deepEqual(blocks[index], palette.colors, palette.id);
+  });
 });
 
 test('parses .hex palettes with comments and names', async () => {
