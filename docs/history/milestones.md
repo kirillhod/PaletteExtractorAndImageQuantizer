@@ -10,7 +10,9 @@ section numbers below are its original ones.
 ## 15. Milestones
 
 Each milestone ends with a demo and green tests. Version bumps: `0.1.0` at M0,
-`0.2.0` M1, `0.3.0` M2, `0.4.0` M3, `1.0.0` M4.
+`0.2.0` M1, `0.3.0` M2, `0.4.0` M3, `1.0.0` M4. After 1.0 every release also keeps its own
+checklist in [`releases.md`](releases.md) §17, so a version without a milestone header
+still has a record.
 
 ### M0 — Foundation
 
@@ -182,6 +184,21 @@ Each milestone ends with a demo and green tests. Version bumps: `0.1.0` at M0,
 - [x] Add the extraction guide and confirmed session clearing; split the plan by topic.
 - **Exit:** `1.6.0` tagged; `npm test` 199 passing and the browser pass at 1280/360 px
   are green.
+
+### v1.7.x — incremental releases (complete)
+
+`1.7.0`, `1.7.1`, and `1.7.2` shipped as smaller increments without a numbered milestone;
+their checklists and changelogs live in [`releases.md`](releases.md) §17.
+
+- **1.7.0** — compressed PNG `IDAT` with a stored fallback, pointer drag reordering,
+  full screen and hidden canvas, 64x zoom, replace confirmation, duplicate-color reveal,
+  the steady export panel, palette-preview layouts with captions and the in-page picker,
+  and the headless browser smoke suite.
+- **1.7.1** — hidden-canvas palette alignment, the editor copy button, and preview-caption
+  copy.
+- **1.7.2** — the sRGB dither clamp, Euclidean ordered probability, 0% dithering equal to
+  None, the octree duplicate fold, and Help notes on working space and tone;
+  `ALGORITHM_VERSION` 5.
 
 ### M7 — Later / not planned for v1.x
 

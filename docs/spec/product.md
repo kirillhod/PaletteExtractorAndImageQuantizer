@@ -174,6 +174,10 @@ Pages actions. `.nojekyll` MUST exist. `js/content/` holds static, trusted learn
 it is never fetched at runtime. `npm run dev` binds to all interfaces so a phone on the
 same network can open the tool; `--host=localhost` keeps it loopback-only.
 
+Google Search groups favicons by hostname, so this project site shows the account-root
+icon rather than its own; a distinct Search icon needs a separate hostname. The page still
+declares its own favicon for browser tabs and bookmarks.
+
 ### 3.6 Licensing and attribution
 
 - Application code is original and GPL-3.0-only; no third-party source is copied.
@@ -235,21 +239,23 @@ palette files are copied.
 
 ## 19. Post-1.0 backlog (explicitly out of v1.0.0)
 
-Nothing in this table is release-blocking for `1.0.0`. Do not start these without a new
-scope decision and a matching plan update.
+The v1.0 scope decision parked these items. Nothing here is release-blocking for `1.0.0`,
+and none starts without a new scope decision and a matching plan update. Statuses are
+current as of `v1.7.2` (2026-12-04); an open row that has a roadmap proposal names it.
 
-| Item | Status after 1.0 | Why parked |
+| Item | Status | Why it stays where it is |
 |---|---|---|
-| Minimal palette editor: remove/edit/add + locks | Implemented in v1.1 | Expands the palette model and UI; roles stay out |
-| ΔE00 summary, error map, worst pixels | Implemented in v1.1 | Reporting layer; strengthens the validated-handoff story; contrast stays out |
-| URL state (params only) | Implemented in v1.1 | Cheap reproducibility/shareability; no image data |
-| Palette roles | Candidate 1.2 | Design-token semantics are outside the game/art core |
-| Presets (Photo, Pixel Art, Retro, Game Sprite, UI) | Candidate 1.2 | Convenience; users can set the same controls manually |
-| Palette swap / recolor preview | Candidate 1.2 | Needs a second palette and index contract |
-| Manifest + QA JSON | Candidate 1.2 | Only valuable with batch/CI, which is not v1.0 |
-| `.pal`, `.css`, `.ase`, DTCG exports | Candidate 1.1 | `.hex`, `.gpl`, `.json` cover the common palette handoff |
-| Help guide with 12+ topics, deep links | Candidate 1.1 | Tooltips + references already cover the controls; long-form content is a separate project |
-| URL-hash state | Candidate 1.1 | Convenience; no image data in URL |
+| Minimal palette editor: remove, edit, add, locks | Shipped in v1.1 | Expands the palette model and UI; roles stay out |
+| ΔE00 summary, error map, worst pixels | Shipped in v1.1; workspace map in v1.6 | Reporting layer; strengthens the validated-handoff story; contrast stays out |
+| URL state: settings and palette id (`v=1`) | Shipped in v1.1 | Cheap reproducibility and shareability; no image data |
+| Palette colors in the URL | Open — R-2 | The hash carries settings, not a custom palette |
+| Palette roles | Open — R-5 | Design-token semantics are outside the game/art core |
+| Presets (Photo, Pixel Art, Retro, Game Sprite, UI) | Open — R-5 | Convenience; users can set the same controls manually |
+| Palette swap / recolor preview | Open — R-5 | Needs a second palette and index contract |
+| Manifest + QA JSON | Open, low priority | Only valuable with batch/CI, which is not planned |
+| `.pal` import | Shipped in M2 | Parses into the same color list as the other importers |
+| `.pal`, `.css`, `.ase`, DTCG export | Open — R-3 | `.hex`, `.gpl`, `.json` cover the common palette handoff |
+| Help guide with 12+ topics, deep links | Open — R-4 | Extraction and mapping guides exist; long-form content is a separate project |
 | Batch/ZIP, CLI, WASM, API | Not planned for v1.x | The landscape refresh shows batch/API is already served by free tools; conflicts with local-first simplicity |
 | Animation frames, NES banks, palette cycling, min-churn | Not planned for v1.x | Needs a different data model and asset pipeline |
 | Yliluoma, exact mapping for photos, SSIM/APCA | Not planned for v1.x | Existing dithering/LUT/validation is sufficient; measure demand first |
@@ -275,10 +281,14 @@ append-only history.
   approves it; approval sets the version and the `Next` row in plan §0 points at it.
 - An empty table means nothing is known, not that nothing is wrong.
 
+Last reviewed 2026-12-04, after `v1.7.2`.
+
 ### 20.1 Known issues
 
 | ID | Symptom | Impact | Workaround | Status |
 |---|---|---|---|---|
+
+No open defects are known as of the 2026-12-04 review.
 
 ### 20.2 Accepted limitations
 
@@ -292,15 +302,24 @@ append-only history.
 | L-6 | Palette roles, presets, palette swap, manifest/QA JSON, batch, and the extra formats remain unbuilt. | Parked scope, not defects; §19 records the reason for each. | §19 |
 | L-7 | Accessibility is verified by hand. | A zero-dependency repository cannot run axe or another checker; the manual items in §10.6 are the contract. | §10.6, §16 |
 | L-8 | The automated browser smoke runs in Chrome or Edge only; Firefox, Safari, touch gestures, and visual review stay manual. | The harness speaks the Chrome DevTools Protocol with no dependencies, and the project has no WebDriver layer for the other engines. | §10.1, §10.6 |
+| L-9 | Google Search shows the account-root icon, not the project icon, for the project-site URL. | Google Search groups favicons by hostname; `kirillhod.github.io` owns the icon for every repository under it. A distinct Search icon needs its own hostname. | §3.5 |
 
 ### 20.3 Roadmap
 
-Proposals only. The owner sets the version; nothing here is release-blocking.
+Proposals only. The owner sets the version; nothing here is release-blocking. `State`
+describes what shipped, which is why a proposal can sit past the version it named.
 
-| ID | Item | Proposed for | Why now | Done when |
+| ID | Item | State | Proposed for | Done when |
 |---|---|---|---|---|
-| R-2 | URL-hash state for the whole result | 1.7 | Reproducible share links with no server, and the last cheap item that §19 ranks as candidate 1.1. | A full link reloads the same settings and palette; the palette hash matches; no image data enters the URL. |
-| R-3 | Extra palette formats: `.ase`, `.css`, DTCG | 1.7 | Extends the existing export path with no new model, for designers who do not import `.hex` or `.gpl`. | Each format parses back to the identical color list; the download aborts on a mismatch. |
-| R-4 | Help deep links and the wider 12+ topic guide | 1.8 | The content exists in shorter form; linking a topic is what turns the drawer into documentation people can be sent to. | Every guide topic has its own URL and opens from Help without scrolling; external links still open only on click. |
-| R-5 | Palette roles, presets, palette swap | 1.8 | The remaining workflow features from §19 that need a new palette model rather than a new screen. | Roles survive reorder and export; presets are deterministic and reversible; the swap preview exports validated output. |
-| R-6 | Batch/ZIP, CLI, WASM, print/CMYK, neural quantization, accounts | Not planned | See §19; each conflicts with the local-first, single-image, zero-dependency contract. | — |
+| R-2 | Palette colors in the URL hash | Partly shipped: settings and the palette id since v1.1 (`v=1`); colors are not encoded | Unassigned | A full link reloads the same settings and the same palette colors; no image data enters the URL. |
+| R-3 | Extra palette formats: `.pal` export, `.css`, `.ase`, DTCG | Open: `.pal` imports, no export | Unassigned | Each format parses back to the identical color list; the download aborts on a mismatch. |
+| R-4 | Help deep links and the wider 12+ topic guide | Open: extraction and mapping guides exist, without deep links | Unassigned | Every guide topic has its own URL and opens from Help without scrolling; external links still open only on click. |
+| R-5 | Palette roles, presets, palette swap | Open | Unassigned | Roles survive reorder and export; presets are deterministic and reversible; the swap preview exports validated output. |
+| R-6 | Batch/ZIP, CLI, WASM, print/CMYK, neural quantization, accounts | Not planned; see §19 | — | — |
+
+- `Unassigned` means no version is approved yet. Approval sets the version here and the
+  `Next` row in plan §0.
+- IDs are never reused. A closed row is removed, so gaps such as R-1 are normal.
+- `1.7` shipped other work instead — compressed PNG, drag reordering, preview layouts,
+  the browser smoke suite, and the 1.7.2 dither fixes — so R-2 and R-3 stay open past the
+  version they first named.

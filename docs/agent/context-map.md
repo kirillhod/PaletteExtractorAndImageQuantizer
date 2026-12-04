@@ -46,6 +46,7 @@ plan X`, which finds the section in whichever file holds it.
 | Quality metrics | `js/core/metrics/index.js` | plan §6.9 | `test/metrics.test.js` |
 | SEO, Help, references | `index.html`, `js/content/references.js`, `js/ui/learn-view.js` | plan §8.8, §8.12 | `test/seo.test.js`, `test/references.test.js` |
 | Release and tagging | this repo's `AGENTS.md` §10 | `docs/history/milestones.md`, `docs/history/releases.md` | load skill `peiq-release` |
+| What to work on next, known issues, roadmap | `docs/spec/product.md` §19-§20 | plan §0 | none (docs only) |
 
 ## Reading recipe
 
