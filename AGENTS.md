@@ -241,11 +241,9 @@ Import direction is one-way: `ui → worker → core`. `content` is static data 
 
 ## 8. Definition of done
 
-A change is done only when `npm test` passes; new behavior has a test; determinism holds;
-no dependency/build/network was added; output contracts still validate; UI changes pass
-the automated smoke suite and the manual browser check; README screenshots and the social
-preview match the current UI; warnings/errors are surfaced; docs and the decision log are
-updated; and the change is committed locally with a descriptive body (plan §16).
+A change is done when it satisfies the checklist in
+[`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) §16 and the verification rules in §7
+above. The plan owns the checklist; do not restate it here.
 
 ## 9. Documentation
 
@@ -253,8 +251,10 @@ updated; and the change is committed locally with a descriptive body (plan §16)
   `DESIGN.md`; `README.md` is user-facing; this file is process; `docs/history/` is a
   record.
 - Update the spec file and the decision log in the same change when a fact or contract
-  changes. One fact has one home: do not restate a rule in `AGENTS.md` or `README.md`
-  when a spec file already owns it, link instead.
+  changes. One fact has one home: do not restate a rule in `README.md` or in a spec file
+  when another file already owns it, link instead. §5 of this file is the deliberate
+  exception: it is the enforcement checklist an agent reads before touching a rule, and
+  each entry summarizes the spec section that owns the detail.
 - Use clickable canonical Markdown links on first mention; relative links for internal
   references; never bare URLs.
 - Do not create new design docs and do not fork the plan. Add a section to the spec file

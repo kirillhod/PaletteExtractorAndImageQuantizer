@@ -12,7 +12,11 @@ Sections: §8.
 
 ## 8. UI / UX specification
 
-### 8.1 Layout (desktop ≥ 1220 px)
+### 8.1 Layout
+
+Dimensional values — column widths, header and toolbar heights, breakpoints, touch
+targets, and the mobile canvas height — live in [`DESIGN.md`](../../DESIGN.md) §5 and §9.
+This section fixes the composition and the order of the surfaces.
 
 Empty state: full-width hero with the drop zone; no rail.
 Loaded state: three columns on desktop — export, stage, and settings rail — following the
@@ -23,37 +27,35 @@ On mobile the order is toolbar, export, canvas, palette, hint, settings.
 
 ```text
 ┌──────────────────────────────────────────────────────────────┐
-│ [PEIQ]                                      [theme] [help]   │ 52 px
+│ [PEIQ]                                      [theme] [help]   │
 ├──────────────────────────────────────────┬───────────────────┤
-│ Export (180–220) │ Stage                   │ Rail (360/340 px) │
-│  primary PNG     │  toolbar: change · fit  │  Palette          │
-│  copy / strip    │  canvas / before-after  │   mode, algorithm │
-│  reduced / HEX   │  palette strip          │  Dither           │
-│  hint (bottom)   │  status line            │  (scrolls)        │
+│ Export           │ Stage                  │ Rail              │
+│  primary PNG     │  toolbar: change · fit │  Palette          │
+│  copy / strip    │  canvas / before-after │   mode, algorithm │
+│  reduced / HEX   │  palette strip         │  Dither           │
+│  hint (bottom)   │  status line           │  (scrolls)        │
 └──────────────────┴─────────────────────────┴───────────────────┘
 ```
 
-- **Header:** 52 px (48 px below 980 px); brand on the left; a settings-rail toggle,
-  language toggle, theme toggle, and Help on the right. No mode tabs, nav links, download
-  buttons, account controls, or secondary subbar. The rail toggle only appears once an
-  image is loaded.
+- **Header:** brand on the left; a settings-rail toggle, language toggle, theme toggle, and
+  Help on the right. No mode tabs, nav links, download buttons, account controls, or
+  secondary subbar. The rail toggle only appears once an image is loaded.
 - **Empty state:** full-width hero; no rail. After an image loads, the hero collapses into
   the stage and the rail appears.
-- **≥ 1220 px:** export `clamp(180–220 px)` + stage `1fr` + rail **360 px**.
-  **980–1219 px:** export **180 px** + stage `1fr` + rail **340 px**.
-  **< 980 px:** stacked; export, toolbar, canvas, palette, settings. **< 600 px:** single
-  column, 44 px touch targets, canvas `55svh`; the stage toolbar wraps rather than
-  overflowing the viewport.
-- **Stage:** a 28 px desktop toolbar, canvas, palette strip, usage bar, and a compact
-  24 px status line. "Change image" lives in the stage toolbar, not the header.
+- **Desktop and tablet:** export, stage, and rail side by side, with the narrower rail on
+  tablet. **Mobile:** stacked; export, toolbar, canvas, palette, settings. **Small:** single
+  column; the stage toolbar wraps rather than overflowing the viewport. Breakpoint widths
+  and the canvas height are in [`DESIGN.md`](../../DESIGN.md) §9.
+- **Stage:** the desktop toolbar, canvas, palette strip, usage bar, and the compact status
+  line. "Change image" lives in the stage toolbar, not the header.
 - **Export column:** a narrow left column with the primary indexed-PNG action, strip,
   reduced PNG, HEX, and strip orientation. It does not take width from the canvas. Each
   validated result adds Save and Copy actions. The palette-editor hint is bottom-aligned
   in the same left column.
 - **Rail:** a stack of collapsible settings sections — Palette (with the Extract/Map
   switch) and Dither. Export is not in the rail; the Quality section is collapsed by default.
-  The header toggle collapses the whole rail and gives its 360/340 px to the stage; the
-  choice persists in `peiq.rail` and is restored before paint.
+  The header toggle collapses the whole rail and gives its width to the stage; the choice
+  persists in `peiq.rail` and is restored before paint.
 - **Palette strip:** directly under the canvas; swatches wrap and scroll. A compact bar
   above it shows the palette count and a sort select: source, manual, hue grouped, hue
   perceptual, lightness, perceptual smooth, perceptual color path, and perceptual flow.
@@ -64,7 +66,7 @@ On mobile the order is toolbar, export, canvas, palette, hint, settings.
   fill the viewport; the stage gives the canvas the remaining height and only the rail
   (or a palette strip with many colors) scrolls.
 - **Export panel:** a separate left column with the primary indexed-PNG action and the
-  strip/reduced/HEX actions; above the canvas below 980 px. The column spans the canvas and
+  strip/reduced/HEX actions; above the canvas on mobile. The column spans the canvas and
   palette rows, the palette aligns with the canvas’s left edge, and the editor hint sits at
   the bottom of the free left column. When the canvas is hidden the palette card moves up to
   the export panel’s top edge. After validation, every result offers Save and Copy.
@@ -76,24 +78,25 @@ On mobile the order is toolbar, export, canvas, palette, hint, settings.
   redraws the map and markers, so a settings or palette change never silently turns the
   overlay off. Loading another image clears it.
   Contrast matrices are out of v1.1.
-- The header leads with the PEIQ mark, then the full public name at ≥980 px; below that,
-  the short name `PEIQ` with an `aria-label`/`title` carrying the full name. The document
-  title uses the full name.
+- The header leads with the PEIQ mark, then the full public name on wide screens; on
+  narrow screens the short name `PEIQ` with an `aria-label`/`title` carrying the full name.
+  The document title uses the full name.
 - The `Help` and theme buttons are always visible, including the empty state.
-- Visual language, tokens, component styles, motion, and breakpoints: see
-  [`DESIGN.md`](../../DESIGN.md).
+- Visual language and exact values: [`DESIGN.md`](../../DESIGN.md) §2 colors, §3 typography,
+  §4 components, §5 layout, §7 motion, and §9 responsive behavior.
 
 ### 8.2 Controls
 
 The loaded UI has three control surfaces: the stage toolbar, the export column left of the
 canvas (above it on mobile), and the right settings rail. Rail sections are independently collapsible;
 **Palette** starts open and **Dither** may be opened alongside it. Desktop spacing is
-compact but keeps an 8 px gap between labels and controls; the rail scrolls only when
-open bodies exceed the viewport. Touch layouts keep 44 px targets.
+compact but keeps a consistent gap between labels and controls; the rail scrolls only when
+open bodies exceed the viewport. Touch layouts keep the touch targets from DESIGN.md §9.
 
-Every non-obvious control has an 18 px `?` button. It opens a plain-language tooltip on
-hover or focus, uses tap on touch, closes on `Esc` or an outside tap, and is appended to
-`<body>` so the rail never clips it. Tooltip text also becomes the button’s `aria-label`.
+Every non-obvious control has a `?` button sized per [`DESIGN.md`](../../DESIGN.md) §4.
+It opens a plain-language tooltip on hover or focus, uses tap on touch, closes on `Esc` or
+an outside tap, and is appended to `<body>` so the rail never clips it. Tooltip text also
+becomes the button’s `aria-label`.
 
 **Stage toolbar** (above the canvas)
 
@@ -101,15 +104,15 @@ hover or focus, uses tap on touch, closes on `Esc` or an outside tap, and is app
   replacing a loaded image: the confirmation names the palette, edits, and undo history
   that will be lost, defaults to keeping the current image, and returns focus when it
   closes.
-- **Full screen** and **Hide canvas** close the toolbar row. Below 600 px the row wraps
-  instead of running past the viewport, so both stay reachable at 44 px. Full screen lifts
-  the canvas over the viewport and hides the header, footer, export column, palette,
-  settings, and status; an exit control inside the frame returns. Hide canvas removes the
-  stage and its zoom and Original controls, and the palette takes the freed row: it moves up
-  beside the export column so both cards start on one top edge, and its swatch strip grows
-  into the released height instead of keeping the normal fixed-height scroll box. Both
-  buttons are pressed toggles, `Esc` returns to the normal frame, and neither state is
-  stored.
+- **Full screen** and **Hide canvas** close the toolbar row. At the Small breakpoint the
+  row wraps instead of running past the viewport, so both stay reachable at touch size.
+  Full screen lifts the canvas over the viewport and hides the header, footer, export
+  column, palette, settings, and status; an exit control inside the frame returns. Hide
+  canvas removes the stage and its zoom and Original controls, and the palette takes the
+  freed row: it moves up beside the export column so both cards start on one top edge, and
+  its swatch strip grows into the released height instead of keeping the normal
+  fixed-height scroll box. Both buttons are pressed toggles, `Esc` returns to the normal
+  frame, and neither state is stored.
 - Fit and 100%.
 - Original/result toggle.
 - Image info: filename, dimensions, unique colors (5-bit bins).
@@ -374,13 +377,13 @@ site. Learning is opt-in, contextual, and dismissible.
   - **Guide** — topics, each with a summary, 2–4 short paragraphs, and canonical links.
   - **Shortcuts** — the table from §8.5.
 - Closed by default. Remembers the last tab for the session only.
-- Desktop: 680 px overlay above the right rail; the canvas does not relayout. Body text is
-  1rem at 1.6 line height, and each section opens with a bold takeaway (or a bold term
-  list) so the drawer reads as prose rather than a wall of small text.
-  < 960 px: full-height sheet; `Esc` closes.
+- Desktop: a right-side overlay above the rail, with the width and body typography from
+  [`DESIGN.md`](../../DESIGN.md) §4; the canvas does not relayout. Each section opens with
+  a bold takeaway (or a bold term list) so the drawer reads as prose rather than a wall of
+  small text. On mobile: full-height sheet; `Esc` closes.
 - The drawer header uses the page header height (`--peiq-header-height`) and the same
-  inline padding, its title matches the brand's 18 px/800 scale, and the close button is
-  an 18 px icon. The two bottom borders line up when the drawer is open.
+  inline padding, its title matches the brand scale, and the close button uses the drawer
+  icon size from DESIGN.md. The two bottom borders line up when the drawer is open.
 - Current order: How it works, Extracting a palette, Mapping to a palette, Palette order
   and preview, Picked colors, Quality, Shareable settings, Saved session, and Shortcuts.
   Extraction names the five methods and their trade-offs; Mapping stays a separate

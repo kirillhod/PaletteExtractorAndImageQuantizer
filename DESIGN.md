@@ -1635,13 +1635,14 @@ default; Forget uses the danger fill. The backdrop is `--peiq-overlay`.
 
 .peiq-workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 380px;
-  gap: var(--peiq-space-4);
+  /* Shipped desktop grid: export, stage, rail. */
+  grid-template-columns: clamp(180px, 14vw, 220px) minmax(0, 1fr) 360px;
+  gap: var(--peiq-space-2);
   align-items: start;
   min-height: calc(100svh - var(--peiq-header-height));
 }
 @media (min-width: 980px) and (max-width: 1219px) {
-  .peiq-workspace { grid-template-columns: minmax(0, 1fr) 340px; }
+  .peiq-workspace { grid-template-columns: 180px minmax(0, 1fr) 340px; }
 }
 @media (max-width: 979px) {
   .peiq-workspace { grid-template-columns: 1fr; }
@@ -1882,8 +1883,8 @@ document.querySelectorAll('[data-reveal]').forEach((el) => {
 
 | Name | Width | App behavior |
 |---|---|---|
-| Desktop | ≥ 1220 px | 2 columns: stage `1fr` / rail **380 px**; full header name |
-| Tablet | 980–1219 px | 2 columns: stage `1fr` / rail **340 px** |
+| Desktop | ≥ 1220 px | 3 columns: export `clamp(180px, 14vw, 220px)` / stage `1fr` / rail **360 px**; full header name |
+| Tablet | 980–1219 px | 3 columns: export **180 px** / stage `1fr` / rail **340 px** |
 | Mobile | < 980 px | Stacked: export, toolbar, canvas, palette, settings |
 | Small | < 600 px | Single column; 44 px targets; `PEIQ` header mark |
 
@@ -1911,10 +1912,10 @@ The site also uses 900/1680 px breakpoints; PEIQ keeps 900 px for type-scale cha
 
 ```css
 @media (max-width: 1219px) {
-  .peiq-workspace { grid-template-columns: minmax(0, 1fr) 340px; }
+  .peiq-workspace { grid-template-columns: 180px minmax(0, 1fr) 340px; }
 }
 @media (max-width: 979px) {
-  .peiq-header { height: 56px; }
+  :root { --peiq-header-height: 48px; }
   .peiq-workspace { grid-template-columns: 1fr; }
   .peiq-rail { position: static; max-height: none; overflow: visible; }
   .peiq-drawer { width: 100%; }
