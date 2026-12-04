@@ -23,6 +23,38 @@ does not compare colors against `DESIGN.md`, run Firefox or Safari, exercise tou
 gestures, or replace the checklist below. If Chrome is not in a standard location, set
 `CHROME_PATH`; `PEIQ_CHROME_FLAGS` adds flags such as `--no-sandbox` for a container.
 
+## 0.1 Visual-only changes: preview first
+
+A copy, spacing, color, or layout tweak still follows the full Definition of Done, but the
+iteration loop is shorter:
+
+1. Restate the acceptance in one sentence. Ask one question only when the request has two
+   readings (for example, "remove the name" can mean the long name or the entire label).
+2. Make the smallest edit.
+3. Capture 1440x900 and 360x800 from the running app into a temporary folder and show
+   them. Do not edit `assets/screenshots/`, `assets/og-image.png`, `assets/PROVENANCE.md`,
+   the spec, or the decision log yet.
+4. After approval, run the targeted test, then `npm test` once, refresh the README captures
+   if the visible UI is in them, update the owning spec/DESIGN/decision log only when a
+   rule changed, and commit.
+5. Batch several visual tweaks into one approval and one verification/commit cycle.
+
+The full `npm test` result is still required before the commit; the fast path only moves it
+out of the iteration loop. Do not rewrite committed captures on every attempt.
+
+The two README scenes have a one-command capture:
+
+```powershell
+node tools/capture-scenes.mjs --source <hydrangea.png> --out <temp-dir>
+```
+
+It starts its own static server and headless Chrome with a throwaway profile, serves the
+source at `/tmp/capture-source.png`, and writes `workspace-dark.png` and
+`map-dither-dark.png` at 1440x900. The hydrangea source is supplied by the owner and is not
+in the repository; pass its path explicitly. After approval, run it with
+`--out assets/screenshots` and update `assets/PROVENANCE.md`. The tool removes its temp
+source and profile; it does not update provenance itself.
+
 ## 1. Start headless Chrome
 
 ```powershell

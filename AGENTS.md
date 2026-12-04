@@ -233,7 +233,10 @@ Import direction is one-way: `ui → worker → core`. `content` is static data 
   relevant items from spec §10.6. Follow [`docs/agent/browser-check.md`](docs/agent/browser-check.md)
   (skill `peiq-browser-check`) instead of writing a new driver. The automated smoke suite
   in `npm test` catches regressions in canvas painting, worker wiring, themes, focus,
-  the stage overlay, and layout overflow, but it does not replace the visual pass.
+  the stage overlay, and layout overflow, but it does not replace the visual pass. For
+  visual-only changes, use the preview-first loop in the same file: show temporary captures,
+  get approval, then run the full suite and refresh committed captures once before the
+  commit.
 - Set `CHROME_PATH` when Chrome or Edge is not in a standard location; `PEIQ_CHROME_FLAGS`
   adds flags such as `--no-sandbox` for a container.
 - Any UI change that alters a README screenshot or the social preview must refresh
@@ -363,6 +366,7 @@ npm run dev                    # http://localhost:5173/ + LAN URLs
 node tools/dev-server.mjs 8080
 node tools/dev-server.mjs 8080 --host=localhost   # loopback only
 node tools/gen-blue-noise.mjs
+node tools/capture-scenes.mjs --source <hydrangea.png> --out <dir>  # README scenes
 node tools/spec.mjs plan 6.5        # one spec section, any file
 node tools/spec.mjs algorithms 6.6  # one spec file by topic
 node tools/spec.mjs plan --list     # combined spec contents

@@ -429,5 +429,7 @@ Legend: **S** = signatures/notes, **T** = required tests.
 | `tools/spec.mjs` | Print one spec section or one spec file without loading the whole document; `plan` searches every spec part, `status` reads the live status, and `archive` reads the archived single-file plan |
 | `tools/cdp.mjs` | Minimal Chrome DevTools Protocol client for the manual browser check; dev tooling only |
 | `tools/browser-check.mjs` | Zero-dep headless smoke suite: canvas, worker, themes, focus, stage overlay, export; run by `npm test` |
+| `tools/capture-scenes.mjs` | One-command README capture with a throwaway Chrome profile and the workspace/map scenes |
+| `tools/scenes/*.js` | Browser scenes for the two README captures |
 | `.github/workflows/ci.yml` | `npm test` (Node suite and browser smoke) on push/PR |
 | `.github/workflows/pages.yml` | Stage the static site and deploy it to GitHub Pages on `main` |
