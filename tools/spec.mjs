@@ -1,18 +1,20 @@
 // @ts-check
 /**
  * Print one section of a large project document without loading the whole file.
- * The plan, DESIGN, and research report are authoritative but expensive to read in
+ * The spec, DESIGN, and research report are authoritative but expensive to read in
  * full; this tool keeps a lookup to the section that the task actually needs.
  *
- * The plan is split by topic under `docs/spec/` and `docs/history/`. `plan` searches
+ * The spec is split by topic under `docs/spec/` and `docs/history/`. `plan` searches
  * all of them and keeps the original section numbers, so `plan 6.5` still works after
- * the split.
+ * the split. The single-file plan is archived and is read through `archive`.
  *
  * Usage:
  *   node tools/spec.mjs plan 6.5
  *   node tools/spec.mjs algorithms 6.6
  *   node tools/spec.mjs design 5
  *   node tools/spec.mjs research 4.5
+ *   node tools/spec.mjs status
+ *   node tools/spec.mjs archive 0
  *   node tools/spec.mjs plan --list
  */
 import fs from 'node:fs';
@@ -35,7 +37,7 @@ const HISTORY_FILES = [
 
 /** @type {Record<string, string[]>} */
 const DOCS = {
-  plan: ['IMPLEMENTATION_PLAN.md', ...SPEC_FILES, ...HISTORY_FILES],
+  plan: [...SPEC_FILES, ...HISTORY_FILES],
   product: ['docs/spec/product.md'],
   architecture: ['docs/spec/architecture.md'],
   algorithms: ['docs/spec/algorithms.md'],
@@ -45,6 +47,8 @@ const DOCS = {
   decisions: ['docs/history/decisions.md'],
   milestones: ['docs/history/milestones.md'],
   releases: ['docs/history/releases.md'],
+  status: ['docs/agent/status.md'],
+  archive: ['IMPLEMENTATION_PLAN.md'],
   design: ['DESIGN.md'],
   research: ['RESEARCH_REPORT.md'],
 };
@@ -75,6 +79,11 @@ const docs = files.map((file) => {
   });
   return { file, lines, headings };
 });
+
+if (docName === 'status' && !query) {
+  console.log(fs.readFileSync(new URL('../docs/agent/status.md', import.meta.url), 'utf8').trimEnd());
+  process.exit(0);
+}
 
 if (!query || query === '--list') {
   docs.forEach((doc, index) => {

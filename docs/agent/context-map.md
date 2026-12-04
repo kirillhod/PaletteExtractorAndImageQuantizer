@@ -4,7 +4,8 @@
 
 | File | Approx. tokens | Read instead |
 | --- | ---: | --- |
-| `IMPLEMENTATION_PLAN.md` | 2k | read it whole: status, index, Definition of Done |
+| `IMPLEMENTATION_PLAN.md` | 2k | archived; do not read it for current work |
+| `docs/agent/status.md` | 1k | read it whole: current state, test count, next task |
 | `docs/spec/*.md` | 3–7k each | open only the topic you need; `node tools/spec.mjs plan 6.5` jumps to any section |
 | `docs/history/*.md` | 1–8k each | only for the reason behind a rule; never open for a normal change |
 | `RESEARCH_REPORT.md` | 30k | `node tools/spec.mjs research 4.5`; frozen evidence, only for sourced claims |
@@ -46,7 +47,7 @@ plan X`, which finds the section in whichever file holds it.
 | Quality metrics | `js/core/metrics/index.js` | plan §6.9 | `test/metrics.test.js` |
 | SEO, Help, references | `index.html`, `js/content/references.js`, `js/ui/learn-view.js` | plan §8.8, §8.12 | `test/seo.test.js`, `test/references.test.js` |
 | Release and tagging | this repo's `AGENTS.md` §10 | `docs/history/milestones.md`, `docs/history/releases.md` | load skill `peiq-release` |
-| What to work on next, known issues, roadmap | `docs/spec/product.md` §19-§20 | plan §0 | none (docs only) |
+| What to work on next, known issues, roadmap | `docs/agent/status.md`, `docs/spec/product.md` §19-§20 | status.md | none (docs only) |
 
 ## Reading recipe
 

@@ -1,10 +1,10 @@
 # PEIQ — UI spec
 
-Part of the [implementation plan](../../IMPLEMENTATION_PLAN.md). Section numbers are the
-original single-file plan's and never renumber, so an existing reference such as
-`plan §6.5` still resolves. `node tools/spec.mjs plan <section>` searches every spec
-file. Normative keywords (**MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**, **MAY**,
-RFC 2119) are defined in the plan.
+Part of the PEIQ specification set. Section numbers are the original single-file plan's
+and never renumber, so an existing reference such as `plan §6.5` still resolves.
+`node tools/spec.mjs plan <section>` searches every spec file. Normative keywords
+(**MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**, **MAY**, RFC 2119) are defined in
+[`AGENTS.md`](../../AGENTS.md).
 
 Sections: §8.
 
@@ -293,7 +293,7 @@ becomes the button’s `aria-label`.
 ### 8.4 Visual system
 
 All colors, typography, component styles, depth, motion, and breakpoints are defined in
-[`DESIGN.md`](../../DESIGN.md). The plan fixes behavior and contracts only.
+[`DESIGN.md`](../../DESIGN.md). The spec fixes behavior and contracts only.
 
 - Components MUST use the `--peiq-*` variables from `DESIGN.md` ?2; no hard-coded hex.
 - Dynamic palette swatch colors are the only inline-style exception: set `--swatch` on the

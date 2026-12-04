@@ -18,8 +18,8 @@ used only in the empty state and Guide.
 **Dependencies:** CSS + a small vanilla `IntersectionObserver`. No GSAP, Lenis, WebGL,
 video backgrounds, or scroll-jacking.
 **Source of truth:** visual values and component CSS live here; behavior lives in
-[`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md). If they disagree on a visual value,
-this file wins; if they disagree on behavior, the plan wins.
+[`docs/spec/`](docs/spec/). If they disagree on a visual value,
+this file wins; if they disagree on behavior, the spec wins.
 
 > **Exactness note.** The site is a light-theme-first WordPress theme with a dark override.
 > PEIQ ships **both themes as first-class**: the default follows the OS, and the dark theme

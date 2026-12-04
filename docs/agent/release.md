@@ -9,7 +9,7 @@ The version lives in two files and both must match in the tagged commit:
 2. Bump `package.json` and `js/core/version.js` in one commit. Do not touch `LICENSE`,
    the license fields, or the public name.
 3. Update the release records in the same change:
-   - plan §0 current state and the test count;
+   - [`docs/agent/status.md`](status.md) current state and the test count;
    - a new milestone block in `docs/history/milestones.md` §15 when a milestone closes;
    - a new checklist in `docs/history/releases.md` §17;
    - `docs/history/decisions.md` §18 only when a decision changed;
@@ -38,4 +38,4 @@ The version lives in two files and both must match in the tagged commit:
 - Never move, delete, or reuse a tag.
 - Never push, publish, or create a release or PR.
 - A commit that lacks either version update is not a release commit.
-- Tags stay local; the plan's release checklist is the record.
+- Tags stay local; the release checklist is the record.

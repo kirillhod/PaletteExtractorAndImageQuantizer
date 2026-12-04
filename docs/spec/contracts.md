@@ -1,10 +1,10 @@
 # PEIQ — contracts spec
 
-Part of the [implementation plan](../../IMPLEMENTATION_PLAN.md). Section numbers are the
-original single-file plan's and never renumber, so an existing reference such as
-`plan §6.5` still resolves. `node tools/spec.mjs plan <section>` searches every spec
-file. Normative keywords (**MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**, **MAY**,
-RFC 2119) are defined in the plan.
+Part of the PEIQ specification set. Section numbers are the original single-file plan's
+and never renumber, so an existing reference such as `plan §6.5` still resolves.
+`node tools/spec.mjs plan <section>` searches every spec file. Normative keywords
+(**MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**, **MAY**, RFC 2119) are defined in
+[`AGENTS.md`](../../AGENTS.md).
 
 Sections: §10, §12.
 

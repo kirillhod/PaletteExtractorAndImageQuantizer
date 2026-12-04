@@ -1,7 +1,8 @@
 # PEIQ — appendix
 
-Reference tables moved verbatim from the [implementation plan](../../IMPLEMENTATION_PLAN.md).
-Read only when the exact data is needed.
+Reference tables moved verbatim from the archived
+[implementation plan](../../IMPLEMENTATION_PLAN.md). Read only when the exact data is
+needed.
 
 ---
 

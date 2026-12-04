@@ -1,0 +1,31 @@
+# PEIQ — status
+
+Live status for the repository. The normative specification is [`docs/spec/`](../spec/),
+the append-only record is [`docs/history/`](../history/), and the process contract is
+[`AGENTS.md`](../../AGENTS.md). The single-file
+[`IMPLEMENTATION_PLAN.md`](../../IMPLEMENTATION_PLAN.md) is archived at `v1.7.2` and is not
+updated.
+
+## Current state (2026-12-04)
+
+| Item | State |
+|---|---|
+| Spec | `docs/spec/` by topic plus `docs/history/`; scope reset 2026-11-14; content current as of `v1.7.2` |
+| Research report | Evidence, frozen 2026-11-14; see its status header for what shipped differently |
+| Scaffold | `index.html`, CSS, `package.json`, `.gitignore`, dev server, CI |
+| Core | Color, histogram, five extractors, refinement, exact/LUT mapping, dithering, PNG index/encode/decode with compressed IDAT and stored fallback, palettes, perceptual ordering, picked-marker serialization |
+| UI | Stage + compact collapsible rail with a header toggle, left export column with validated clipboard copy, contextual tooltips, English/Russian localization, themes, extract/map modes, fixed palettes, dithering, indexed PNG, full-screen palette preview with layouts, captions, and click-to-copy values, in-page color picker, pointer drag palette reordering, copy button beside the editor HEX field, full-screen and hidden canvas with an aligned growing palette, 64x zoom, steady validated export panel, Help with extraction and mapping guides and collapsed references and credits, footer session clearing with confirmation, picked-color markers, workspace error map with numbered worst-pixel markers |
+| Tests | 246 passing (`node --test`) plus an 18-check headless browser smoke run by `npm test` |
+| Version | `js/core/version.js`; `v1.7.2` tagged; M6.3–M6.7 complete, then 1.7.0–1.7.2 shipped as increments; `ALGORITHM_VERSION` 5 |
+| Next | 1.8: R-3 `.pal`/`.ase` and R-7 hardware palette packs; then 1.9: R-8 output resize. R-4, R-5, and R-9 stay unassigned, and M7 with the §19 not-planned items stays parked |
+
+## Reading
+
+- `node tools/spec.mjs plan 6.5` finds a numbered section in whichever spec file holds it;
+  section numbers never renumber, so old references stay valid. `plan --list` prints the
+  contents.
+- Read [`product.md`](../spec/product.md) and [`architecture.md`](../spec/architecture.md)
+  before code, then the topic file. [`context-map.md`](context-map.md) maps a task to its
+  files and test command.
+- `docs/history/` is a record, not a plan. The archived single-file plan is a historical
+  snapshot, not a source of truth.

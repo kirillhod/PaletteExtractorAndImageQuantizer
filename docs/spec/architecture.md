@@ -1,10 +1,10 @@
 # PEIQ — architecture spec
 
-Part of the [implementation plan](../../IMPLEMENTATION_PLAN.md). Section numbers are the
-original single-file plan's and never renumber, so an existing reference such as
-`plan §6.5` still resolves. `node tools/spec.mjs plan <section>` searches every spec
-file. Normative keywords (**MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**, **MAY**,
-RFC 2119) are defined in the plan.
+Part of the PEIQ specification set. Section numbers are the original single-file plan's
+and never renumber, so an existing reference such as `plan §6.5` still resolves.
+`node tools/spec.mjs plan <section>` searches every spec file. Normative keywords
+(**MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**, **MAY**, RFC 2119) are defined in
+[`AGENTS.md`](../../AGENTS.md).
 
 Sections: §4, §9, §11, §14.
 
@@ -275,7 +275,7 @@ No error may be swallowed. Every warning is visible in the status bar and in the
 > **Scope note.** Every row exists today except five reference rows that did not ship:
 > `js/core/formats/ase.js`, `css.js`, `dtcg.js`, `manifest.js`, and `js/core/log.js`. They
 > keep the intended shape of those features; creating one needs a scope decision in the
-> plan and an entry in the decision log. The feature matrix in §2 and milestones in
+> spec and an entry in the decision log. The feature matrix in §2 and milestones in
 > `docs/history/milestones.md` §15 are authoritative.
 
 Legend: **S** = signatures/notes, **T** = required tests.
@@ -287,9 +287,10 @@ Legend: **S** = signatures/notes, **T** = required tests.
 | `index.html` | Semantic shell, panels, labels, no inline logic; loads `js/main.js` |
 | `.nojekyll` | Disable Jekyll on Pages |
 | `README.md` | User-facing usage, privacy, browser support, dev commands, license |
-| `IMPLEMENTATION_PLAN.md` | Plan entry point: current state, file index, Definition of Done |
-| `docs/spec/` | Normative plan by topic: product, architecture, algorithms, ui, contracts, appendix |
+| `IMPLEMENTATION_PLAN.md` | Archived single-file plan; do not edit |
+| `docs/spec/` | Normative specification by topic: product, architecture, algorithms, ui, contracts, appendix |
 | `docs/history/` | Append-only decision log, closed milestones, release records |
+| `docs/agent/` | Agent procedures, the context map, and the live status |
 | `DESIGN.md` | Visual system, components, motion, responsive rules |
 | `AGENTS.md` | Agent operating rules |
 | `LICENSE` | GPL-3.0 |
@@ -417,7 +418,7 @@ Legend: **S** = signatures/notes, **T** = required tests.
 | `assets/PROVENANCE.md` | Screenshot, social card, font, and blue-noise provenance |
 | `tools/dev-server.mjs` | Zero-dep static server |
 | `tools/gen-blue-noise.mjs` | Void-and-cluster generator; deterministic seed |
-| `tools/spec.mjs` | Print one plan section or one spec file without loading the whole document; `plan` searches every part |
+| `tools/spec.mjs` | Print one spec section or one spec file without loading the whole document; `plan` searches every spec part, `status` reads the live status, and `archive` reads the archived single-file plan |
 | `tools/cdp.mjs` | Minimal Chrome DevTools Protocol client for the manual browser check; dev tooling only |
 | `tools/browser-check.mjs` | Zero-dep headless smoke suite: canvas, worker, themes, focus, stage overlay, export; run by `npm test` |
 | `.github/workflows/ci.yml` | `npm test` (Node suite and browser smoke) on push/PR |

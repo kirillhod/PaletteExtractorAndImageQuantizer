@@ -1,10 +1,10 @@
 # PEIQ — product spec
 
-Part of the [implementation plan](../../IMPLEMENTATION_PLAN.md). Section numbers are the
-original single-file plan's and never renumber, so an existing reference such as
-`plan §6.5` still resolves. `node tools/spec.mjs plan <section>` searches every spec
-file. Normative keywords (**MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**, **MAY**,
-RFC 2119) are defined in the plan.
+Part of the PEIQ specification set. Section numbers are the original single-file plan's
+and never renumber, so an existing reference such as `plan §6.5` still resolves.
+`node tools/spec.mjs plan <section>` searches every spec file. Normative keywords
+(**MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**, **MAY**, RFC 2119) are defined in
+[`AGENTS.md`](../../AGENTS.md).
 
 Sections: §1, §2, §3, §13, §19.
 
@@ -68,7 +68,7 @@ explanatory text.
 ## 2. Feature matrix (v1.0.0)
 
 Every row below is `MUST` and release-blocking. Anything not listed is post-1.0; do not
-add it to the 1.0 release without a scope decision and a plan update.
+add it to the 1.0 release without a scope decision and a spec update.
 
 | ID | Feature | Priority | Milestone | Acceptance criterion |
 |---|---|---|---|---|
@@ -160,12 +160,15 @@ Feature fallbacks:
 
 ```
 /                     index.html, .nojekyll, package.json, LICENSE, README.md,
-                      IMPLEMENTATION_PLAN.md, AGENTS.md, DESIGN.md
+                      AGENTS.md, DESIGN.md; IMPLEMENTATION_PLAN.md is archived
 /css/                 tokens, base, layout, components, canvas, learn, responsive
 /js/                  main.js, theme-init.js, ui/, content/, workers/, core/
+/docs/spec/           normative specification by topic
+/docs/history/        append-only decisions, milestones, releases
+/docs/agent/          context map, browser check, release, live status
 /assets/              blue-noise mask, icons, optional palette data, self-hosted Inter (OFL) + license
 /test/                node --test suites and fixtures helpers
-/tools/               dev-server.mjs, gen-blue-noise.mjs
+/tools/               dev-server.mjs, gen-blue-noise.mjs, spec.mjs, cdp.mjs, browser-check.mjs
 /.github/workflows/   ci.yml, pages.yml
 ```
 
@@ -240,7 +243,7 @@ palette files are copied.
 ## 19. Post-1.0 backlog (explicitly out of v1.0.0)
 
 The v1.0 scope decision parked these items. Nothing here is release-blocking for `1.0.0`,
-and none starts without a new scope decision and a matching plan update. Statuses are
+and none starts without a new scope decision and a matching spec update. Statuses are
 current as of `v1.7.2` (2026-12-04); an open row that has a roadmap proposal names it.
 
 | Item | Status | Why it stays where it is |
@@ -278,7 +281,8 @@ append-only history.
 - A row is an accepted limitation only when a spec section already declares the behavior;
   it cites that section. Everything else stays a known issue.
 - Roadmap rows are proposals, not commitments. A row becomes work only when the owner
-  approves it; approval sets the version and the `Next` row in plan §0 points at it.
+  approves it; approval sets the version here, and the `Next` row in
+  [`docs/agent/status.md`](../agent/status.md) points at it.
 - An empty table means nothing is known, not that nothing is wrong.
 
 Last reviewed 2026-12-04, after `v1.7.2`.
@@ -300,7 +304,7 @@ No open defects are known as of the 2026-12-04 review.
 | L-4 | The extractor takes 2–256 colors; an imported or edited palette may hold 1–256 entries. | The lower bound belongs to extraction (one color is not a palette to choose from), while single-color palettes stay valid as data. | §2 F-05, Appendix A |
 | L-5 | The site is available in English and Russian only. | Documentation stays English; each added locale is a full message table that must stay in step with every UI change. | §8.11 |
 | L-6 | The items marked Open or Not planned in §19 remain unbuilt. | Parked scope, not defects; §19 records the reason for each. | §19 |
-| L-7 | Accessibility is verified by hand. | A zero-dependency repository cannot run axe or another checker; the manual items in §10.6 are the contract. | §10.6, §16 |
+| L-7 | Accessibility is verified by hand. | A zero-dependency repository cannot run axe or another checker; the manual items in §10.6 are the contract. | §10.6, AGENTS.md §8 |
 | L-8 | The automated browser smoke runs in Chrome or Edge only; Firefox, Safari, touch gestures, and visual review stay manual. | The harness speaks the Chrome DevTools Protocol with no dependencies, and the project has no WebDriver layer for the other engines. | §10.1, §10.6 |
 | L-9 | Google Search shows the account-root icon, not the project icon, for the project-site URL. | Google Search groups favicons by hostname; `kirillhod.github.io` owns the icon for every repository under it. A distinct Search icon needs its own hostname. | §3.5 |
 
@@ -320,7 +324,7 @@ describes what shipped, which is why a proposal can sit past the version it name
 | R-9 | Palette formats: `.css` and DTCG tokens | Open | Unassigned | Each format parses back to the identical color list; the download aborts on a mismatch. |
 
 - `Unassigned` means no version is approved yet. Approval sets the version here and the
-  `Next` row in plan §0.
+  `Next` row in [`docs/agent/status.md`](../agent/status.md) points at it.
 - IDs are never reused. A closed or rejected row is removed, so gaps such as R-1 and R-2
   are normal.
 - `1.7` shipped other work instead, so R-3 stays open past the version it first named;

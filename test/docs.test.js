@@ -12,7 +12,6 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 const PLAN_FILES = [
-  'IMPLEMENTATION_PLAN.md',
   'docs/spec/product.md',
   'docs/spec/architecture.md',
   'docs/spec/algorithms.md',
@@ -22,6 +21,7 @@ const PLAN_FILES = [
   'docs/history/decisions.md',
   'docs/history/milestones.md',
   'docs/history/releases.md',
+  'docs/agent/status.md',
 ];
 
 const LINKED_DOCS = [
@@ -30,13 +30,13 @@ const LINKED_DOCS = [
   'DESIGN.md',
   'IMPLEMENTATION_PLAN.md',
   'RESEARCH_REPORT.md',
-  ...PLAN_FILES.filter((file) => file !== 'IMPLEMENTATION_PLAN.md'),
+  ...PLAN_FILES,
   'docs/agent/context-map.md',
   'docs/agent/browser-check.md',
   'docs/agent/release.md',
 ];
 
-test('every plan part exists and opens with a heading', () => {
+test('every spec part exists and opens with a heading', () => {
   for (const file of PLAN_FILES) {
     const full = path.join(ROOT, file);
     assert.ok(fs.existsSync(full), `${file} is missing`);
@@ -62,7 +62,7 @@ test('relative document links resolve', () => {
   assert.deepEqual(failures, [], `broken relative links:\n${failures.join('\n')}`);
 });
 
-test('plan section numbers are unique across the split files', () => {
+test('spec section numbers are unique across the split files', () => {
   /** @type {Map<string, string>} */
   const owners = new Map();
   const duplicates = [];
@@ -75,6 +75,21 @@ test('plan section numbers are unique across the split files', () => {
     }
   }
   assert.deepEqual(duplicates, [], `duplicate sections:\n${duplicates.join('\n')}`);
-  assert.ok(owners.has('0'), 'the plan index owns section 0');
-  assert.ok(owners.has('16'), 'the plan index owns the Definition of Done');
+  assert.ok(owners.has('1'), 'the product spec owns section 1');
+  assert.ok(owners.has('12'), 'the contracts spec owns section 12');
+  assert.ok(owners.has('20'), 'the product spec owns section 20');
+});
+
+test('the single-file plan is archived and points at the live status', () => {
+  const text = fs.readFileSync(path.join(ROOT, 'IMPLEMENTATION_PLAN.md'), 'utf8');
+  assert.match(text, /^# /);
+  assert.match(text, /\*\*Archived \d{4}-\d{2}-\d{2}\.\*\*/);
+  assert.match(text, /docs\/agent\/status\.md/);
+});
+
+test('status names the current state and the next task', () => {
+  const text = fs.readFileSync(path.join(ROOT, 'docs/agent/status.md'), 'utf8');
+  assert.match(text, /^# /);
+  assert.match(text, /## Current state/);
+  assert.match(text, /\| Next \|/);
 });

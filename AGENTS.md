@@ -26,15 +26,17 @@ post-1.0.
 | Storage keys | `peiq.*` |
 | Worker entry | `js/workers/pipeline.worker.js` |
 | Version constants | `js/core/version.js` → `APP_VERSION`, `ALGORITHM_VERSION` |
-| Plan | [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md), [`docs/spec/`](docs/spec/), [`docs/history/`](docs/history/) |
+| Spec | [`docs/spec/`](docs/spec/), [`docs/history/`](docs/history/); live status [`docs/agent/status.md`](docs/agent/status.md); [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) is archived |
 
 ## 2. Source of truth
 
-[`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) is authoritative for scope,
-architecture, algorithms, behavior, contracts, tests, and release criteria. It is the
-entry point: the status table, the index of every part, and the Definition of Done. The
-normative text lives beside it in `docs/spec/`, split by topic, and the append-only record
-lives in `docs/history/`:
+The normative specification lives in `docs/spec/`, split by topic. The append-only record
+lives in `docs/history/`, and the live status with the test count and the next task lives
+in [`docs/agent/status.md`](docs/agent/status.md). The single-file
+[`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) is archived and is not updated.
+
+Normative keywords (**MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**, **MAY**) use
+RFC 2119 semantics.
 
 - `docs/spec/product.md` — scope, constraints, palettes, backlog.
 - `docs/spec/architecture.md` — layers, data model, performance, errors, file map.
@@ -45,31 +47,31 @@ lives in `docs/history/`:
 - `docs/spec/contracts.md` — tests and export contracts.
 - `docs/spec/appendix.md` — reference tables.
 - `docs/history/` — decision log, closed milestones, release records; a record, not a plan.
+- `docs/agent/status.md` — current state, test count, and the next task.
 
 [`DESIGN.md`](DESIGN.md) is authoritative for colors, typography, component styles,
 layout values, motion, and responsive rules.
 
-- The plan index maps every section number to its file. Section numbers never renumber, so
-  `node tools/spec.mjs plan 6.5` finds a section in whichever file holds it and old
-  references stay valid.
+- Section numbers never renumber, so `node tools/spec.mjs plan 6.5` finds a section in
+  whichever spec file holds it and old references stay valid.
 - Read `product.md` and `architecture.md` before code, `algorithms.md` for color/mapping/
   dithering/PNG/QA work, `ui.md` for UI behavior, and `contracts.md` for tests and output
   contracts. `docs/history/` is a record, not a plan.
-- Read `DESIGN.md` before any UI work. If a visual value conflicts with the plan, DESIGN
-  wins; if behavior conflicts, the plan wins.
+- Read `DESIGN.md` before any UI work. If a visual value conflicts with the spec, DESIGN
+  wins; if behavior conflicts, the spec wins.
 - Do not silently diverge from a **MUST**. Update the spec file and the decision log first.
 - Do not simplify a formula, constant, tie-break, or chunk layout without a test proving
   equivalence.
 - [`RESEARCH_REPORT.md`](RESEARCH_REPORT.md) is frozen evidence, not a spec; do not edit it
   except for a sourced factual correction.
-- This file is the process contract; the plan and its spec set are the product contract;
-  DESIGN.md is the visual contract.
+- This file is the process contract; the spec set is the product contract; DESIGN.md is the
+  visual contract.
 
 ## 3. Layout
 
 ```text
 /                    index.html, .nojekyll, package.json, LICENSE, README.md,
-                     plan/design/research docs
+                     spec/history/design/research docs
 /css/                tokens, base, layout, components, canvas, learn, responsive
 /js/main.js          bootstrap, feature detection, worker wiring
 /js/theme-init.js    classic head script: resolve theme before paint
@@ -82,8 +84,8 @@ layout values, motion, and responsive rules.
 /assets/             blue-noise-64.bin, Inter (OFL) + license, own artwork
 /test/               node --test suites and fixture helpers
 /tools/              dev-server.mjs, gen-blue-noise.mjs, cdp.mjs, browser-check.mjs
-/docs/agent/         agent procedures: context map, browser check, release
-/docs/spec/          normative plan by topic: product, architecture, algorithms, ui,
+/docs/agent/         agent procedures: context map, browser check, release, status
+/docs/spec/          normative spec by topic: product, architecture, algorithms, ui,
                      contracts, appendix
 /docs/history/       append-only: decision log, closed milestones, release records
 /.opencode/skills/   thin adapters that register docs/agent procedures as skills
@@ -117,7 +119,7 @@ Import direction is one-way: `ui → worker → core`. `content` is static data 
 
 1. **Zero dependencies, zero build.** `package.json` must not gain `dependencies` or
    `devDependencies`. No bundler, transpiler, CSS preprocessor, CDN, external/CDN font, or
-   icon library. A self-hosted OFL font asset is allowed only when the plan declares it.
+   icon library. A self-hosted OFL font asset is allowed only when the spec declares it.
    Implement with platform APIs or add to the backlog.
 2. **Local-only.** No `fetch`, XHR, WebSocket, beacon, analytics, or third-party script at
    runtime. Downloads use `Blob` + object URLs, revoked after use. Verify zero network
@@ -152,7 +154,7 @@ Import direction is one-way: `ui → worker → core`. `content` is static data 
 9. **Worker protocol.** Monotonic `requestId`; stale results ignored; buffers transferred,
    not cloned; worker stateless between jobs; yield every 64 rows so `cancel` is
    deliverable; one in-flight job; replace the worker after a crash.
-10. **No silent failures.** Every error has a code (plan §4.6), a human message, and a next
+10. **No silent failures.** Every error has a code (spec §4.6), a human message, and a next
     action. Warnings appear in the status bar and export result. Empty `catch` is forbidden.
 11. **Accessibility is part of the contract.** Labels, visible focus, keyboard operation
     for the divider and native selects, `aria-live` status, no traps, reduced motion,
@@ -164,7 +166,7 @@ Import direction is one-way: `ui → worker → core`. `content` is static data 
     with its checksum/provenance. Never hand-edit it.
 14. **Contracts and identifiers are frozen.** Do not change the palette JSON schema,
     filenames, chunk layout, determinism guarantee, `peiq-` prefix, or `peiq/*` namespace
-    without updating the plan and decision log.
+    without updating the spec and decision log.
 15. **Palette identity is not array position.** `PaletteEntry.id` survives reordering;
     `index` is the export position. When palette editing lands post-1.0, locks keep
     indices during sort. Exact duplicates fold into the first entry with aliases. Removal
@@ -209,11 +211,11 @@ Import direction is one-way: `ui → worker → core`. `content` is static data 
   `style.setProperty('--picker-hue', …)`. Style with `css/tokens.css` and `DESIGN.md`
   components.
 - All colors come from `--peiq-*` variables in `DESIGN.md`; no hard-coded hex in CSS or JS.
-- No dead code, speculative abstractions, or TODOs without a plan/backlog entry.
+- No dead code, speculative abstractions, or TODOs without a spec/backlog entry.
 - Every defect, shortcoming, or unrequested gap is recorded in
   [`docs/spec/product.md`](docs/spec/product.md) §20 before the work starts; the commit that
   closes it names the ID and removes the row.
-- Comments explain *why*; cite the plan section or paper for non-obvious math.
+- Comments explain *why*; cite the spec section or paper for non-obvious math.
 - No emoji in code, UI strings, comments, documentation, or commit messages unless the
   user explicitly requests them. Use plain words or ASCII markers instead.
 
@@ -225,7 +227,7 @@ Import direction is one-way: `ui → worker → core`. `content` is static data 
 - Every export needs an encode → decode → compare round-trip test.
 - Golden hashes change only intentionally, with a decision-log entry.
 - UI changes need a manual browser pass at 1280 px and 360 px, keyboard-only, plus the
-  relevant items from plan §10.6. Follow [`docs/agent/browser-check.md`](docs/agent/browser-check.md)
+  relevant items from spec §10.6. Follow [`docs/agent/browser-check.md`](docs/agent/browser-check.md)
   (skill `peiq-browser-check`) instead of writing a new driver. The automated smoke suite
   in `npm test` catches regressions in canvas painting, worker wiring, themes, focus,
   the stage overlay, and layout overflow, but it does not replace the visual pass.
@@ -241,15 +243,28 @@ Import direction is one-way: `ui → worker → core`. `content` is static data 
 
 ## 8. Definition of done
 
-A change is done when it satisfies the checklist in
-[`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) §16 and the verification rules in §7
-above. The plan owns the checklist; do not restate it here.
+A change is done only when:
+
+1. `npm test` passes (the full suite, not a subset).
+2. New behavior has a test: known-answer, property, golden, or round-trip.
+3. Determinism is preserved; no `Math.random`, no wall-clock decisions.
+4. No dependency, build step, CDN, or network call was added.
+5. The contracts in `docs/spec/contracts.md` §12 still hold; export validation still runs.
+6. UI changes pass the automated smoke suite and the manual browser check at 1280 px and
+   360 px, keyboard-only, in both themes.
+7. README screenshots and the social preview match the current UI.
+8. Warnings and errors are surfaced; no silent catch.
+9. Non-obvious math cites a spec section or a paper.
+10. The owning spec file and the decision log are updated when a rule or contract changed.
+11. The change is committed locally with a descriptive body.
 
 ## 9. Documentation
 
 - Spec first: behavior belongs in the matching `docs/spec/` file; visual design belongs in
-  `DESIGN.md`; `README.md` is user-facing; this file is process; `docs/history/` is a
-  record.
+  `DESIGN.md`; `README.md` is user-facing; this file is process;
+  [`docs/agent/status.md`](docs/agent/status.md) is status; `docs/history/` is a record.
+- The single-file [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) is archived and must
+  not be edited; the spec set and `docs/agent/status.md` replace it.
 - Update the spec file and the decision log in the same change when a fact or contract
   changes. One fact has one home: do not restate a rule in `README.md` or in a spec file
   when another file already owns it, link instead. §5 of this file is the deliberate
@@ -257,7 +272,7 @@ above. The plan owns the checklist; do not restate it here.
   each entry summarizes the spec section that owns the detail.
 - Use clickable canonical Markdown links on first mention; relative links for internal
   references; never bare URLs.
-- Do not create new design docs and do not fork the plan. Add a section to the spec file
+- Do not create new design docs and do not fork the spec. Add a section to the spec file
   that owns the topic; create a new spec file only with owner approval.
 
 ## 10. Git
@@ -266,10 +281,10 @@ above. The plan owns the checklist; do not restate it here.
 - **Do not push**, add/change remotes, publish branches, tags, releases, or PRs.
 - Commit messages: English, plain imperative, **no conventional prefixes** (`feat:`,
   `fix:`, etc.). Start with a verb and always include a non-empty body explaining why,
-  scope, and plan/milestone references. Describe the product change, not the machine:
+  scope, and spec/milestone references. Describe the product change, not the machine:
   keep browser versions, OS, local paths, installed-tool availability, and other
   environment details out of commits. Verification evidence belongs in the task report
-  and, when it is a release record, in the plan checklist.
+  and, when it is a release record, in the release checklist.
 
   ```text
   Add Wu quantizer and its moment tests
@@ -294,7 +309,8 @@ above. The plan owns the checklist; do not restate it here.
 
 ## 11. Agent workflow
 
-1. Read the relevant `docs/spec/` file and check plan §0 for the current state. Read
+1. Read the relevant `docs/spec/` file and check
+   [`docs/agent/status.md`](docs/agent/status.md) for the current state. Read
    `DESIGN.md` before UI work.
 2. Make the smallest coherent change that advances that milestone; do not start another.
 3. Implement, add tests, run `npm test`, then verify UI work in a browser.
@@ -317,15 +333,17 @@ above. The plan owns the checklist; do not restate it here.
 
 ## 12. Current state and next task
 
-- Canonical status, the test count, and the unreleased list live in plan §0; decisions in
+- Canonical status, the test count, and the unreleased list live in
+  [`docs/agent/status.md`](docs/agent/status.md); decisions in
   [`docs/history/decisions.md`](docs/history/decisions.md); closed milestones in
-  [`docs/history/milestones.md`](docs/history/milestones.md). Do not duplicate feature
-  lists or counts here.
+  [`docs/history/milestones.md`](docs/history/milestones.md). The single-file plan is
+  archived. Do not duplicate feature lists or counts here.
 - Released `v1.7.2`; M6.3-M6.7 and the 1.7.x increments are complete. Status and the test
-  count live in plan §0.
-- Next: no active milestone; M7 stays parked. Open proposals R-2-R-5, accepted
-  limitations, and the parked scope live in [`docs/spec/product.md`](docs/spec/product.md)
-  §19-§20 — start there when asked what to work on next.
+  count live in `docs/agent/status.md`.
+- Next: no active milestone; the scheduled tasks, open proposals, accepted limitations,
+  and parked scope live in `docs/agent/status.md` and
+  [`docs/spec/product.md`](docs/spec/product.md) §19-§20 — start there when asked what to
+  work on next.
 - Do not assume UI files are missing: `index.html`, `css/`, `js/ui/`, and the worker
   exist.
 - The public name is fixed to the repository name; the short mark is `PEIQ`.
@@ -341,8 +359,10 @@ npm run dev                    # http://localhost:5173/ + LAN URLs
 node tools/dev-server.mjs 8080
 node tools/dev-server.mjs 8080 --host=localhost   # loopback only
 node tools/gen-blue-noise.mjs
-node tools/spec.mjs plan 6.5        # one plan section, any file
+node tools/spec.mjs plan 6.5        # one spec section, any file
 node tools/spec.mjs algorithms 6.6  # one spec file by topic
-node tools/spec.mjs plan --list     # combined contents
+node tools/spec.mjs plan --list     # combined spec contents
+node tools/spec.mjs status          # current state and next task
+node tools/spec.mjs archive 0       # the archived plan, when history needs it
 git status
 ```
