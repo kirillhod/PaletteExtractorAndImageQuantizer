@@ -824,6 +824,96 @@ async function runViewport(viewportWidth, viewportHeight, full) {
       });
     }
 
+    await check(`resize typing keeps the zoomed view at ${viewportWidth}px`, async () => {
+      // A touch keyboard types one digit at a time, often slower than the process
+      // debounce. Rebuilding at every intermediate value remaps the view through 1 px,
+      // where the zoom limit drops the scale, so the committed target lands at fit.
+      const coverage = () =>
+        evaluate(
+          session,
+          `(() => {
+            const node = document.getElementById('view-canvas');
+            const context = node.getContext('2d');
+            const row = context.getImageData(0, Math.floor(node.height / 2), node.width, 1).data;
+            let opaque = 0;
+            for (let x = 0; x < node.width; x++) {
+              if (row[x * 4 + 3] > 0) opaque++;
+            }
+            return { width: node.width, opaque };
+          })()`,
+        );
+
+      await evaluate(
+        session,
+        `(() => {
+          const box = document.getElementById('resize-enabled');
+          if (box.checked) box.click();
+          document.getElementById('fit-view').click();
+          const zoom = document.getElementById('zoom-in');
+          for (let step = 0; step < 3; step++) zoom.click();
+          return true;
+        })()`,
+        true,
+      );
+      await sleep(600);
+      const before = await coverage();
+      assert.equal(before.opaque, before.width, 'the zoomed image covers the middle row');
+
+      await evaluate(session, "document.getElementById('resize-enabled').click()", true);
+      await sleep(800);
+
+      await evaluate(
+        session,
+        `(() => {
+          const width = document.getElementById('resize-width');
+          width.value = '4';
+          width.dispatchEvent(new Event('input', { bubbles: true }));
+          return true;
+        })()`,
+        true,
+      );
+      await sleep(500);
+      const midway = await coverage();
+      assert.equal(
+        midway.opaque,
+        midway.width,
+        'an intermediate digit does not rebuild the working image',
+      );
+
+      await evaluate(
+        session,
+        `(() => {
+          const width = document.getElementById('resize-width');
+          width.value = '48';
+          width.dispatchEvent(new Event('input', { bubbles: true }));
+          width.dispatchEvent(new Event('change', { bubbles: true }));
+          return true;
+        })()`,
+        true,
+      );
+      await sleep(1200);
+      const after = await coverage();
+      assert.equal(after.opaque, after.width, 'the committed target keeps the zoomed view');
+
+      const restored = await evaluate(
+        session,
+        `(() => {
+          const box = document.getElementById('resize-enabled');
+          if (box.checked) box.click();
+          const width = document.getElementById('resize-width');
+          width.value = '96';
+          width.dispatchEvent(new Event('input', { bubbles: true }));
+          width.dispatchEvent(new Event('change', { bubbles: true }));
+          document.getElementById('fit-view').click();
+          return document.getElementById('resize-height').value;
+        })()`,
+        true,
+      );
+      assert.equal(restored, '64', 'the source size is back for the checks that follow');
+      await sleep(600);
+      return `${before.opaque}/${before.width} -> ${midway.opaque}/${midway.width} -> ${after.opaque}/${after.width} opaque`;
+    });
+
     if (full) {
       await check('resized output exports at the target size and warns', async () => {
         await evaluate(

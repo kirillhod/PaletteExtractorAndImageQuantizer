@@ -10,6 +10,8 @@ server on a free port, launches headless Chrome or Edge with a throwaway profile
 checks at 1280x900 and 360x800:
 
 - canvas painting, worker result, and the palette;
+- the zoomed view surviving slow typing in a resize field, where an intermediate digit
+  must not rebuild the working image at 1280 px and 360 px;
 - theme painting, persistence, and layout stability;
 - keyboard focus order, focus rings, and the divider keys;
 - editor and preview caption clipboard copy;
