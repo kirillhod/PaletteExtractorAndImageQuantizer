@@ -299,7 +299,7 @@ No open defects are known as of the 2026-12-04 review.
 | L-3 | One image at a time, file ≤ 64 MiB, pixels ≤ 16,777,216. | Caps are enforced before allocation so a decompression bomb or an absurd dimension cannot exhaust the tab. | §3.3, §11 |
 | L-4 | The extractor takes 2–256 colors; an imported or edited palette may hold 1–256 entries. | The lower bound belongs to extraction (one color is not a palette to choose from), while single-color palettes stay valid as data. | §2 F-05, Appendix A |
 | L-5 | The site is available in English and Russian only. | Documentation stays English; each added locale is a full message table that must stay in step with every UI change. | §8.11 |
-| L-6 | Palette roles, presets, palette swap, manifest/QA JSON, batch, and the extra formats remain unbuilt. | Parked scope, not defects; §19 records the reason for each. | §19 |
+| L-6 | The items marked Open or Not planned in §19 remain unbuilt. | Parked scope, not defects; §19 records the reason for each. | §19 |
 | L-7 | Accessibility is verified by hand. | A zero-dependency repository cannot run axe or another checker; the manual items in §10.6 are the contract. | §10.6, §16 |
 | L-8 | The automated browser smoke runs in Chrome or Edge only; Firefox, Safari, touch gestures, and visual review stay manual. | The harness speaks the Chrome DevTools Protocol with no dependencies, and the project has no WebDriver layer for the other engines. | §10.1, §10.6 |
 | L-9 | Google Search shows the account-root icon, not the project icon, for the project-site URL. | Google Search groups favicons by hostname; `kirillhod.github.io` owns the icon for every repository under it. A distinct Search icon needs its own hostname. | §3.5 |
@@ -320,6 +320,5 @@ describes what shipped, which is why a proposal can sit past the version it name
 - `Unassigned` means no version is approved yet. Approval sets the version here and the
   `Next` row in plan §0.
 - IDs are never reused. A closed row is removed, so gaps such as R-1 are normal.
-- `1.7` shipped other work instead — compressed PNG, drag reordering, preview layouts,
-  the browser smoke suite, and the 1.7.2 dither fixes — so R-2 and R-3 stay open past the
-  version they first named.
+- `1.7` shipped other work instead, so R-2 and R-3 stay open past the version they first
+  named; [`releases.md`](../history/releases.md) §17 has the detail.

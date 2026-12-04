@@ -187,18 +187,12 @@ still has a record.
 
 ### v1.7.x — incremental releases (complete)
 
-`1.7.0`, `1.7.1`, and `1.7.2` shipped as smaller increments without a numbered milestone;
-their checklists and changelogs live in [`releases.md`](releases.md) §17.
+`1.7.0`, `1.7.1`, and `1.7.2` shipped as smaller increments without a numbered milestone.
+Their scope and verification live in [`releases.md`](releases.md) §17; the exit state was:
 
-- **1.7.0** — compressed PNG `IDAT` with a stored fallback, pointer drag reordering,
-  full screen and hidden canvas, 64x zoom, replace confirmation, duplicate-color reveal,
-  the steady export panel, palette-preview layouts with captions and the in-page picker,
-  and the headless browser smoke suite.
-- **1.7.1** — hidden-canvas palette alignment, the editor copy button, and preview-caption
-  copy.
-- **1.7.2** — the sRGB dither clamp, Euclidean ordered probability, 0% dithering equal to
-  None, the octree duplicate fold, and Help notes on working space and tone;
-  `ALGORITHM_VERSION` 5.
+- **1.7.0** — 240 tests plus 16 browser checks; `ALGORITHM_VERSION` 4.
+- **1.7.1** — 240 tests plus 18 browser checks; `ALGORITHM_VERSION` 4.
+- **1.7.2** — 244 tests plus 18 browser checks; `ALGORITHM_VERSION` 5.
 
 ### M7 — Later / not planned for v1.x
 
