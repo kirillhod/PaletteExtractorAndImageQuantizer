@@ -78,9 +78,9 @@ On mobile the order is toolbar, export, canvas, palette, hint, settings.
   redraws the map and markers, so a settings or palette change never silently turns the
   overlay off. Loading another image clears it.
   Contrast matrices are out of v1.1.
-- The header leads with the PEIQ mark, then the full public name on wide screens; on
-  narrow screens the short name `PEIQ` with an `aria-label`/`title` carrying the full name.
-  The document title uses the full name.
+- The header leads with the PEIQ mark only. The brand link's accessible label names the
+  home page; the `PEIQ` wordmark and full public name stay in the document title and
+  metadata, not in the header.
 - The `Help` and theme buttons are always visible, including the empty state.
 - Visual language and exact values: [`DESIGN.md`](../../DESIGN.md) §2 colors, §3 typography,
   §4 components, §5 layout, §7 motion, and §9 responsive behavior.

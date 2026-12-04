@@ -8,7 +8,7 @@ export const EN_MESSAGES = {
   'app.description':
     'Extract 2-256 colors from any image, map it to built-in or imported palettes, dither, and export validated indexed PNGs, palette strips, and .hex/.gpl/.pal/.ase/.json files. Runs entirely in browser.',
 
-  'header.homeAria': 'PaletteExtractorAndImageQuantizer home',
+  'header.homeAria': 'PEIQ home',
 
   'locale.short.auto': 'AUTO',
   'locale.short.en': 'EN',

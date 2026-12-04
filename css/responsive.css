@@ -3,14 +3,6 @@
     padding-inline: var(--peiq-space-4);
   }
 
-  .peiq-header__name-short {
-    display: none;
-  }
-
-  .peiq-header__name-long {
-    display: inline;
-  }
-
   .peiq-shell {
     padding-inline: var(--peiq-space-4);
   }

@@ -34,13 +34,13 @@ does not reach search results.
 
 `screenshots/workspace-dark.png` and `screenshots/map-dither-dark.png` are captures of
 the running app using a hydrangea photo supplied by the project owner for documentation.
-The workspace capture shows the palette editor open with a selected swatch and the Copy HEX
-button beside its field, the compact sort select with its direction button, the full-screen
-preview button, the optional **Resize output** control left off, and the Full screen and
-Hide canvas stage buttons; the map capture shows the Game Boy DMG palette with
-Floyd–Steinberg dithering and the transparent index at None. Both show the footer's
-confirmed session clear. No third-party artwork, screenshots, or stock images are included.
-Refreshed 2026-12-04 at 1440×900 from the current UI.
+The workspace capture shows the PEIQ mark in the header, the palette editor open with a
+selected swatch and the Copy HEX button beside its field, the compact sort select with its
+direction button, the full-screen preview button, the optional **Resize output** control
+left off, and the Full screen and Hide canvas stage buttons; the map capture shows the Game
+Boy DMG palette with Floyd–Steinberg dithering and the transparent index at None. Both show
+the footer's confirmed session clear. No third-party artwork, screenshots, or stock images
+are included. Refreshed 2026-12-04 at 1440×900 from the current UI.
 
 Refresh both captures at 1440×900 in dark theme and English whenever the interface
 changes, keeping the same hydrangea composition. A stale capture is a documentation
@@ -50,10 +50,11 @@ defect; see `AGENTS.md` §7.
 
 `og-image.png` is the 1200×630 Open Graph and Twitter Card. It is a static HTML card
 using the self-hosted Inter font: the PEIQ mark, the product name, the page URL, a
-workspace capture of the current UI (K-means with 12 colors and hue grouped order), and
-the matching palette strip. Regenerate it from the current UI whenever the interface or
-palette order changes; a stale card is a documentation defect. No third-party artwork,
-screenshots, or stock images are included. Refreshed 2026-11-28.
+workspace capture from 2026-11-28 (K-means with 12 colors and hue grouped order, with the
+older header), and the matching palette strip. It is intentionally kept as the historical
+social card; the README captures above are the current UI. Regenerate it only when the
+owner asks for a new card. No third-party artwork, screenshots, or stock images are
+included. Refreshed 2026-11-28.
 
 ## Blue noise
 

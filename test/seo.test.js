@@ -120,6 +120,17 @@ test('social image and sitemap match the canonical URL', () => {
   assert.match(robots, new RegExp(`Sitemap: ${canonical}sitemap\\.xml`));
 });
 
+test('the header brand is the PEIQ mark only', () => {
+  const start = html.indexOf('<a class="peiq-header__brand"');
+  const end = html.indexOf('</a>', start);
+  assert.ok(start >= 0 && end > start, 'missing header brand');
+  const brand = html.slice(start, end);
+  assert.match(brand, /<img class="peiq-header__mark"/);
+  assert.doesNotMatch(brand, /<span/);
+  assert.doesNotMatch(brand, /PaletteExtractorAndImageQuantizer/);
+  assert.match(brand, /aria-label="PEIQ home"/);
+});
+
 test('the app version is injected, never hardcoded in the shell', () => {
   assert.ok(html.includes('id="app-version"'), 'missing footer version element');
   assert.ok(html.includes('id="help-version"'), 'missing Help version element');

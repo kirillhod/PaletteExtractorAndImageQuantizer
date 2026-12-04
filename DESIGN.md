@@ -1003,14 +1003,15 @@ column, handing its width to the stage.
 .peiq-header--scrolled { box-shadow: var(--peiq-shadow-card); }
 
 .peiq-header__brand {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: var(--peiq-space-2);
-  color: var(--peiq-text-strong);
-  font: 800 1.125rem/1 var(--peiq-font-ui);
-  letter-spacing: -0.01em;
-  text-decoration: none;
-  white-space: nowrap;
+}
+/* The 26 px mark keeps a 44 px touch target without shifting the logo. */
+.peiq-header__brand::after {
+  position: absolute;
+  inset: -9px;
+  content: "";
 }
 .peiq-header__mark {
   display: block;
@@ -1024,9 +1025,11 @@ column, handing its width to the stage.
   gap: var(--peiq-space-1);
   margin-left: auto;
 }
-.peiq-header__name-long { display: none; }
-@media (min-width: 980px) { .peiq-header__name-long { display: inline; } }
 ```
+
+The visible brand is the PEIQ mark only; the link's accessible label names the home page.
+The `PEIQ` wordmark and full product name stay in the document title and metadata, not in
+the header.
 
 ### Theme toggle
 
@@ -1909,8 +1912,8 @@ The site also uses 900/1680 px breakpoints; PEIQ keeps 900 px for type-scale cha
 
 **Collapsing strategy**
 
-- Header: full public name ≥ 980 px; `PEIQ` below. Language toggle, theme toggle, and
-  Help stay visible.
+- Header: the PEIQ mark only; the full public name lives in the document title and
+  metadata. Language toggle, theme toggle, and Help stay visible.
 - No mode tabs in the header. The Extract/Map switch lives inside the Palette rail section.
 - The rail is a stack of collapsible sections; below 980 px the order is toolbar, export,
   canvas, palette, settings

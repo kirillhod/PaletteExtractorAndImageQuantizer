@@ -16,19 +16,16 @@
 }
 
 .peiq-header__brand {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: var(--peiq-space-2);
-  color: var(--peiq-text-strong);
-  font-size: 1.125rem;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  text-decoration: none;
-  white-space: nowrap;
 }
 
-.peiq-header__brand:hover {
-  color: var(--peiq-text-strong);
+/* The 26 px mark keeps a 44 px touch target without shifting the logo. */
+.peiq-header__brand::after {
+  position: absolute;
+  inset: -9px;
+  content: "";
 }
 
 .peiq-header__mark {
@@ -36,14 +33,6 @@
   flex: none;
   width: 26px;
   height: 26px;
-}
-
-.peiq-header__name-short {
-  display: inline;
-}
-
-.peiq-header__name-long {
-  display: none;
 }
 
 .peiq-header__actions {

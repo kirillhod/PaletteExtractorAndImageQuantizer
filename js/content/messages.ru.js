@@ -8,7 +8,7 @@ export const RU_MESSAGES = {
   'app.description':
     'Извлекайте 2–256 цветов из любого изображения, сопоставляйте его со встроенными или импортированными палитрами, включайте дизеринг и экспортируйте проверенные индексированные PNG, полосы палитры и файлы .hex/.gpl/.pal/.ase/.json. Работает полностью в браузере.',
 
-  'header.homeAria': 'Главная страница PaletteExtractorAndImageQuantizer',
+  'header.homeAria': 'Главная страница PEIQ',
 
   'locale.short.auto': 'АВТО',
   'locale.short.en': 'EN',
