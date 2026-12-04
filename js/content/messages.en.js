@@ -335,8 +335,10 @@ export const EN_MESSAGES = {
   'help.intro':
     'Load an image, extract a palette or choose a fixed one, then export a validated indexed PNG, palette strip, palette file, or reduced PNG. Everything runs in this browser.',
   'help.current':
-    'adds palette editing, ordering, picked colors, quality metrics, shareable settings, and a saved session.',
+    'local-first palette compiler: extraction and mapping, output resize, validated export, built-in hardware palettes, palette editing and ordering, CIEDE2000 quality, shareable settings, and a saved session.',
   'help.howTitle': 'How it works',
+  'help.howResize':
+    'Decode the image and, when Resize output is on, resize it to the target.',
   'help.how1': 'Build an alpha-weighted 5-bit color histogram.',
   'help.how2':
     'Extract colors or load a fixed palette, then map each pixel to its nearest entry.',
@@ -360,10 +362,16 @@ export const EN_MESSAGES = {
   'help.extractKmeans': 'K-means++ (max quality)',
   'help.extractKmeansText':
     'iterates clusters for the smoothest result; usually the slowest.',
+  'help.resizeTitle': 'Output resize',
+  'help.resizeLead': 'Resize output sets the exported pixel size before mapping.',
+  'help.resizeP':
+    'Turn it on in Extract, then edit width or height; the other side follows the source aspect ratio, and the result never upscales past the source or crops. Area averages overlapping pixels with alpha weighting and is the default; Nearest keeps exact source pixels for pixel art.',
+  'help.resizePipeline':
+    'Palette from chooses Output size or Original image; the original option locks while palette colors are edited. Both canvas halves, picking, and QA use the resized image. A target above the 4,194,304-pixel preview budget is scaled down only for the preview and canvas; export re-decodes the full image, applies the exact resize, validates it, and warns with the source and target sizes. The URL and session keep the anchor side, value, kernel, and palette source.',
   'help.mapTitle': 'Mapping to a palette',
   'help.mapLead': 'Map replaces colors; it does not add them.',
   'help.mapP':
-    'Every pixel takes the closest palette color in the working space; exact ties go to the lowest index. The left half of the preview is the source and the right half the result; drag the divider or press O to compare. Dithering spreads the error to neighboring pixels so small areas can suggest colors the palette does not contain. Leave the transparent index at None to keep every color visible; choosing one removes every pixel assigned to that entry.',
+    'Every pixel takes the closest palette color in the working space; exact ties go to the lowest index. The left half of the preview is the source (the resized source when Resize output is on) and the right half the result; drag the divider or press O to compare. Dithering spreads the error to neighboring pixels so small areas can suggest colors the palette does not contain. Leave the transparent index at None to keep every color visible; choosing one removes every pixel assigned to that entry.',
   'help.orderTitle': 'Palette order and preview',
   'help.orderLead': 'Export order changes, the color set does not.',
   'help.orderP':
@@ -387,15 +395,15 @@ export const EN_MESSAGES = {
   'help.qualityTitle': 'Quality',
   'help.qualityLead': 'Lower ΔE00 means a closer preview.',
   'help.qualityP':
-    'Mean, p95, and max summarize the CIEDE2000 error between preview and source. Show error map draws the heatmap on the right half of the canvas, from dark blue at 0 to red at 20+, and numbered markers point to the worst pixels listed below. Transparent pixels are skipped; contrast is not checked. Dithering raises per-pixel ΔE00 by design: the pattern trades pixel accuracy for the average tone.',
+    'Mean, p95, and max summarize the CIEDE2000 error between the mapped preview and the source it came from; with Resize output on that source is the resized image. Show error map draws the heatmap on the right half of the canvas, from dark blue at 0 to red at 20+, and numbered markers point to the worst pixels listed below. Transparent pixels are skipped; contrast is not checked. Dithering raises per-pixel ΔE00 by design: the pattern trades pixel accuracy for the average tone.',
   'help.urlTitle': 'Shareable settings',
   'help.urlLead': 'The URL hash stores settings only.',
   'help.urlP':
-    'It stores mode, extractor, colors, working space, fixed palette, dither method, strength, serpentine, edge stop, alpha threshold, sort, and transparent index. The image, palette edits, locks, and quality results never enter it.',
+    'It stores mode, extractor, colors, working space, fixed palette, dither method, strength, serpentine, edge stop, alpha threshold, sort, transparent index, and the resize settings (anchor side, value, kernel, and palette source). The image, palette edits, locks, and quality results never enter it.',
   'help.sessionTitle': 'Saved session',
   'help.sessionLead': 'The last session stays in this browser.',
   'help.sessionP':
-    'It keeps the image, settings, palette, locks, order, selection, markers, edit mode, and undo history in IndexedDB. A URL with different settings takes precedence and re-extracts the palette. Forget saved session in the footer removes the stored copy.',
+    'It keeps the image, settings (including resize), palette, locks, order, selection, markers, edit mode, and undo history in IndexedDB. A URL with different settings takes precedence and re-extracts the palette. Forget saved session in the footer removes the stored copy.',
   'help.shortcutsTitle': 'Shortcuts',
   'help.key': 'Key',
   'help.keyPinch': 'Pinch',

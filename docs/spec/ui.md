@@ -385,10 +385,10 @@ site. Learning is opt-in, contextual, and dismissible.
 
 **Help drawer**
 
-- The header `?` button opens a non-modal right-side drawer with two tabs:
-  - **Guide** — topics, each with a summary, 2–4 short paragraphs, and canonical links.
-  - **Shortcuts** — the table from §8.5.
-- Closed by default. Remembers the last tab for the session only.
+- The header `?` button opens a non-modal right-side drawer with the Guide sections,
+  each with a summary, 2–4 short paragraphs, and canonical links, followed by the
+  Shortcuts table from §8.5. There are no tabs in this release.
+- Closed by default.
 - Desktop: a right-side overlay above the rail, with the width and body typography from
   [`DESIGN.md`](../../DESIGN.md) §4; the canvas does not relayout. Each section opens with
   a bold takeaway (or a bold term list) so the drawer reads as prose rather than a wall of
@@ -396,11 +396,12 @@ site. Learning is opt-in, contextual, and dismissible.
 - The drawer header uses the page header height (`--peiq-header-height`) and the same
   inline padding, its title matches the brand scale, and the close button uses the drawer
   icon size from DESIGN.md. The two bottom borders line up when the drawer is open.
-- Current order: How it works, Extracting a palette, Mapping to a palette, Palette order
-  and preview, Picked colors, Quality, Shareable settings, Saved session, and Shortcuts.
-  Extraction names the five methods and their trade-offs; Mapping stays a separate
-  section. References and credits are native `<details>` disclosures, closed by default,
-  so the guide stays short without removing attribution.
+- Current order: How it works, Extracting a palette, Output resize, Mapping to a palette,
+  Palette order and preview, Picked colors, Quality, Shareable settings, Saved session, and
+  Shortcuts. Extraction names the five methods and their trade-offs; Output resize explains
+  the target, kernels, palette source, preview budget, and export warning; Mapping stays a
+  separate section. References and credits are native `<details>` disclosures, closed by
+  default, so the guide stays short without removing attribution.
 - Topic list (minimum 12):
   1. `quantization-basics` — what quantization is and what it trades away.
   2. `popularity` — dominant-color selection.
@@ -421,9 +422,9 @@ site. Learning is opt-in, contextual, and dismissible.
 
 **Content and safety**
 
-- v1.0 Help content: How it works, extraction and mapping, ordering and preview, picked
-  colors, quality, shareable settings, saved session, shortcuts, references, and credits.
-  There is no long-form Guide, topic tabs, or deep-link routing in this release.
+- Help content: How it works, extraction, output resize, mapping, ordering and preview,
+  picked colors, quality, shareable settings, saved session, shortcuts, references, and
+  credits. There is no long-form Guide, topic tabs, or deep-link routing as of v1.9.0.
 - **Forget saved session** is not in the drawer. It sits in the footer next to the
   privacy statement, so it is visible without scrolling; the button opens a native
   confirmation dialog with Cancel focused by default and clears IndexedDB only after the
@@ -438,7 +439,8 @@ site. Learning is opt-in, contextual, and dismissible.
 - Content is static and bundled; zero runtime fetches.
 - Drawer semantics: `role="dialog"`, `aria-modal="false"`, labelled by its heading;
   focus moves in on open and returns on close.
-- Post-1.0 only: `js/content/learn.js`, `#help=<topic>` deep links, Guide/Shortcuts tabs.
+- Not implemented; tracked as R-4: `js/content/learn.js`, `#help=<topic>` deep links,
+  Guide/Shortcuts tabs.
 - Non-goals: first-run tour, modal onboarding, permanent explanatory paragraphs,
   documentation site, comments/community.
 

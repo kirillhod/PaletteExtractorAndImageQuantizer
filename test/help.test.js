@@ -30,6 +30,34 @@ test('Help explains extraction methods as well as mapping', () => {
   assert.match(help, /data-i18n="help.extractTitle"/);
 });
 
+test('Help covers output resize between extraction and mapping', () => {
+  const help = sliceBetween('id="help-drawer"', 'id="palette-preview"');
+  for (const key of ['help.resizeTitle', 'help.resizeP', 'help.resizePipeline']) {
+    assert.match(help, new RegExp(`data-i18n="${key}"`), key);
+  }
+  const extract = help.indexOf('data-i18n="help.extractTitle"');
+  const resize = help.indexOf('data-i18n="help.resizeTitle"');
+  const map = help.indexOf('data-i18n="help.mapTitle"');
+  assert.ok(
+    extract >= 0 && resize > extract && map > resize,
+    'output resize sits after extraction and before mapping',
+  );
+});
+
+test('the Help version note describes the current build, not a changelog', () => {
+  const note = /'help\.current':\s*'([^']*)'/;
+  for (const [file, expected] of [
+    ['messages.en.js', /resize/i],
+    ['messages.ru.js', /размер/i],
+  ]) {
+    const source = fs.readFileSync(new URL(`js/content/${file}`, root), 'utf8');
+    const match = source.match(note);
+    assert.ok(match, `missing help.current in ${file}`);
+    assert.match(match[1], expected, `${file} names output resize`);
+    assert.doesNotMatch(match[1], /\badds\b|добавляет/i, `${file} is not a changelog`);
+  }
+});
+
 test('saved-session clearing sits in the footer behind a confirmation dialog', () => {
   const footer = sliceBetween('<footer', '</footer>');
   assert.match(footer, /id="session-clear"/);
