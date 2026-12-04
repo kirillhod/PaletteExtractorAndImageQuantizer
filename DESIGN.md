@@ -1351,7 +1351,21 @@ left open behind the overlay.
   outline: 2px solid var(--peiq-focus);
   outline-offset: 2px;
 }
+```
 
+**Help guide.** The drawer body is a guide, not a settings form. Sections are separated by
+a `1px` `--peiq-border` rule with `--peiq-space-4` above and `--peiq-space-3` below; the
+heading is `1.25rem/1.15` at weight `300` in `--peiq-text-strong`, with a two-digit marker
+at `0.6875rem/800` in `--peiq-brand-text`. A `1.0625rem/1.45` weight-`600` lead opens each
+section; body copy is `0.9375rem/1.6` at a `68ch` measure. Key modes and values reuse
+`.peiq-badge`; the workflow is a badge row, the five extractors and resize facts are
+`--peiq-bg-secondary` cards with `--peiq-border` and `--peiq-radius`, the perceptual orders
+are a three-column term grid, steps use `1.5rem` accent circles, and lists use a `5px`
+brand dot. Cards stack below `600px`; the method grid's last card spans both columns on
+desktop, and the workflow drops its arrows below `480px`. Use spacing and color tokens
+only.
+
+```css
 .peiq-popover {
   z-index: 50;
   max-width: 320px;

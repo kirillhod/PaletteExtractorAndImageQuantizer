@@ -334,8 +334,7 @@ export const EN_MESSAGES = {
   'help.closeAria': 'Close help',
   'help.intro':
     'Load an image, extract a palette or choose a fixed one, then export a validated indexed PNG, palette strip, palette file, or reduced PNG. Everything runs in this browser.',
-  'help.current':
-    'local-first palette compiler: extraction and mapping, output resize, validated export, built-in hardware palettes, palette editing and ordering, CIEDE2000 quality, shareable settings, and a saved session.',
+  'help.current': 'local-first palette compiler.',
   'help.howTitle': 'How it works',
   'help.howResize':
     'Decode the image and, when Resize output is on, resize it to the target.',
@@ -347,8 +346,10 @@ export const EN_MESSAGES = {
   'help.extractTitle': 'Extracting a palette',
   'help.extractLead':
     'In Extract mode, the method trades speed, color balance, and smoothness.',
-  'help.extractP':
-    'Colors sets the palette size from 2 to 256; fewer may come back when the image has fewer distinct colors. Alpha weights each pixel, and fully transparent pixels are ignored. Oklab is recommended; sRGB matches legacy tools. Median cut and Wu add two refinement passes.',
+  'help.extractP1':
+    'Colors sets the palette size from 2 to 256; fewer may come back when the image has fewer distinct colors. Alpha weights each pixel, and fully transparent pixels are ignored.',
+  'help.extractP2':
+    'Oklab is recommended; sRGB matches legacy tools. Median cut and Wu add two refinement passes.',
   'help.extractPopularity': 'Popularity',
   'help.extractPopularityText':
     'keeps the most frequent colors; best for flat art and pixel art.',
@@ -364,24 +365,50 @@ export const EN_MESSAGES = {
     'iterates clusters for the smoothest result; usually the slowest.',
   'help.resizeTitle': 'Output resize',
   'help.resizeLead': 'Resize output sets the exported pixel size before mapping.',
-  'help.resizeP':
-    'Turn it on in Extract, then edit width or height; the other side follows the source aspect ratio, and the result never upscales past the source or crops. Area averages overlapping pixels with alpha weighting and is the default; Nearest keeps exact source pixels for pixel art.',
-  'help.resizePipeline':
-    'Palette from chooses Output size or Original image; the original option locks while palette colors are edited. Both canvas halves, picking, and QA use the resized image. A target above the 4,194,304-pixel preview budget is scaled down only for the preview and canvas; export re-decodes the full image, applies the exact resize, validates it, and warns with the source and target sizes. The URL and session keep the anchor side, value, kernel, and palette source.',
+  'help.resizeSizeLabel': 'Size',
+  'help.resizeSize':
+    'Turn it on in Extract, then edit width or height; the other side follows the source aspect ratio. The result never upscales past the source or crops. Both canvas halves, picking, and QA use the resized image.',
+  'help.resizeKernel':
+    'Area averages every overlapping source pixel with alpha weighting and is the default. Nearest keeps exact source pixels for pixel art.',
+  'help.resizePalette':
+    'Output size is the default. Original image keeps the source palette and locks while palette colors are edited.',
+  'help.resizeExport':
+    'A target above the 4,194,304-pixel preview budget is scaled down only for the preview and canvas. Export re-decodes the full image, applies the exact resize, validates it, and warns with the source and target sizes.',
+  'help.resizeWhere':
+    'The URL and session keep the anchor side, value, kernel, and palette source.',
   'help.mapTitle': 'Mapping to a palette',
   'help.mapLead': 'Map replaces colors; it does not add them.',
-  'help.mapP':
-    'Every pixel takes the closest palette color in the working space; exact ties go to the lowest index. The left half of the preview is the source (the resized source when Resize output is on) and the right half the result; drag the divider or press O to compare. Dithering spreads the error to neighboring pixels so small areas can suggest colors the palette does not contain. Leave the transparent index at None to keep every color visible; choosing one removes every pixel assigned to that entry.',
+  'help.source': 'Source',
+  'help.result': 'Result',
+  'help.mapP1':
+    'Every pixel takes the closest palette color in the working space; exact ties go to the lowest index.',
+  'help.mapCompare':
+    'Drag the divider or press O. With Resize output on, the source is the resized image.',
+  'help.mapP2':
+    'Dithering spreads the error to neighboring pixels so small areas can suggest colors the palette does not contain.',
+  'help.mapP3':
+    'Leave the transparent index at None to keep every color visible; choosing one removes every pixel assigned to that entry.',
   'help.orderTitle': 'Palette order and preview',
   'help.orderLead': 'Export order changes, the color set does not.',
-  'help.orderP':
-    'Sort changes export indices and the HEX list, not the color set. An indexed PNG keeps its visible colors but rewrites PLTE and the index map; the transparent index follows its color, and exact ties go to the lowest index. Click empty palette space or press Esc to clear the selection; with none, Pick fills HEX for Add. The preview button opens the current palette full screen on a neutral background; two gray presets and a color picker are remembered. Row keeps one strip, Column stacks one color per row, and Grid wraps the palette with a chosen or automatic column count. HEX and RGB captions can be shown under each color. The preview never changes the export.',
+  'help.sortTitle': 'Sort',
+  'help.orderP1': 'Sort changes export indices and the HEX list, not the color set.',
+  'help.orderP2':
+    'An indexed PNG keeps its visible colors but rewrites PLTE and the index map; the transparent index follows its color, and exact ties go to the lowest index.',
+  'help.orderP3':
+    'Click empty palette space or press Esc to clear the selection; with none, Pick fills HEX for Add.',
   'help.hueLead': 'Hue order',
-  'help.hueP':
-    'groups similar hues into bands and orders each band by lightness. Hue · grouped keeps a strict ramp. Hue · perceptual may reverse a band so neighboring bands meet at their closest ends. The direction button switches both Hue modes and Lightness between dark → light and light → dark.',
+  'help.hueP1':
+    'Similar hues form bands, and each band is ordered by lightness. Hue · grouped keeps a strict ramp. Hue · perceptual may reverse a band so neighboring bands meet at their closest ends.',
+  'help.hueP2':
+    'The direction button switches both Hue modes and Lightness between dark → light and light → dark.',
   'help.perceptualLead': 'Perceptual orders',
-  'help.perceptualP':
-    'compare colors with Delta E (CIEDE2000) and change only the order and export indices. Their direction is fixed, so the direction button is disabled.',
+  'help.perceptualP1':
+    'Compare colors with Delta E (CIEDE2000) and change only the order and export indices. Their direction is fixed, so the direction button is disabled.',
+  'help.previewTitle': 'Preview',
+  'help.orderP4':
+    'The preview button opens the current palette full screen on a neutral background; two gray presets and a color picker are remembered.',
+  'help.orderP5':
+    'Row keeps one strip, Column stacks one color per row, and Grid wraps the palette with a chosen or automatic column count. HEX and RGB captions can be shown under each color. The preview never changes the export.',
   'help.perceptualSmooth': 'Smooth',
   'help.perceptualSmoothText': 'keeps the light-to-dark flow and removes local jumps.',
   'help.perceptualPath': 'Color path',
@@ -390,20 +417,35 @@ export const EN_MESSAGES = {
   'help.perceptualFlowText':
     'keeps neighboring colors as close as possible without pinning the ends.',
   'help.markersLead': 'Picked colors',
-  'help.markersP':
-    'keep a marker on the image while Edit is on. Drag a marker or focus it and use arrow keys; Esc cancels a drag. Extracted and imported colors get no marker until you pick them. Markers stay in the session and never enter exports. A color that is already in the palette is never added twice: the existing swatch is selected and pulses in the strip.',
+  'help.markersP1':
+    'Markers stay on the image while Edit is on. Drag a marker or focus it and use arrow keys; Esc cancels a drag.',
+  'help.markersP2':
+    'Extracted and imported colors get no marker until you pick them. Markers stay in the session and never enter exports.',
+  'help.markersP3':
+    'A color that is already in the palette is never added twice: the existing swatch is selected and pulses in the strip.',
   'help.qualityTitle': 'Quality',
   'help.qualityLead': 'Lower ΔE00 means a closer preview.',
-  'help.qualityP':
-    'Mean, p95, and max summarize the CIEDE2000 error between the mapped preview and the source it came from; with Resize output on that source is the resized image. Show error map draws the heatmap on the right half of the canvas, from dark blue at 0 to red at 20+, and numbered markers point to the worst pixels listed below. Transparent pixels are skipped; contrast is not checked. Dithering raises per-pixel ΔE00 by design: the pattern trades pixel accuracy for the average tone.',
+  'help.qualityP1':
+    'Mean, p95, and max summarize the CIEDE2000 error between the mapped preview and the source it came from; with Resize output on that source is the resized image.',
+  'help.qualityP2':
+    'Show error map draws the heatmap on the right half of the canvas, from dark blue at 0 to red at 20+, and numbered markers point to the worst pixels listed below.',
+  'help.qualityP3':
+    'Transparent pixels are skipped; contrast is not checked. Dithering raises per-pixel ΔE00 by design: the pattern trades pixel accuracy for the average tone.',
   'help.urlTitle': 'Shareable settings',
   'help.urlLead': 'The URL hash stores settings only.',
-  'help.urlP':
-    'It stores mode, extractor, colors, working space, fixed palette, dither method, strength, serpentine, edge stop, alpha threshold, sort, transparent index, and the resize settings (anchor side, value, kernel, and palette source). The image, palette edits, locks, and quality results never enter it.',
+  'help.urlP1': 'Mode, extractor, colors, working space, and fixed palette.',
+  'help.urlP2': 'Dither method, strength, serpentine, and edge stop.',
+  'help.urlP3': 'Alpha threshold, sort, and transparent index.',
+  'help.urlP4': 'Resize: anchor side, value, kernel, and palette source.',
+  'help.urlP5':
+    'The image, palette edits, locks, and quality results never enter it.',
   'help.sessionTitle': 'Saved session',
   'help.sessionLead': 'The last session stays in this browser.',
-  'help.sessionP':
-    'It keeps the image, settings (including resize), palette, locks, order, selection, markers, edit mode, and undo history in IndexedDB. A URL with different settings takes precedence and re-extracts the palette. Forget saved session in the footer removes the stored copy.',
+  'help.sessionP1':
+    'The image, settings (including resize), palette, locks, order, selection, markers, edit mode, and undo history live in IndexedDB.',
+  'help.sessionP2':
+    'A URL with different settings takes precedence and re-extracts the palette.',
+  'help.sessionP3': 'Forget saved session in the footer removes the stored copy.',
   'help.shortcutsTitle': 'Shortcuts',
   'help.key': 'Key',
   'help.keyPinch': 'Pinch',

@@ -122,9 +122,9 @@ Every export is decoded or parsed again and compared before the Save link appear
 <summary><strong>Interface and session</strong> · canvas, URL state, IndexedDB</summary>
 
 - **Canvas:** fit, 100%, zoom buttons, wheel and pinch zoom from 2% to 6400%, pan, an original toggle, and a keyboard-operable divider. **Full screen** lifts the canvas over the window and **Hide canvas** gives its space to the palette; <kbd>Esc</kbd> returns.
-- **URL state:** mode, extractor, colors, working space, dither, alpha threshold, transparent index, sort, and target palette live in the hash. A reload restores them; the image is never in the URL.
+- **URL state:** mode, extractor, colors, working space, dither, alpha threshold, transparent index, sort, resize, and target palette live in the hash. A reload restores them; the image is never in the URL.
 - **Session:** the last image, palette edits, settings, locks, selection, picked-color markers, and undo/redo history restore from IndexedDB. **Forget saved session** in the footer removes them after a confirmation.
-- **Themes and help:** dark, light, and automatic themes; a Help drawer with extraction and mapping guides, keyboard shortcuts, and references; `?` explainers on most settings.
+- **Themes and help:** dark, light, and automatic themes; a formatted Help drawer with numbered extraction, output resize, and mapping sections, mode badges, keyboard shortcuts, and references; `?` explainers on most settings.
 
 </details>
 

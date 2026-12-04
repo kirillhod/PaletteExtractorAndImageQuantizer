@@ -32,7 +32,13 @@ test('Help explains extraction methods as well as mapping', () => {
 
 test('Help covers output resize between extraction and mapping', () => {
   const help = sliceBetween('id="help-drawer"', 'id="palette-preview"');
-  for (const key of ['help.resizeTitle', 'help.resizeP', 'help.resizePipeline']) {
+  for (const key of [
+    'help.resizeTitle',
+    'help.resizeSize',
+    'help.resizeKernel',
+    'help.resizePalette',
+    'help.resizeExport',
+  ]) {
     assert.match(help, new RegExp(`data-i18n="${key}"`), key);
   }
   const extract = help.indexOf('data-i18n="help.extractTitle"');
@@ -44,16 +50,33 @@ test('Help covers output resize between extraction and mapping', () => {
   );
 });
 
-test('the Help version note describes the current build, not a changelog', () => {
+test('Help uses the sectioned guide structure', () => {
+  const help = sliceBetween('id="help-drawer"', 'id="palette-preview"');
+  const sections = [...help.matchAll(/<section class="peiq-help-section">/g)];
+  assert.equal(sections.length, 10, 'expected ten guide sections');
+  for (const className of [
+    'peiq-help-flow',
+    'peiq-help-steps',
+    'peiq-help-methods',
+    'peiq-help-facts',
+    'peiq-help-split',
+    'peiq-help-metrics',
+    'peiq-help-list',
+  ]) {
+    assert.match(help, new RegExp(`class="${className}"`), className);
+  }
+});
+
+test('the Help version note describes the build, not a changelog', () => {
   const note = /'help\.current':\s*'([^']*)'/;
   for (const [file, expected] of [
-    ['messages.en.js', /resize/i],
-    ['messages.ru.js', /размер/i],
+    ['messages.en.js', /palette compiler/i],
+    ['messages.ru.js', /компилятор палитр/i],
   ]) {
     const source = fs.readFileSync(new URL(`js/content/${file}`, root), 'utf8');
     const match = source.match(note);
     assert.ok(match, `missing help.current in ${file}`);
-    assert.match(match[1], expected, `${file} names output resize`);
+    assert.match(match[1], expected, `${file} names the product`);
     assert.doesNotMatch(match[1], /\badds\b|добавляет/i, `${file} is not a changelog`);
   }
 });

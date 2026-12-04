@@ -508,77 +508,206 @@
       </button>
     </div>
     <div class="peiq-drawer__body">
-      <p data-i18n="help.intro">Load an image, extract a palette or choose a fixed one, then export a validated indexed PNG, palette strip, palette file, or reduced PNG. Everything runs in this browser.</p>
+      <p class="peiq-help-intro" data-i18n="help.intro">Load an image, extract a palette or choose a fixed one, then export a validated indexed PNG, palette strip, palette file, or reduced PNG. Everything runs in this browser.</p>
+      <div class="peiq-help-flow">
+        <span class="peiq-badge" data-i18n="mode.extract">Extract</span>
+        <span class="peiq-help-arrow" aria-hidden="true">→</span>
+        <span class="peiq-badge" data-i18n="mode.map">Map</span>
+        <span class="peiq-help-arrow" aria-hidden="true">→</span>
+        <span class="peiq-badge" data-i18n="rail.dither">Dither</span>
+        <span class="peiq-help-arrow" aria-hidden="true">→</span>
+        <span class="peiq-badge peiq-badge--accent" data-i18n="export.indexed">Indexed PNG</span>
+      </div>
       <div class="peiq-learn-note">
         <!-- Filled from APP_VERSION in js/main.js; never hardcode the version here. -->
-        <p><strong id="help-version"></strong> · <span data-i18n="help.current">local-first palette compiler: extraction and mapping, output resize, validated export, built-in hardware palettes, palette editing and ordering, CIEDE2000 quality, shareable settings, and a saved session.</span></p>
+        <p><strong id="help-version"></strong> · <span data-i18n="help.current">local-first palette compiler.</span></p>
       </div>
-      <h2 data-i18n="help.howTitle">How it works</h2>
-      <ol>
-        <li data-i18n="help.howResize">Decode the image and, when Resize output is on, resize it to the target.</li>
-        <li data-i18n="help.how1">Build an alpha-weighted 5-bit color histogram.</li>
-        <li data-i18n="help.how2">Extract colors or load a fixed palette, then map each pixel to its nearest entry.</li>
-        <li data-i18n="help.how3">Dither optionally, or leave plain nearest-color mapping.</li>
-        <li data-i18n="help.how4">Encode, decode, and compare the result before offering the file.</li>
-      </ol>
-      <h2 data-i18n="help.extractTitle">Extracting a palette</h2>
-      <p><strong data-i18n="help.extractLead">In Extract mode, the method trades speed, color balance, and smoothness.</strong> <span data-i18n="help.extractP">Colors sets the palette size from 2 to 256; fewer may come back when the image has fewer distinct colors. Alpha weights each pixel, and fully transparent pixels are ignored. Oklab is recommended; sRGB matches legacy tools. Median cut and Wu add two refinement passes.</span></p>
-      <dl class="peiq-help-terms">
-        <dt data-i18n="help.extractPopularity">Popularity</dt>
-        <dd data-i18n="help.extractPopularityText">keeps the most frequent colors; best for flat art and pixel art.</dd>
-        <dt data-i18n="help.extractMedian">Median cut</dt>
-        <dd data-i18n="help.extractMedianText">splits the color space by weighted error and refines the boxes.</dd>
-        <dt data-i18n="help.extractWu">Wu (balanced)</dt>
-        <dd data-i18n="help.extractWuText">splits by color moments; the balanced default for photos.</dd>
-        <dt data-i18n="help.extractOctree">Octree (fast)</dt>
-        <dd data-i18n="help.extractOctreeText">merges a color tree quickly; lower quality.</dd>
-        <dt data-i18n="help.extractKmeans">K-means++ (max quality)</dt>
-        <dd data-i18n="help.extractKmeansText">iterates clusters for the smoothest result; usually the slowest.</dd>
-      </dl>
-      <h2 data-i18n="help.resizeTitle">Output resize</h2>
-      <p><strong data-i18n="help.resizeLead">Resize output sets the exported pixel size before mapping.</strong> <span data-i18n="help.resizeP">Turn it on in Extract, then edit width or height; the other side follows the source aspect ratio, and the result never upscales past the source or crops. Area averages overlapping pixels with alpha weighting and is the default; Nearest keeps exact source pixels for pixel art.</span></p>
-      <p data-i18n="help.resizePipeline">Palette from chooses Output size or Original image; the original option locks while palette colors are edited. Both canvas halves, picking, and QA use the resized image. A target above the 4,194,304-pixel preview budget is scaled down only for the preview and canvas; export re-decodes the full image, applies the exact resize, validates it, and warns with the source and target sizes. The URL and session keep the anchor side, value, kernel, and palette source.</p>
-      <h2 data-i18n="help.mapTitle">Mapping to a palette</h2>
-      <p><strong data-i18n="help.mapLead">Map replaces colors; it does not add them.</strong> <span data-i18n="help.mapP">Every pixel takes the closest palette color in the working space; exact ties go to the lowest index. The left half of the preview is the source (the resized source when Resize output is on) and the right half the result; drag the divider or press O to compare. Dithering spreads the error to neighboring pixels so small areas can suggest colors the palette does not contain. Leave the transparent index at None to keep every color visible; choosing one removes every pixel assigned to that entry.</span></p>
-      <h2 data-i18n="help.orderTitle">Palette order and preview</h2>
-      <p><strong data-i18n="help.orderLead">Export order changes, the color set does not.</strong> <span data-i18n="help.orderP">Sort changes export indices and the HEX list, not the color set. An indexed PNG keeps its visible colors but rewrites PLTE and the index map; the transparent index follows its color, and exact ties go to the lowest index. Click empty palette space or press Esc to clear the selection; with none, Pick fills HEX for Add. The preview button opens one full-screen strip on a neutral background; two gray presets and a color picker are remembered, and the preview never changes the export.</span></p>
-      <p><strong data-i18n="help.hueLead">Hue order</strong> <span data-i18n="help.hueP">groups similar hues into bands and orders each band by lightness. Hue · grouped keeps a strict ramp. Hue · perceptual may reverse a band so neighboring bands meet at their closest ends. The direction button switches both Hue modes and Lightness between dark → light and light → dark.</span></p>
-      <p><strong data-i18n="help.perceptualLead">Perceptual orders</strong> <span data-i18n="help.perceptualP">compare colors with Delta E (CIEDE2000) and change only the order and export indices. Their direction is fixed, so the direction button is disabled.</span></p>
-      <dl class="peiq-help-terms">
-        <dt data-i18n="help.perceptualSmooth">Smooth</dt>
-        <dd data-i18n="help.perceptualSmoothText">keeps the light-to-dark flow and removes local jumps.</dd>
-        <dt data-i18n="help.perceptualPath">Color path</dt>
-        <dd data-i18n="help.perceptualPathText">follows the closest colors from the darkest to the lightest.</dd>
-        <dt data-i18n="help.perceptualFlow">Flow</dt>
-        <dd data-i18n="help.perceptualFlowText">keeps neighboring colors as close as possible without pinning the ends.</dd>
-      </dl>
-      <p><strong data-i18n="help.markersLead">Picked colors</strong> <span data-i18n="help.markersP">keep a marker on the image while Edit is on. Drag a marker or focus it and use arrow keys; Esc cancels a drag. Extracted and imported colors get no marker until you pick them. Markers stay in the session and never enter exports.</span></p>
-      <h2 data-i18n="help.qualityTitle">Quality</h2>
-      <p><strong data-i18n="help.qualityLead">Lower ΔE00 means a closer preview.</strong> <span data-i18n="help.qualityP">Mean, p95, and max summarize the CIEDE2000 error between the mapped preview and the source it came from; with Resize output on that source is the resized image. Show error map draws the heatmap on the right half of the canvas, from dark blue at 0 to red at 20+, and numbered markers point to the worst pixels listed below. Transparent pixels are skipped; contrast is not checked. Dithering raises per-pixel ΔE00 by design: the pattern trades pixel accuracy for the average tone.</span></p>
-      <h2 data-i18n="help.urlTitle">Shareable settings</h2>
-      <p><strong data-i18n="help.urlLead">The URL hash stores settings only.</strong> <span data-i18n="help.urlP">It stores mode, extractor, colors, working space, fixed palette, dither method, strength, serpentine, edge stop, alpha threshold, sort, transparent index, and the resize settings (anchor side, value, kernel, and palette source). The image, palette edits, locks, and quality results never enter it.</span></p>
-      <h2 data-i18n="help.sessionTitle">Saved session</h2>
-      <p><strong data-i18n="help.sessionLead">The last session stays in this browser.</strong> <span data-i18n="help.sessionP">It keeps the image, settings (including resize), palette, locks, order, selection, markers, edit mode, and undo history in IndexedDB. A URL with different settings takes precedence and re-extracts the palette. Forget saved session in the footer removes the stored copy.</span></p>
-      <h2 data-i18n="help.shortcutsTitle">Shortcuts</h2>
-      <table class="peiq-shortcuts">
-        <thead>
-          <tr><th scope="col" data-i18n="help.key">Key</th><th scope="col" data-i18n="help.action">Action</th></tr>
-        </thead>
-        <tbody>
-          <tr><td><kbd>F</kbd></td><td data-i18n="help.fit">Fit image</td></tr>
-          <tr><td><kbd>1</kbd></td><td data-i18n="help.zoom100">100% zoom</td></tr>
-          <tr><td data-i18n="help.keyPinch">Pinch</td><td data-i18n="help.pinch">Zoom on touch</td></tr>
-          <tr><td data-i18n="help.keyDrag">Drag</td><td data-i18n="help.drag">Pan the image</td></tr>
-          <tr><td><kbd>O</kbd></td><td data-i18n="help.original">Toggle original</td></tr>
-          <tr><td><kbd>E</kbd></td><td data-i18n="help.errorMap">Toggle error map</td></tr>
-          <tr><td><kbd>T</kbd></td><td data-i18n="help.theme">Cycle theme</td></tr>
-          <tr><td><kbd>Ctrl/Cmd+Z</kbd></td><td data-i18n="help.undo">Undo palette edit (editing)</td></tr>
-          <tr><td><kbd>Ctrl/Cmd+Shift+Z</kbd> <span data-i18n="help.or">or</span> <kbd>Ctrl/Cmd+Y</kbd></td><td data-i18n="help.redo">Redo palette edit (editing)</td></tr>
-          <tr><td><kbd>Shift</kbd> + <kbd>?</kbd></td><td data-i18n="help.toggleDrawer">Toggle this drawer</td></tr>
-          <tr><td><kbd>Esc</kbd></td><td data-i18n="help.esc">Close tooltip or help; cancel picking</td></tr>
-        </tbody>
-      </table>
-      <p class="peiq-hint" data-i18n="help.shortcutScope">Single-key shortcuts pause while a text field or list has focus; ? still opens this drawer, and Ctrl/Cmd+Z and Ctrl/Cmd+Y still undo and redo outside text fields.</p>
+
+      <section class="peiq-help-section">
+        <h2 data-i18n="help.howTitle">How it works</h2>
+        <ol class="peiq-help-steps">
+          <li data-i18n="help.howResize">Decode the image and, when Resize output is on, resize it to the target.</li>
+          <li data-i18n="help.how1">Build an alpha-weighted 5-bit color histogram.</li>
+          <li data-i18n="help.how2">Extract colors or load a fixed palette, then map each pixel to its nearest entry.</li>
+          <li data-i18n="help.how3">Dither optionally, or leave plain nearest-color mapping.</li>
+          <li data-i18n="help.how4">Encode, decode, and compare the result before offering the file.</li>
+        </ol>
+      </section>
+
+      <section class="peiq-help-section">
+        <h2 data-i18n="help.extractTitle">Extracting a palette</h2>
+        <p class="peiq-help-lead" data-i18n="help.extractLead">In Extract mode, the method trades speed, color balance, and smoothness.</p>
+        <p data-i18n="help.extractP1">Colors sets the palette size from 2 to 256; fewer may come back when the image has fewer distinct colors. Alpha weights each pixel, and fully transparent pixels are ignored.</p>
+        <p data-i18n="help.extractP2">Oklab is recommended; sRGB matches legacy tools. Median cut and Wu add two refinement passes.</p>
+        <dl class="peiq-help-methods">
+          <div class="peiq-help-method">
+            <dt data-i18n="help.extractPopularity">Popularity</dt>
+            <dd data-i18n="help.extractPopularityText">keeps the most frequent colors; best for flat art and pixel art.</dd>
+          </div>
+          <div class="peiq-help-method">
+            <dt data-i18n="help.extractMedian">Median cut</dt>
+            <dd data-i18n="help.extractMedianText">splits the color space by weighted error and refines the boxes.</dd>
+          </div>
+          <div class="peiq-help-method">
+            <dt data-i18n="help.extractWu">Wu (balanced)</dt>
+            <dd data-i18n="help.extractWuText">splits by color moments; the balanced default for photos.</dd>
+          </div>
+          <div class="peiq-help-method">
+            <dt data-i18n="help.extractOctree">Octree (fast)</dt>
+            <dd data-i18n="help.extractOctreeText">merges a color tree quickly; lower quality.</dd>
+          </div>
+          <div class="peiq-help-method">
+            <dt data-i18n="help.extractKmeans">K-means++ (max quality)</dt>
+            <dd data-i18n="help.extractKmeansText">iterates clusters for the smoothest result; usually the slowest.</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="peiq-help-section">
+        <h2 data-i18n="help.resizeTitle">Output resize</h2>
+        <p class="peiq-help-lead" data-i18n="help.resizeLead">Resize output sets the exported pixel size before mapping.</p>
+        <dl class="peiq-help-facts">
+          <div class="peiq-help-fact">
+            <dt data-i18n="help.resizeSizeLabel">Size</dt>
+            <dd><p data-i18n="help.resizeSize">Turn it on in Extract, then edit width or height; the other side follows the source aspect ratio. The result never upscales past the source or crops. Both canvas halves, picking, and QA use the resized image.</p></dd>
+          </div>
+          <div class="peiq-help-fact">
+            <dt data-i18n="resize.kernel">Kernel</dt>
+            <dd>
+              <div class="peiq-help-chips">
+                <span class="peiq-badge" data-i18n="resize.kernelArea">Area (smooth)</span>
+                <span class="peiq-badge" data-i18n="resize.kernelNearest">Nearest (pixel art)</span>
+              </div>
+              <p data-i18n="help.resizeKernel">Area averages every overlapping source pixel with alpha weighting and is the default. Nearest keeps exact source pixels for pixel art.</p>
+            </dd>
+          </div>
+          <div class="peiq-help-fact">
+            <dt data-i18n="resize.palette">Palette from</dt>
+            <dd>
+              <div class="peiq-help-chips">
+                <span class="peiq-badge" data-i18n="resize.paletteOutput">Output size</span>
+                <span class="peiq-badge" data-i18n="resize.paletteOriginal">Original image</span>
+              </div>
+              <p data-i18n="help.resizePalette">Output size is the default. Original image keeps the source palette and locks while palette colors are edited.</p>
+            </dd>
+          </div>
+          <div class="peiq-help-fact">
+            <dt data-i18n="export.heading">Export</dt>
+            <dd><p data-i18n="help.resizeExport">A target above the 4,194,304-pixel preview budget is scaled down only for the preview and canvas. Export re-decodes the full image, applies the exact resize, validates it, and warns with the source and target sizes.</p></dd>
+          </div>
+        </dl>
+        <p class="peiq-help-note" data-i18n="help.resizeWhere">The URL and session keep the anchor side, value, kernel, and palette source.</p>
+      </section>
+
+      <section class="peiq-help-section">
+        <h2 data-i18n="help.mapTitle">Mapping to a palette</h2>
+        <p class="peiq-help-lead" data-i18n="help.mapLead">Map replaces colors; it does not add them.</p>
+        <p data-i18n="help.mapP1">Every pixel takes the closest palette color in the working space; exact ties go to the lowest index.</p>
+        <div class="peiq-help-split">
+          <span class="peiq-badge" data-i18n="help.source">Source</span>
+          <span class="peiq-help-arrow" aria-hidden="true">→</span>
+          <span class="peiq-badge peiq-badge--accent" data-i18n="help.result">Result</span>
+          <span class="peiq-help-split__hint" data-i18n="help.mapCompare">Drag the divider or press O. With Resize output on, the source is the resized image.</span>
+        </div>
+        <p data-i18n="help.mapP2">Dithering spreads the error to neighboring pixels so small areas can suggest colors the palette does not contain.</p>
+        <p data-i18n="help.mapP3">Leave the transparent index at None to keep every color visible; choosing one removes every pixel assigned to that entry.</p>
+      </section>
+
+      <section class="peiq-help-section">
+        <h2 data-i18n="help.orderTitle">Palette order and preview</h2>
+        <p class="peiq-help-lead" data-i18n="help.orderLead">Export order changes, the color set does not.</p>
+        <h3 data-i18n="help.sortTitle">Sort</h3>
+        <p data-i18n="help.orderP1">Sort changes export indices and the HEX list, not the color set.</p>
+        <p data-i18n="help.orderP2">An indexed PNG keeps its visible colors but rewrites PLTE and the index map; the transparent index follows its color, and exact ties go to the lowest index.</p>
+        <p data-i18n="help.orderP3">Click empty palette space or press Esc to clear the selection; with none, Pick fills HEX for Add.</p>
+        <h3 data-i18n="help.hueLead">Hue order</h3>
+        <p data-i18n="help.hueP1">Hue · grouped keeps a strict ramp. Hue · perceptual may reverse a band so neighboring bands meet at their closest ends.</p>
+        <p data-i18n="help.hueP2">The direction button switches both Hue modes and Lightness between dark → light and light → dark.</p>
+        <h3 data-i18n="help.perceptualLead">Perceptual orders</h3>
+        <p data-i18n="help.perceptualP1">Compare colors with Delta E (CIEDE2000) and change only the order and export indices. Their direction is fixed, so the direction button is disabled.</p>
+        <dl class="peiq-help-terms peiq-help-terms--columns">
+          <div class="peiq-help-term">
+            <dt data-i18n="help.perceptualSmooth">Smooth</dt>
+            <dd data-i18n="help.perceptualSmoothText">keeps the light-to-dark flow and removes local jumps.</dd>
+          </div>
+          <div class="peiq-help-term">
+            <dt data-i18n="help.perceptualPath">Color path</dt>
+            <dd data-i18n="help.perceptualPathText">follows the closest colors from the darkest to the lightest.</dd>
+          </div>
+          <div class="peiq-help-term">
+            <dt data-i18n="help.perceptualFlow">Flow</dt>
+            <dd data-i18n="help.perceptualFlowText">keeps neighboring colors as close as possible without pinning the ends.</dd>
+          </div>
+        </dl>
+        <h3 data-i18n="help.previewTitle">Preview</h3>
+        <p data-i18n="help.orderP4">The preview button opens the current palette full screen on a neutral background; two gray presets and a color picker are remembered.</p>
+        <p data-i18n="help.orderP5">Row keeps one strip, Column stacks one color per row, and Grid wraps the palette with a chosen or automatic column count. HEX and RGB captions can be shown under each color. The preview never changes the export.</p>
+      </section>
+
+      <section class="peiq-help-section">
+        <h2 data-i18n="help.markersLead">Picked colors</h2>
+        <p data-i18n="help.markersP1">Markers stay on the image while Edit is on. Drag a marker or focus it and use arrow keys; Esc cancels a drag.</p>
+        <p data-i18n="help.markersP2">Extracted and imported colors get no marker until you pick them. Markers stay in the session and never enter exports.</p>
+        <p data-i18n="help.markersP3">A color that is already in the palette is never added twice: the existing swatch is selected and pulses in the strip.</p>
+      </section>
+
+      <section class="peiq-help-section">
+        <h2 data-i18n="help.qualityTitle">Quality</h2>
+        <p class="peiq-help-lead" data-i18n="help.qualityLead">Lower ΔE00 means a closer preview.</p>
+        <div class="peiq-help-metrics">
+          <span class="peiq-badge" data-i18n="quality.mean">Mean ΔE00</span>
+          <span class="peiq-badge" data-i18n="quality.p95">p95 ΔE00</span>
+          <span class="peiq-badge" data-i18n="quality.max">Max ΔE00</span>
+        </div>
+        <p data-i18n="help.qualityP1">Mean, p95, and max summarize the CIEDE2000 error between the mapped preview and the source it came from; with Resize output on that source is the resized image.</p>
+        <p data-i18n="help.qualityP2">Show error map draws the heatmap on the right half of the canvas, from dark blue at 0 to red at 20+, and numbered markers point to the worst pixels listed below.</p>
+        <p data-i18n="help.qualityP3">Transparent pixels are skipped; contrast is not checked. Dithering raises per-pixel ΔE00 by design: the pattern trades pixel accuracy for the average tone.</p>
+      </section>
+
+      <section class="peiq-help-section">
+        <h2 data-i18n="help.urlTitle">Shareable settings</h2>
+        <p class="peiq-help-lead" data-i18n="help.urlLead">The URL hash stores settings only.</p>
+        <ul class="peiq-help-list">
+          <li data-i18n="help.urlP1">Mode, extractor, colors, working space, and fixed palette.</li>
+          <li data-i18n="help.urlP2">Dither method, strength, serpentine, and edge stop.</li>
+          <li data-i18n="help.urlP3">Alpha threshold, sort, and transparent index.</li>
+          <li data-i18n="help.urlP4">Resize: anchor side, value, kernel, and palette source.</li>
+        </ul>
+        <p data-i18n="help.urlP5">The image, palette edits, locks, and quality results never enter it.</p>
+      </section>
+
+      <section class="peiq-help-section">
+        <h2 data-i18n="help.sessionTitle">Saved session</h2>
+        <p class="peiq-help-lead" data-i18n="help.sessionLead">The last session stays in this browser.</p>
+        <ul class="peiq-help-list">
+          <li data-i18n="help.sessionP1">The image, settings (including resize), palette, locks, order, selection, markers, edit mode, and undo history live in IndexedDB.</li>
+          <li data-i18n="help.sessionP2">A URL with different settings takes precedence and re-extracts the palette.</li>
+          <li data-i18n="help.sessionP3">Forget saved session in the footer removes the stored copy.</li>
+        </ul>
+      </section>
+
+      <section class="peiq-help-section">
+        <h2 data-i18n="help.shortcutsTitle">Shortcuts</h2>
+        <table class="peiq-shortcuts">
+          <thead>
+            <tr><th scope="col" data-i18n="help.key">Key</th><th scope="col" data-i18n="help.action">Action</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><kbd>F</kbd></td><td data-i18n="help.fit">Fit image</td></tr>
+            <tr><td><kbd>1</kbd></td><td data-i18n="help.zoom100">100% zoom</td></tr>
+            <tr><td data-i18n="help.keyPinch">Pinch</td><td data-i18n="help.pinch">Zoom on touch</td></tr>
+            <tr><td data-i18n="help.keyDrag">Drag</td><td data-i18n="help.drag">Pan the image</td></tr>
+            <tr><td><kbd>O</kbd></td><td data-i18n="help.original">Toggle original</td></tr>
+            <tr><td><kbd>E</kbd></td><td data-i18n="help.errorMap">Toggle error map</td></tr>
+            <tr><td><kbd>T</kbd></td><td data-i18n="help.theme">Cycle theme</td></tr>
+            <tr><td><kbd>Ctrl/Cmd+Z</kbd></td><td data-i18n="help.undo">Undo palette edit (editing)</td></tr>
+            <tr><td><kbd>Ctrl/Cmd+Shift+Z</kbd> <span data-i18n="help.or">or</span> <kbd>Ctrl/Cmd+Y</kbd></td><td data-i18n="help.redo">Redo palette edit (editing)</td></tr>
+            <tr><td><kbd>Shift</kbd> + <kbd>?</kbd></td><td data-i18n="help.toggleDrawer">Toggle this drawer</td></tr>
+            <tr><td><kbd>Esc</kbd></td><td data-i18n="help.esc">Close tooltip or help; cancel picking</td></tr>
+          </tbody>
+        </table>
+        <p class="peiq-help-note" data-i18n="help.shortcutScope">Single-key shortcuts pause while a text field or list has focus; ? still opens this drawer, and Ctrl/Cmd+Z and Ctrl/Cmd+Y still undo and redo outside text fields.</p>
+      </section>
 
       <details class="peiq-drawer__details">
         <summary class="peiq-drawer__summary" data-i18n="help.referencesTitle">References</summary>

@@ -402,6 +402,12 @@ site. Learning is opt-in, contextual, and dismissible.
   the target, kernels, palette source, preview budget, and export warning; Mapping stays a
   separate section. References and credits are native `<details>` disclosures, closed by
   default, so the guide stays short without removing attribution.
+- Sections are separated by a rule and carry a two-digit marker; the heading is 1.25 rem
+  weight 300 with the number at 800 in the brand color. A bold lead opens each section,
+  and long copy splits into short paragraphs or lists. Modes and values use inline badges;
+  the workflow is a badge row, the five extractors and resize settings are cards, and the
+  perceptual orders are a three-column term grid. Badges label states; they are not
+  controls and never receive focus.
 - Topic list (minimum 12):
   1. `quantization-basics` — what quantization is and what it trades away.
   2. `popularity` — dominant-color selection.
