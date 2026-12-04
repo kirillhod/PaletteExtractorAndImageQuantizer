@@ -248,13 +248,13 @@ current as of `v1.7.2` (2026-12-04); an open row that has a roadmap proposal nam
 | Minimal palette editor: remove, edit, add, locks | Shipped in v1.1 | Expands the palette model and UI; roles stay out |
 | ΔE00 summary, error map, worst pixels | Shipped in v1.1; workspace map in v1.6 | Reporting layer; strengthens the validated-handoff story; contrast stays out |
 | URL state: settings and palette id (`v=1`) | Shipped in v1.1 | Cheap reproducibility and shareability; no image data |
-| Palette colors in the URL | Open — R-2 | The hash carries settings, not a custom palette |
 | Palette roles | Open — R-5 | Design-token semantics are outside the game/art core |
 | Presets (Photo, Pixel Art, Retro, Game Sprite, UI) | Open — R-5 | Convenience; users can set the same controls manually |
 | Palette swap / recolor preview | Open — R-5 | Needs a second palette and index contract |
 | Manifest + QA JSON | Open, low priority | Only valuable with batch/CI, which is not planned |
 | `.pal` import | Shipped in M2 | Parses into the same color list as the other importers |
-| `.pal`, `.css`, `.ase`, DTCG export | Open — R-3 | `.hex`, `.gpl`, `.json` cover the common palette handoff |
+| `.pal` and `.ase` export | Open — R-3 | Aseprite and GIMP handoff; `.hex`, `.gpl`, `.json` cover the rest |
+| `.css` and DTCG token export | Open — R-9 | Design-token consumers are a separate audience |
 | Help guide with 12+ topics, deep links | Open — R-4 | Extraction and mapping guides exist; long-form content is a separate project |
 | Batch/ZIP, CLI, WASM, API | Not planned for v1.x | The landscape refresh shows batch/API is already served by free tools; conflicts with local-first simplicity |
 | Animation frames, NES banks, palette cycling, min-churn | Not planned for v1.x | Needs a different data model and asset pipeline |
@@ -311,14 +311,17 @@ describes what shipped, which is why a proposal can sit past the version it name
 
 | ID | Item | State | Proposed for | Done when |
 |---|---|---|---|---|
-| R-2 | Palette colors in the URL hash | Partly shipped: settings and the palette id since v1.1 (`v=1`); colors are not encoded | Unassigned | A full link reloads the same settings and the same palette colors; no image data enters the URL. |
-| R-3 | Extra palette formats: `.pal` export, `.css`, `.ase`, DTCG | Open: `.pal` imports, no export | Unassigned | Each format parses back to the identical color list; the download aborts on a mismatch. |
+| R-3 | Extra palette formats: `.pal` and `.ase` export | Open: `.pal` imports, no export | 1.8 | Both formats parse back to the identical color list and order; the download aborts on a mismatch. |
 | R-4 | Help deep links and the wider 12+ topic guide | Open: extraction and mapping guides exist, without deep links | Unassigned | Every guide topic has its own URL and opens from Help without scrolling; external links still open only on click. |
 | R-5 | Palette roles, presets, palette swap | Open | Unassigned | Roles survive reorder and export; presets are deterministic and reversible; the swap preview exports validated output. |
 | R-6 | Batch/ZIP, CLI, WASM, print/CMYK, neural quantization, accounts | Not planned; see §19 | — | — |
+| R-7 | Hardware palette packs | Open | 1.8 | Each pack's values and counts match Appendix C, the select lists it, and it maps and exports like any built-in. |
+| R-8 | Output resize with a palette-source option | Open | 1.9 | A width or height sets the output and the other side is derived; no upscale or crop; the palette comes from the output size or the original; indexed and reduced export, the canvas, and QA use the target size, and export re-decodes at full resolution with a warning. |
+| R-9 | Palette formats: `.css` and DTCG tokens | Open | Unassigned | Each format parses back to the identical color list; the download aborts on a mismatch. |
 
 - `Unassigned` means no version is approved yet. Approval sets the version here and the
   `Next` row in plan §0.
-- IDs are never reused. A closed row is removed, so gaps such as R-1 are normal.
-- `1.7` shipped other work instead, so R-2 and R-3 stay open past the version they first
-  named; [`releases.md`](../history/releases.md) §17 has the detail.
+- IDs are never reused. A closed or rejected row is removed, so gaps such as R-1 and R-2
+  are normal.
+- `1.7` shipped other work instead, so R-3 stays open past the version it first named;
+  [`releases.md`](../history/releases.md) §17 has the detail.
