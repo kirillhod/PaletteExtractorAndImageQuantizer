@@ -63,7 +63,7 @@ Sections: §10, §12.
 | `session-state.test.js` | session clone, validation, picked markers |
 | `url-state.test.js` | versioned URL settings round-trip |
 | `docs.test.js` | plan split integrity: every part exists, relative links resolve, section numbers unique |
-| `tools/browser-check.mjs` | headless smoke: canvas, worker, themes, focus order, stage overlay, overflow, compressed export, saved palette save/list/remove at 1280 and 360 |
+| `tools/browser-check.mjs` | headless smoke: canvas, worker, themes, focus order, stage overlay, overflow, compressed export, saved palette save/list/remove, picker tabs and selection, and reset settings at 1280 and 360 |
 
 ### 10.3 Required known-answer tests
 

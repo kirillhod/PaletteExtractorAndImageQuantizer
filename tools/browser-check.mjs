@@ -603,27 +603,36 @@ async function runViewport(viewportWidth, viewportHeight, full) {
               .map((node) => node.textContent)
               .pop() ?? '';
             const selectionAfterSave = select.value;
-            document.getElementById('manage-palettes').click();
+            document.getElementById('palette-choose').click();
             await sleep(50);
-            const manager = document.getElementById('palette-manager-dialog');
-            const managerOpen = manager.open;
-            const managerRect = manager.getBoundingClientRect();
-            const managerInViewport =
-              managerRect.left >= 0 &&
-              managerRect.top >= 0 &&
-              managerRect.right <= window.innerWidth + 1 &&
-              managerRect.bottom <= window.innerHeight + 1;
-            const rowsBefore = document.querySelectorAll('#palette-manager-list .peiq-saved-row').length;
-            const removeButton = document.querySelector('#palette-manager-list .peiq-saved-row button');
+            const picker = document.getElementById('palette-picker-dialog');
+            const pickerOpen = picker.open;
+            const pickerRect = picker.getBoundingClientRect();
+            const pickerInViewport =
+              pickerRect.left >= 0 &&
+              pickerRect.top >= 0 &&
+              pickerRect.right <= window.innerWidth + 1 &&
+              pickerRect.bottom <= window.innerHeight + 1;
+            const initialTab = document.getElementById('palette-tab-builtin').getAttribute('aria-selected');
+            const builtinRows = document.querySelectorAll('#palette-picker-builtin .peiq-palette-option').length;
+            document.getElementById('palette-tab-saved').click();
+            await sleep(30);
+            const savedTabState = {
+              savedSelected: document.getElementById('palette-tab-saved').getAttribute('aria-selected'),
+              builtinHidden: document.getElementById('palette-panel-builtin').hidden,
+              savedHidden: document.getElementById('palette-panel-saved').hidden,
+            };
+            const rowsBefore = document.querySelectorAll('#palette-picker-saved .peiq-saved-row').length;
+            const removeButton = document.querySelector('#palette-picker-saved .peiq-saved-row .peiq-btn');
             removeButton.click();
             await sleep(50);
             const deleteDialog = document.getElementById('palette-delete-dialog');
             const deleteOpen = deleteDialog.open;
             document.getElementById('palette-delete-confirm').click();
             await sleep(100);
-            const rowsAfter = document.querySelectorAll('#palette-manager-list .peiq-saved-row').length;
-            const emptyHidden = document.getElementById('palette-manager-empty').hidden;
-            document.getElementById('palette-manager-close').click();
+            const rowsAfter = document.querySelectorAll('#palette-picker-saved .peiq-saved-row').length;
+            const emptyHidden = document.getElementById('palette-picker-empty').hidden;
+            document.getElementById('palette-picker-close').click();
             await sleep(50);
             const recordAfter = JSON.parse(localStorage.getItem('peiq.palettes') || 'null');
             return {
@@ -635,15 +644,18 @@ async function runViewport(viewportWidth, viewportHeight, full) {
               savedGroup: Boolean(savedGroup),
               toast,
               selectionAfterSave,
-              managerOpen,
-              managerInViewport,
+              pickerOpen,
+              pickerInViewport,
+              initialTab,
+              builtinRows,
+              savedTabState,
               rowsBefore,
               deleteOpen,
               rowsAfter,
               emptyHidden,
               recordAfter,
               saveClosed: !saveDialog.open,
-              managerClosed: !manager.open,
+              pickerClosed: !picker.open,
             };
           })()`,
         );
@@ -657,17 +669,254 @@ async function runViewport(viewportWidth, viewportHeight, full) {
         assert.match(saved.savedOption ?? '', /^Browser palette · \d+$/);
         assert.match(saved.toast, /Saved Browser palette/);
         assert.equal(saved.selectionAfterSave, 'pico-8', 'saving in Extract keeps the target');
-        assert.equal(saved.managerOpen, true);
-        assert.equal(saved.managerInViewport, true, 'the manager dialog fits the viewport');
+        assert.equal(saved.pickerOpen, true);
+        assert.equal(saved.pickerInViewport, true, 'the palette picker fits the viewport');
+        assert.equal(saved.initialTab, 'true', 'Built-in tab starts selected');
+        assert.equal(saved.builtinRows, 10, 'built-ins are a separate list');
+        assert.equal(saved.savedTabState.savedSelected, 'true');
+        assert.equal(saved.savedTabState.builtinHidden, true);
+        assert.equal(saved.savedTabState.savedHidden, false);
         assert.equal(saved.rowsBefore, 1);
         assert.equal(saved.deleteOpen, true);
         assert.equal(saved.rowsAfter, 0);
         assert.equal(saved.emptyHidden, false);
         assert.equal(saved.recordAfter?.palettes?.length, 0);
         assert.equal(saved.saveClosed, true);
-        assert.equal(saved.managerClosed, true);
-        return 'save -> list -> remove -> empty';
+        assert.equal(saved.pickerClosed, true);
+        return 'save -> picker -> remove -> empty';
       });
+
+    await check('reset settings restores defaults and keeps image and saved palettes', async () => {
+      const reset = await evaluate(
+        session,
+        `(async () => {
+          const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+          document.getElementById('palette-save').click();
+          await sleep(50);
+          const name = document.getElementById('palette-save-name');
+          name.value = 'Reset guard';
+          name.dispatchEvent(new Event('input', { bubbles: true }));
+          document.getElementById('palette-save-new').click();
+          await sleep(80);
+          const savedBefore = JSON.parse(localStorage.getItem('peiq.palettes') || 'null');
+          const set = (id, value, type) => {
+            const node = document.getElementById(id);
+            node.value = value;
+            node.dispatchEvent(new Event(type, { bubbles: true }));
+          };
+          set('method', 'popularity', 'change');
+          set('colors', '8', 'input');
+          set('colors', '8', 'change');
+          set('space', 'srgb', 'change');
+          set('dither-method', 'floyd-steinberg', 'change');
+          set('alpha-threshold', '64', 'input');
+          set('alpha-threshold', '64', 'change');
+          set('palette-sort', 'hue', 'change');
+          const resize = document.getElementById('resize-enabled');
+          if (!resize.checked) resize.click();
+          document.getElementById('mode-map').click();
+          await sleep(200);
+          document.getElementById('settings-reset').click();
+          await sleep(50);
+          const dialog = document.getElementById('settings-reset-dialog');
+          const rect = dialog.getBoundingClientRect();
+          const open = dialog.open;
+          const active = document.activeElement?.id ?? '';
+          const fits =
+            rect.left >= 0 &&
+            rect.top >= 0 &&
+            rect.right <= window.innerWidth + 1 &&
+            rect.bottom <= window.innerHeight + 1;
+          document.getElementById('settings-reset-cancel').click();
+          await sleep(50);
+          const afterCancel = {
+            closed: !dialog.open,
+            method: document.getElementById('method').value,
+            mapSelected: document.getElementById('mode-map').getAttribute('aria-selected'),
+          };
+          document.getElementById('settings-reset').click();
+          await sleep(50);
+          document.getElementById('settings-reset-confirm').click();
+          const start = Date.now();
+          while (Date.now() - start < 8000) {
+            if (
+              document.getElementById('mode-extract').getAttribute('aria-selected') === 'true' &&
+              !document.getElementById('export-indexed').disabled &&
+              document.querySelectorAll('#palette-strip .peiq-swatch').length >= 2
+            ) {
+              break;
+            }
+            await sleep(100);
+          }
+          await sleep(100);
+          const savedAfter = JSON.parse(localStorage.getItem('peiq.palettes') || 'null');
+          return {
+            open,
+            active,
+            fits,
+            afterCancel,
+            method: document.getElementById('method').value,
+            colors: document.getElementById('colors').value,
+            space: document.getElementById('space').value,
+            dither: document.getElementById('dither-method').value,
+            alpha: document.getElementById('alpha-threshold').value,
+            transparent: document.getElementById('transparent-index').value,
+            sort: document.getElementById('palette-sort').value,
+            resize: document.getElementById('resize-enabled').checked,
+            modeExtract: document.getElementById('mode-extract').getAttribute('aria-selected'),
+            modeMap: document.getElementById('mode-map').getAttribute('aria-selected'),
+            palette: document.getElementById('palette-select')?.value ?? '',
+            swatches: document.querySelectorAll('#palette-strip .peiq-swatch').length,
+            exportEnabled: !document.getElementById('export-indexed').disabled,
+            workspaceVisible: !document.getElementById('workspace').hidden,
+            savedBefore: savedBefore?.palettes?.find((entry) => entry.name === 'Reset guard') ?? null,
+            savedAfter: savedAfter?.palettes?.find((entry) => entry.name === 'Reset guard') ?? null,
+            savedCountAfter: savedAfter?.palettes?.length ?? 0,
+            hash: location.hash,
+            resetDisabled: document.getElementById('settings-reset').disabled,
+          };
+        })()`,
+      );
+      assert.equal(reset.open, true);
+      assert.equal(reset.active, 'settings-reset-cancel', 'Cancel is focused');
+      assert.equal(reset.fits, true, 'the reset dialog fits the viewport');
+      assert.equal(reset.afterCancel.closed, true);
+      assert.equal(reset.afterCancel.method, 'popularity', 'cancel leaves settings alone');
+      assert.equal(reset.afterCancel.mapSelected, 'true', 'cancel leaves the mode alone');
+      assert.equal(reset.method, 'wu');
+      assert.equal(reset.colors, '16');
+      assert.equal(reset.space, 'oklab');
+      assert.equal(reset.dither, 'none');
+      assert.equal(reset.alpha, '128');
+      assert.equal(reset.transparent, '-1');
+      assert.equal(reset.sort, 'source');
+      assert.equal(reset.resize, false);
+      assert.equal(reset.modeExtract, 'true');
+      assert.equal(reset.modeMap, 'false');
+      assert.equal(reset.palette, 'pico-8');
+      assert.ok(reset.swatches >= 2, 'the image is re-extracted');
+      assert.equal(reset.exportEnabled, true);
+      assert.equal(reset.workspaceVisible, true, 'the image stays loaded');
+      assert.equal(reset.savedBefore?.name, 'Reset guard');
+      assert.deepEqual(reset.savedAfter, reset.savedBefore, 'saved palettes stay');
+      assert.ok(reset.savedCountAfter >= 1);
+      assert.doesNotMatch(reset.hash, /popularity|dither=|rz=1|alpha=64|sort=hue/);
+      assert.equal(reset.resetDisabled, false);
+      return 'cancel keeps, confirm resets, image and saved palettes stay';
+    });
+
+    await check('palette picker selects built-in and saved palettes', async () => {
+      const picked = await evaluate(
+        session,
+        `(async () => {
+          const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+          const findOption = (rootId, name) =>
+            [...document.querySelectorAll('#' + rootId + ' .peiq-palette-option')].find(
+              (button) => button.querySelector('.peiq-palette-option__name')?.textContent === name,
+            );
+          const record = JSON.parse(localStorage.getItem('peiq.palettes') || 'null');
+          if (!record || !Array.isArray(record.palettes) || record.palettes.length === 0) {
+            document.getElementById('palette-save').click();
+            await sleep(50);
+            const saveName = document.getElementById('palette-save-name');
+            saveName.value = 'Picker guard';
+            saveName.dispatchEvent(new Event('input', { bubbles: true }));
+            document.getElementById('palette-save-new').click();
+            await sleep(80);
+          }
+          document.getElementById('mode-map').click();
+          await sleep(200);
+          const choose = document.getElementById('palette-choose');
+          const initialName = document.getElementById('palette-current-name').textContent;
+          choose.click();
+          await sleep(50);
+          const picker = document.getElementById('palette-picker-dialog');
+          const optionCount = document.querySelectorAll('#palette-picker-builtin .peiq-palette-option').length;
+          const gameboy = findOption('palette-picker-builtin', 'Game Boy DMG');
+          gameboy.click();
+          await sleep(250);
+          const afterBuiltin = {
+            value: document.getElementById('palette-select').value,
+            name: document.getElementById('palette-current-name').textContent,
+            count: document.getElementById('palette-current-count').textContent,
+            closed: !picker.open,
+            pressed: findOption('palette-picker-builtin', 'Game Boy DMG')?.getAttribute('aria-pressed') ?? null,
+          };
+          choose.click();
+          await sleep(50);
+          const pressedOnReopen = findOption('palette-picker-builtin', 'Game Boy DMG')?.getAttribute('aria-pressed') ?? null;
+          const builtinTab = document.getElementById('palette-tab-builtin');
+          builtinTab.focus();
+          document.getElementById('palette-picker-tabs').dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }),
+          );
+          await sleep(30);
+          const afterArrow = {
+            savedSelected: document.getElementById('palette-tab-saved').getAttribute('aria-selected'),
+            savedHidden: document.getElementById('palette-panel-saved').hidden,
+          };
+          const saved = document.querySelector('#palette-picker-saved .peiq-palette-option');
+          const savedName = saved?.querySelector('.peiq-palette-option__name')?.textContent ?? '';
+          saved.click();
+          await sleep(250);
+          const afterSaved = {
+            value: document.getElementById('palette-select').value,
+            name: document.getElementById('palette-current-name').textContent,
+            count: document.getElementById('palette-current-count').textContent,
+            closed: !picker.open,
+          };
+          choose.click();
+          await sleep(50);
+          const savedDefaultOnReopen = document.getElementById('palette-tab-saved').getAttribute('aria-selected');
+          document.getElementById('palette-tab-builtin').click();
+          await sleep(30);
+          const pico = findOption('palette-picker-builtin', 'PICO-8');
+          pico.click();
+          await sleep(200);
+          document.getElementById('mode-extract').click();
+          const start = Date.now();
+          while (Date.now() - start < 8000) {
+            if (
+              !document.getElementById('export-indexed').disabled &&
+              document.querySelectorAll('#palette-strip .peiq-swatch').length >= 2
+            ) {
+              break;
+            }
+            await sleep(100);
+          }
+          return {
+            initialName,
+            optionCount,
+            afterBuiltin,
+            pressedOnReopen,
+            afterArrow,
+            savedName,
+            afterSaved,
+            savedDefaultOnReopen,
+            restoredValue: document.getElementById('palette-select').value,
+            restoredName: document.getElementById('palette-current-name').textContent,
+            extractMode: document.getElementById('mode-extract').getAttribute('aria-selected'),
+          };
+        })()`,
+      );
+      assert.equal(picked.initialName, 'PICO-8');
+      assert.equal(picked.optionCount, 10, 'all built-ins are listed in the picker');
+      assert.equal(picked.afterBuiltin.value, 'gameboy-dmg');
+      assert.equal(picked.afterBuiltin.name, 'Game Boy DMG');
+      assert.equal(picked.afterBuiltin.count, '4 colors');
+      assert.equal(picked.afterBuiltin.closed, true, 'choosing closes the picker');
+      assert.equal(picked.pressedOnReopen, 'true', 'the current palette is marked');
+      assert.equal(picked.afterArrow.savedSelected, 'true', 'ArrowRight switches to My palettes');
+      assert.equal(picked.afterArrow.savedHidden, false);
+      assert.match(picked.afterSaved.value, /^user-/);
+      assert.equal(picked.afterSaved.name, picked.savedName);
+      assert.equal(picked.afterSaved.closed, true);
+      assert.equal(picked.savedDefaultOnReopen, 'true', 'a saved current palette opens its tab');
+      assert.equal(picked.restoredValue, 'pico-8');
+      assert.equal(picked.restoredName, 'PICO-8');
+      assert.equal(picked.extractMode, 'true');
+      return `PICO-8 -> Game Boy DMG -> ${picked.savedName} -> PICO-8`;
+    });
 
     if (full) {
       await check('HEX copy button copies the selected entry', async () => {

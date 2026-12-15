@@ -38,11 +38,11 @@ The workspace capture shows the PEIQ mark in the header, the palette editor open
 selected swatch and the Copy HEX button beside its field, the compact sort select with its
 direction button, the full-screen preview button, the Save palette button, the optional
 **Resize output** control left off, and the Full screen and Hide canvas stage buttons; the
-map capture shows the Game Boy DMG palette with Floyd–Steinberg dithering, **Manage
-palettes…**, the transparent index at None, and the target selector. Both show the
-footer's confirmed session clear. No third-party artwork,
-screenshots, or stock images are included. Refreshed 2026-12-15 at 1440×900 from the
-current UI.
+map capture shows the Game Boy DMG target palette button with its swatches and count,
+Floyd–Steinberg dithering, the transparent index at None, and Load palette file. Both show
+the footer's Reset settings link, confirmed session clear, themed native select controls,
+and readable number input without spin buttons. No third-party artwork, screenshots, or
+stock images are included. Refreshed 2026-12-15 at 1440×900 from the current UI.
 
 Refresh both captures at 1440×900 in dark theme and English whenever the interface
 changes, keeping the same hydrangea composition. A stale capture is a documentation

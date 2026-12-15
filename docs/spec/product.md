@@ -326,6 +326,7 @@ describes what shipped, which is why a proposal can sit past the version it name
 | R-6 | Batch/ZIP, CLI, WASM, print/CMYK, neural quantization, accounts | Not planned; see §19 | — | — |
 | R-9 | Palette formats: `.css` and DTCG tokens | Open | Unassigned | Each format parses back to the identical color list; the download aborts on a mismatch. |
 | R-10 | Saved palette library: Built-in/My palettes groups, import auto-save, Save palette from the current colors, Manage/clear | Shipped in v1.10.0 | 1.10.0 | Saved palettes stay in localStorage under `peiq.palettes`, survive Forget session, and Save/Update works from Extract and Map. |
+| R-11 | Two-tab palette picker replacing the target dropdown, Reset settings to defaults, themed native select controls, readable number inputs | Shipped in v1.10.1 | 1.10.1 | Target palette is a current-palette button opening Built-in and My palettes tabs with full-width swatch rows; Reset restores URL defaults after confirmation while keeping the image and saved palettes; remaining selects stay native with a themed closed state; spin buttons no longer clip values. |
 
 - `Unassigned` means no version is approved yet. Approval sets the version here and the
   `Next` row in [`docs/agent/status.md`](../agent/status.md) points at it.

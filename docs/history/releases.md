@@ -262,3 +262,35 @@ section numbers below are its original ones.
       because no color-assignment rule changed.
 - [x] `APP_VERSION` and `package.json` = `1.10.0`.
 - [x] Annotated tag `v1.10.0` on the version-bump commit.
+
+### v1.10.1
+
+**Changelog**
+
+- **Target palette** is now a button showing the current palette's swatches, name, and
+  count; it opens a palette picker with two tabs, **Built-in** and **My palettes**, instead
+  of a single dropdown. Each row previews up to 32 colors, choosing a row applies it and
+  closes the picker, and saved rows still remove and clear behind confirmation.
+- **Reset settings** in the footer restores every setting to its default with a
+  confirmation dialog: Extract, Wu, 16 colors, Oklab, PICO-8, no dither, alpha 128,
+  transparent index None, Source order, and resize off. The image and saved palettes stay;
+  palette edits, locks, picked markers, and undo history are cleared and the palette is
+  re-extracted.
+- Remaining select controls keep native `<select>` behavior for touch, keyboard, and
+  screen readers; the closed control now uses a shared themed chevron and consistent
+  padding instead of the browser-drawn arrow. The open list remains native.
+- Number inputs (colors, resize width/height) hide native spin buttons and gain room so
+  three-digit values stay readable.
+
+- [x] `npm test` 286 passing plus 28 browser checks at 1280x900 and 360x800.
+- [x] Manual browser pass at 1280 px and 360 px, English and Russian: palette picker
+      two-tab layout, full-width swatches, selection, tab keyboard support, full reset
+      with Cancel and confirm, image and saved palettes preserved, both themes, keyboard
+      focus on Cancel, native select layout in rail/export/palette/preview contexts, and
+      no horizontal overflow.
+- [x] Refreshed `assets/screenshots/workspace-dark.png` and
+      `assets/screenshots/map-dither-dark.png`; `assets/og-image.png` stays as it was.
+- [x] URL `v=1`, session record v2, palette JSON v1, and export filenames stay
+      compatible. `ALGORITHM_VERSION` stays 5 because no color-assignment rule changed.
+- [x] `APP_VERSION` and `package.json` = `1.10.1`.
+- [x] Annotated tag `v1.10.1` on the version-bump commit.

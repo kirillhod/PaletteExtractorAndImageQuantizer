@@ -12,6 +12,7 @@ import {
 import { pickedMarkersFromArray } from './core/picked-markers.js';
 import { previewSize } from './core/preview-size.js';
 import { resizeImage, resizeTarget } from './core/resize.js';
+import { URL_DEFAULTS } from './core/url-state.js';
 import { APP_VERSION } from './core/version.js';
 import { BUILTIN_PALETTES } from './core/palettes/builtin.js';
 import { parsePaletteFile } from './core/palettes/import.js';
@@ -67,9 +68,7 @@ import {
 const MAX_PIXELS = 16_777_216;
 
 const versionLabel = document.getElementById('app-version');
-const helpVersionLabel = document.getElementById('help-version');
 if (versionLabel) versionLabel.textContent = `· v${APP_VERSION}`;
-if (helpVersionLabel) helpVersionLabel.textContent = `v${APP_VERSION}`;
 
 const hero = document.getElementById('hero');
 const workspace = document.getElementById('workspace');
@@ -87,7 +86,12 @@ const mapControls = document.getElementById('map-controls');
 const paletteSelect = /** @type {HTMLSelectElement|null} */ (document.getElementById('palette-select'));
 const paletteInput = /** @type {HTMLInputElement|null} */ (document.getElementById('palette-input'));
 const importPalette = document.getElementById('import-palette');
-const managePalettes = document.getElementById('manage-palettes');
+const paletteChoose = /** @type {HTMLButtonElement|null} */ (
+  document.getElementById('palette-choose')
+);
+const paletteCurrentSwatches = document.getElementById('palette-current-swatches');
+const paletteCurrentName = document.getElementById('palette-current-name');
+const paletteCurrentCount = document.getElementById('palette-current-count');
 const paletteSave = /** @type {HTMLButtonElement|null} */ (document.getElementById('palette-save'));
 const transparentIndex = /** @type {HTMLSelectElement|null} */ (document.getElementById('transparent-index'));
 const alphaThreshold = /** @type {HTMLInputElement|null} */ (document.getElementById('alpha-threshold'));
@@ -130,23 +134,40 @@ const paletteSaveNew = /** @type {HTMLButtonElement|null} */ (
 const paletteSaveUpdate = /** @type {HTMLButtonElement|null} */ (
   document.getElementById('palette-save-update')
 );
-const paletteManagerDialog = /** @type {HTMLDialogElement|null} */ (
-  document.getElementById('palette-manager-dialog')
+const palettePickerDialog = /** @type {HTMLDialogElement|null} */ (
+  document.getElementById('palette-picker-dialog')
 );
-const paletteManagerList = document.getElementById('palette-manager-list');
-const paletteManagerEmpty = document.getElementById('palette-manager-empty');
-const paletteManagerClear = /** @type {HTMLButtonElement|null} */ (
-  document.getElementById('palette-manager-clear')
+const palettePickerTabs = document.getElementById('palette-picker-tabs');
+const paletteTabBuiltin = /** @type {HTMLButtonElement|null} */ (
+  document.getElementById('palette-tab-builtin')
 );
-const paletteManagerSave = /** @type {HTMLButtonElement|null} */ (
-  document.getElementById('palette-manager-save')
+const paletteTabSaved = /** @type {HTMLButtonElement|null} */ (
+  document.getElementById('palette-tab-saved')
 );
+const palettePanelBuiltin = document.getElementById('palette-panel-builtin');
+const palettePanelSaved = document.getElementById('palette-panel-saved');
+const palettePickerBuiltin = document.getElementById('palette-picker-builtin');
+const palettePickerSaved = document.getElementById('palette-picker-saved');
+const palettePickerEmpty = document.getElementById('palette-picker-empty');
+const palettePickerClear = /** @type {HTMLButtonElement|null} */ (
+  document.getElementById('palette-picker-clear')
+);
+const palettePickerSave = /** @type {HTMLButtonElement|null} */ (
+  document.getElementById('palette-picker-save')
+);
+const palettePickerLoad = document.getElementById('palette-picker-load');
 const paletteDeleteDialog = /** @type {HTMLDialogElement|null} */ (
   document.getElementById('palette-delete-dialog')
 );
 const paletteDeleteTitle = document.getElementById('palette-delete-title');
 const paletteDeleteText = document.getElementById('palette-delete-text');
 const paletteDeleteConfirm = document.getElementById('palette-delete-confirm');
+const settingsReset = /** @type {HTMLButtonElement|null} */ (
+  document.getElementById('settings-reset')
+);
+const settingsResetDialog = /** @type {HTMLDialogElement|null} */ (
+  document.getElementById('settings-reset-dialog')
+);
 
 initI18n();
 const canvasView = createCanvasView({
@@ -264,6 +285,8 @@ let importedName = '';
 let savedPalettes = [];
 /** @type {{ kind:'clear' } | { kind:'remove', id:string, name:string } | null} */
 let pendingPaletteDelete = null;
+/** @type {'builtin'|'saved'} */
+let palettePickerTab = 'builtin';
 
 /**
  * The select shows one row per family; the adjacent button flips its direction.
@@ -317,7 +340,10 @@ const paletteEditor = createPaletteEditor({
   applySettings: (settings) => applySettingsSnapshot(settings),
   onPaletteEdited: () => {
     settingsBaseline = null;
-    if (mode === 'map') fixedColors = app.palette.map((entry) => ({ ...entry.color }));
+    if (mode === 'map') {
+      fixedColors = app.palette.map((entry) => ({ ...entry.color }));
+      updateCurrentPaletteDisplay();
+    }
     updateResizeUi();
   },
   requestPreview: () => processPreview(),
@@ -857,6 +883,7 @@ function loadTargetPalette(value) {
   if (paletteSelect) paletteSelect.value = value;
   app.palette = sortPalette(createPalette(colors), sortOrder);
   paletteEditor.renderCurrentPalette();
+  updateCurrentPaletteDisplay();
   return true;
 }
 
@@ -916,15 +943,74 @@ function populateBuiltinPalettes() {
     if (paletteSelect) paletteSelect.value = first.id;
     paletteEditor.setPaletteStatus(first.name, first.colors.length);
   }
+  updateCurrentPaletteDisplay();
 }
 
 function updatePaletteSaveButton() {
   if (paletteSave) {
     paletteSave.disabled = !app.hasResult || app.palette.length === 0 || app.exportBusy;
   }
-  if (paletteManagerSave) {
-    paletteManagerSave.disabled = !app.hasResult || app.palette.length === 0 || app.exportBusy;
+  if (palettePickerSave) {
+    palettePickerSave.disabled = !app.hasResult || app.palette.length === 0 || app.exportBusy;
   }
+  if (settingsReset) settingsReset.disabled = !app.hasResult;
+}
+
+function openSettingsResetDialog() {
+  if (!settingsResetDialog || settingsResetDialog.open || !app.hasResult) return;
+  settingsResetDialog.returnValue = '';
+  settingsResetDialog.showModal();
+}
+
+function resetSettingsToDefaults() {
+  if (!app.hasResult) return;
+  exportController.cancelExport();
+  clearDownloadLinks();
+  settingsBaseline = null;
+  settingsPushed = false;
+  applySettingsSnapshot({
+    method: URL_DEFAULTS.method,
+    colors: URL_DEFAULTS.colors,
+    space: URL_DEFAULTS.space,
+    dither: {
+      method: URL_DEFAULTS.dither,
+      strength: URL_DEFAULTS.strength / 100,
+      serpentine: URL_DEFAULTS.serpentine,
+      edgeStop: URL_DEFAULTS.edgeStop / 100,
+    },
+    alphaThreshold: URL_DEFAULTS.alphaThreshold,
+    resize: {
+      enabled: URL_DEFAULTS.resize,
+      side: URL_DEFAULTS.resizeSide,
+      value: URL_DEFAULTS.resizeValue,
+      kernel: URL_DEFAULTS.resizeKernel,
+      paletteSource: URL_DEFAULTS.resizePalette,
+    },
+  });
+  if (transparentIndex) transparentIndex.value = String(URL_DEFAULTS.transparentIndex);
+  paletteState.pendingTransparentIndex = null;
+  paletteState.pendingTransparentRemap = false;
+  sortDirectionState = 'asc';
+  setSortOrder(URL_DEFAULTS.sortOrder);
+  paletteEditor.resetPaletteEdits();
+  paletteState.customOption = null;
+  importedColors = [];
+  importedName = '';
+  renderPaletteOptions(URL_DEFAULTS.palette);
+  const initial =
+    BUILTIN_PALETTES.find((palette) => palette.id === URL_DEFAULTS.palette) ??
+    BUILTIN_PALETTES[0];
+  if (initial) {
+    fixedColors = initial.colors.map(parseHex);
+    fixedName = initial.name;
+    paletteEditor.setPaletteStatus(initial.name, initial.colors.length);
+    updateCurrentPaletteDisplay();
+  }
+  setMode('extract');
+  updatePaletteSaveButton();
+  updateDitherLabels();
+  updateDitherControls();
+  toastKey('toast.settingsReset', {}, 'success');
 }
 
 /** @param {import('./core/palettes/library.js').SavedPalette[]} next */
@@ -1050,6 +1136,7 @@ function saveNewPaletteFromDialog() {
     fixedColors = app.palette.map((entry) => ({ ...entry.color }));
     fixedName = palette.name;
     paletteEditor.setPaletteStatus(palette.name, app.palette.length);
+    updateCurrentPaletteDisplay();
   } else {
     renderPaletteOptions(paletteSelect?.value);
   }
@@ -1066,7 +1153,7 @@ function saveNewPaletteFromDialog() {
       'success',
     );
   }
-  refreshPaletteManager();
+  renderPalettePicker();
   sessionUrl?.syncUrlState();
 }
 
@@ -1090,6 +1177,7 @@ function updateSavedPaletteFromDialog() {
   fixedColors = app.palette.map((entry) => ({ ...entry.color }));
   fixedName = palette.name;
   paletteEditor.setPaletteStatus(palette.name, app.palette.length);
+  updateCurrentPaletteDisplay();
   closePaletteSaveDialog();
   toastKey(
     'toast.paletteUpdated',
@@ -1099,63 +1187,158 @@ function updateSavedPaletteFromDialog() {
     },
     'success',
   );
-  refreshPaletteManager();
+  renderPalettePicker();
   sessionUrl?.syncUrlState();
 }
 
-function refreshPaletteManager() {
-  if (!paletteManagerList) return;
-  paletteManagerList.replaceChildren();
-  const hasSaved = savedPalettes.length > 0;
-  if (paletteManagerEmpty) paletteManagerEmpty.hidden = hasSaved;
-  if (paletteManagerClear) paletteManagerClear.disabled = !hasSaved;
-  updatePaletteSaveButton();
-  if (!hasSaved) return;
-  for (const palette of savedPalettes) {
-    const row = document.createElement('div');
-    row.className = 'peiq-saved-row';
-    const swatches = document.createElement('span');
-    swatches.className = 'peiq-saved-swatches';
-    swatches.setAttribute('aria-hidden', 'true');
-    const visible = palette.colors.slice(0, 12);
-    for (const color of visible) {
-      const swatch = document.createElement('span');
-      swatch.className = 'peiq-saved-swatch';
-      swatch.style.setProperty('--swatch', formatHex(parseHex(color)));
-      swatches.append(swatch);
-    }
-    if (palette.colors.length > visible.length) {
-      const more = document.createElement('span');
-      more.className = 'peiq-saved-more';
-      more.textContent = `+${palette.colors.length - visible.length}`;
-      swatches.append(more);
-    }
-    const info = document.createElement('span');
-    info.className = 'peiq-saved-info';
-    const name = document.createElement('span');
-    name.className = 'peiq-saved-name';
-    name.textContent = palette.name;
-    const count = document.createElement('span');
-    count.className = 'peiq-saved-count';
-    count.textContent = countLabel('count.colors', palette.colors.length);
-    info.append(name, count);
-    const remove = document.createElement('button');
-    remove.type = 'button';
-    remove.className = 'peiq-btn peiq-btn--small';
-    remove.textContent = t('palette.remove');
-    remove.setAttribute('aria-label', t('palette.removeSavedAria', { name: palette.name }));
-    remove.addEventListener('click', () =>
-      openPaletteDeleteDialog({ kind: 'remove', id: palette.id, name: palette.name }),
-    );
-    row.append(swatches, info, remove);
-    paletteManagerList.append(row);
+/**
+ * @param {HTMLElement} container
+ * @param {{ r:number,g:number,b:number,a:number }[]} colors
+ * @param {number} [limit]
+ */
+function appendPaletteSwatches(container, colors, limit = 8) {
+  container.replaceChildren();
+  const visible = colors.slice(0, limit);
+  for (const color of visible) {
+    const swatch = document.createElement('span');
+    swatch.className = 'peiq-palette-swatch';
+    swatch.style.setProperty('--swatch', formatHex(color));
+    container.append(swatch);
+  }
+  if (colors.length > visible.length) {
+    const more = document.createElement('span');
+    more.className = 'peiq-palette-more';
+    more.textContent = `+${colors.length - visible.length}`;
+    container.append(more);
   }
 }
 
-function openPaletteManagerDialog() {
-  if (!paletteManagerDialog || paletteManagerDialog.open) return;
-  refreshPaletteManager();
-  paletteManagerDialog.showModal();
+function updateCurrentPaletteDisplay() {
+  if (!paletteChoose) return;
+  const colors = fixedColors.length > 0
+    ? fixedColors
+    : app.palette.map((entry) => ({ ...entry.color }));
+  const name = fixedName || paletteEditor.getPaletteName() || t('palette.restoredSession');
+  const countText = countLabel('count.colors', colors.length);
+  if (paletteCurrentSwatches) appendPaletteSwatches(paletteCurrentSwatches, colors, 5);
+  if (paletteCurrentName) paletteCurrentName.textContent = name;
+  if (paletteCurrentCount) paletteCurrentCount.textContent = countText;
+  paletteChoose.setAttribute('aria-label', t('targetPalette.chooseAria', {
+    name,
+    countLabel: countText,
+  }));
+}
+
+/**
+ * @param {string} value
+ * @param {string} name
+ * @param {{ r:number,g:number,b:number,a:number }[]} colors
+ * @param {boolean} selected
+ * @returns {HTMLButtonElement}
+ */
+function createPaletteOptionButton(value, name, colors, selected) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'peiq-palette-option';
+  button.setAttribute('aria-pressed', String(selected));
+  const head = document.createElement('span');
+  head.className = 'peiq-palette-option__head';
+  const nameNode = document.createElement('span');
+  nameNode.className = 'peiq-palette-option__name';
+  nameNode.textContent = name;
+  const count = document.createElement('span');
+  count.className = 'peiq-palette-option__count';
+  count.textContent = countLabel('count.colors', colors.length);
+  head.append(nameNode, count);
+  const swatches = document.createElement('span');
+  swatches.className = 'peiq-palette-swatches';
+  swatches.setAttribute('aria-hidden', 'true');
+  appendPaletteSwatches(swatches, colors, 32);
+  button.append(head, swatches);
+  button.addEventListener('click', () => chooseTargetPalette(value));
+  return button;
+}
+
+/** @param {'builtin'|'saved'} tab */
+function setPalettePickerTab(tab) {
+  palettePickerTab = tab === 'saved' ? 'saved' : 'builtin';
+  const savedActive = palettePickerTab === 'saved';
+  paletteTabBuiltin?.setAttribute('aria-selected', String(!savedActive));
+  paletteTabSaved?.setAttribute('aria-selected', String(savedActive));
+  if (paletteTabBuiltin) paletteTabBuiltin.tabIndex = savedActive ? -1 : 0;
+  if (paletteTabSaved) paletteTabSaved.tabIndex = savedActive ? 0 : -1;
+  if (palettePanelBuiltin) palettePanelBuiltin.hidden = savedActive;
+  if (palettePanelSaved) palettePanelSaved.hidden = !savedActive;
+}
+
+function renderPalettePicker() {
+  const current = paletteSelect?.value ?? '';
+  if (palettePickerBuiltin) {
+    palettePickerBuiltin.replaceChildren();
+    for (const palette of BUILTIN_PALETTES) {
+      palettePickerBuiltin.append(
+        createPaletteOptionButton(
+          palette.id,
+          palette.name,
+          palette.colors.map(parseHex),
+          current === palette.id,
+        ),
+      );
+    }
+  }
+  if (palettePickerSaved) {
+    palettePickerSaved.replaceChildren();
+    for (const palette of savedPalettes) {
+      const row = document.createElement('div');
+      row.className = 'peiq-saved-row';
+      const option = createPaletteOptionButton(
+        palette.id,
+        palette.name,
+        savedPaletteColors(palette.colors),
+        current === palette.id,
+      );
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'peiq-btn peiq-btn--small';
+      remove.textContent = t('palette.remove');
+      remove.setAttribute('aria-label', t('palette.removeSavedAria', { name: palette.name }));
+      remove.addEventListener('click', () =>
+        openPaletteDeleteDialog({ kind: 'remove', id: palette.id, name: palette.name }),
+      );
+      row.append(option, remove);
+      palettePickerSaved.append(row);
+    }
+  }
+  const hasSaved = savedPalettes.length > 0;
+  if (palettePickerEmpty) palettePickerEmpty.hidden = hasSaved;
+  if (palettePickerClear) palettePickerClear.disabled = !hasSaved;
+  updatePaletteSaveButton();
+}
+
+function openPalettePicker() {
+  if (!palettePickerDialog || palettePickerDialog.open) return;
+  const current = paletteSelect?.value ?? '';
+  palettePickerTab = current.startsWith('user-') ? 'saved' : 'builtin';
+  setPalettePickerTab(palettePickerTab);
+  renderPalettePicker();
+  palettePickerDialog.showModal();
+  (palettePickerTab === 'saved' ? paletteTabSaved : paletteTabBuiltin)?.focus();
+}
+
+/**
+ * @param {string} value
+ */
+function applyTargetPaletteSelection(value) {
+  if (!loadTargetPalette(value)) return;
+  updateCurrentPaletteDisplay();
+  if (mode === 'map' && app.preview) processPreview();
+  sessionUrl?.syncUrlState();
+}
+
+/** @param {string} value */
+function chooseTargetPalette(value) {
+  if (palettePickerDialog?.open) palettePickerDialog.close('choose');
+  applyTargetPaletteSelection(value);
 }
 
 /**
@@ -1196,6 +1379,7 @@ function makeCurrentEphemeralRestored(name) {
   renderPaletteOptions('imported');
   if (paletteSelect) paletteSelect.value = 'imported';
   paletteEditor.setPaletteStatus(label, colors.length);
+  updateCurrentPaletteDisplay();
 }
 
 function performPaletteDelete() {
@@ -1222,7 +1406,7 @@ function performPaletteDelete() {
       renderPaletteOptions(paletteSelect?.value);
     }
     toastKey('toast.savedPalettesCleared', {}, 'success');
-    refreshPaletteManager();
+    renderPalettePicker();
     sessionUrl?.syncUrlState();
     return;
   }
@@ -1242,7 +1426,7 @@ function performPaletteDelete() {
     renderPaletteOptions(paletteSelect?.value);
   }
   toastKey('toast.paletteRemoved', { name: palette.name }, 'success');
-  refreshPaletteManager();
+  renderPalettePicker();
   sessionUrl?.syncUrlState();
 }
 
@@ -1270,6 +1454,7 @@ function restorePaletteSelection(restore) {
       const builtin = BUILTIN_PALETTES.find((palette) => palette.id === requested);
       if (builtin) fixedName = builtin.name;
     }
+    updateCurrentPaletteDisplay();
     return;
   }
   const name = restore.paletteName || t('palette.restoredSession');
@@ -1279,6 +1464,7 @@ function restorePaletteSelection(restore) {
   paletteEditor.setCustomPaletteOption('restored', name, app.palette.length);
   renderPaletteOptions('imported');
   if (paletteSelect) paletteSelect.value = 'imported';
+  updateCurrentPaletteDisplay();
 }
 
 async function processPreview() {
@@ -1645,7 +1831,8 @@ function refreshDynamicUi() {
   paletteEditor.updatePaletteEditor();
   paletteEditor.renderPaletteStatus();
   paletteEditor.renderCustomPaletteOption();
-  if (paletteManagerDialog?.open) refreshPaletteManager();
+  updateCurrentPaletteDisplay();
+  if (palettePickerDialog?.open) renderPalettePicker();
   sessionUrl?.renderStatus();
   renderOriginalLabels();
   updateResizeUi();
@@ -1826,9 +2013,7 @@ modeExtract?.addEventListener('click', () => setMode('extract'));
 modeMap?.addEventListener('click', () => setMode('map'));
 
 paletteSelect?.addEventListener('change', () => {
-  if (!loadTargetPalette(paletteSelect.value)) return;
-  if (mode === 'map' && app.preview) processPreview();
-  sessionUrl?.syncUrlState();
+  applyTargetPaletteSelection(paletteSelect.value);
 });
 
 importPalette?.addEventListener('click', () => paletteInput?.click());
@@ -1876,7 +2061,7 @@ paletteInput?.addEventListener('change', async () => {
         },
         'success',
       );
-      refreshPaletteManager();
+      renderPalettePicker();
       return;
     }
 
@@ -1900,8 +2085,33 @@ paletteInput?.addEventListener('change', async () => {
   }
 });
 
+settingsReset?.addEventListener('click', openSettingsResetDialog);
+settingsResetDialog?.addEventListener('close', () => {
+  if (settingsResetDialog.returnValue === 'confirm') resetSettingsToDefaults();
+});
 paletteSave?.addEventListener('click', openPaletteSaveDialog);
-managePalettes?.addEventListener('click', openPaletteManagerDialog);
+paletteChoose?.addEventListener('click', openPalettePicker);
+paletteTabBuiltin?.addEventListener('click', () => setPalettePickerTab('builtin'));
+paletteTabSaved?.addEventListener('click', () => setPalettePickerTab('saved'));
+palettePickerTabs?.addEventListener('keydown', (event) => {
+  const key = event.key;
+  if (key !== 'ArrowLeft' && key !== 'ArrowRight' && key !== 'Home' && key !== 'End') return;
+  event.preventDefault();
+  const next =
+    key === 'Home'
+      ? 'builtin'
+      : key === 'End'
+        ? 'saved'
+        : key === 'ArrowLeft'
+          ? palettePickerTab === 'saved'
+            ? 'builtin'
+            : 'saved'
+          : palettePickerTab === 'builtin'
+            ? 'saved'
+            : 'builtin';
+  setPalettePickerTab(next);
+  (next === 'saved' ? paletteTabSaved : paletteTabBuiltin)?.focus();
+});
 paletteSaveCancel?.addEventListener('click', closePaletteSaveDialog);
 paletteSaveNew?.addEventListener('click', saveNewPaletteFromDialog);
 paletteSaveUpdate?.addEventListener('click', updateSavedPaletteFromDialog);
@@ -1911,13 +2121,17 @@ paletteSaveForm?.addEventListener('submit', (event) => {
 });
 paletteSaveDialog?.addEventListener('close', clearPaletteSaveError);
 paletteSaveName?.addEventListener('input', clearPaletteSaveError);
-paletteManagerClear?.addEventListener('click', () =>
+palettePickerClear?.addEventListener('click', () =>
   openPaletteDeleteDialog({ kind: 'clear' }),
 );
-paletteManagerSave?.addEventListener('click', () => {
+palettePickerSave?.addEventListener('click', () => {
   if (!app.hasResult || app.palette.length === 0) return;
-  if (paletteManagerDialog?.open) paletteManagerDialog.close('save');
+  if (palettePickerDialog?.open) palettePickerDialog.close('save');
   openPaletteSaveDialog();
+});
+palettePickerLoad?.addEventListener('click', () => {
+  if (palettePickerDialog?.open) palettePickerDialog.close('load');
+  paletteInput?.click();
 });
 paletteDeleteDialog?.addEventListener('close', () => {
   if (paletteDeleteDialog.returnValue === 'confirm') performPaletteDelete();

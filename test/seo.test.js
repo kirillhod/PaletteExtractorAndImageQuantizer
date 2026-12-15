@@ -133,7 +133,6 @@ test('the header brand is the PEIQ mark only', () => {
 
 test('the app version is injected, never hardcoded in the shell', () => {
   assert.ok(html.includes('id="app-version"'), 'missing footer version element');
-  assert.ok(html.includes('id="help-version"'), 'missing Help version element');
   assert.doesNotMatch(
     html,
     /\bv\d+\.\d+/,

@@ -235,12 +235,6 @@ export const CREDITS = [
     text: 'Original CSS, SVG, and layout inspired by Blender’s public design language. No Blender code, logo, theme file, or artwork is included.',
     link: null,
   },
-  {
-    id: 'research',
-    label: 'Research',
-    text: 'Algorithm choices and trade-offs are documented in RESEARCH_REPORT.md; external links open only on an explicit click.',
-    link: null,
-  },
 ];
 
 /** @type {Reference[]} */

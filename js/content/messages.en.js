@@ -171,14 +171,12 @@ export const EN_MESSAGES = {
   'palette.defaultNameNew': 'Palette {number}',
   'palette.cancel': 'Cancel',
   'palette.close': 'Close',
-  'palette.manage': 'Manage palettes…',
-  'palette.manageAria': 'Manage saved palettes',
-  'palette.manageTitle': 'Saved palettes',
-  'palette.manageText':
-    'Saved palettes stay in this browser separately from the image session.',
   'palette.manageEmpty': 'No saved palettes yet.',
   'palette.manageClear': 'Clear all',
   'palette.manageSaveCurrent': 'Save current palette…',
+  'palette.pickerTitle': 'Target palette',
+  'palette.pickerText': 'Choose a built-in palette or one of your saved palettes.',
+  'palette.tabsAria': 'Palette lists',
   'palette.removeSavedAria': 'Remove saved palette {name}',
   'palette.removeSavedTitle': 'Remove saved palette?',
   'palette.removeSavedText':
@@ -247,9 +245,10 @@ export const EN_MESSAGES = {
 
   'targetPalette.label': 'Target palette',
   'targetPalette.tooltip':
-    'The fixed palette Map uses. Built-in palettes are listed separately from your saved palettes; Load palette file adds your own .hex, .gpl, .pal, .json, or indexed PNG strip and saves it here.',
+    'Open the palette picker to choose a built-in palette or one of your saved palettes. Load palette file adds your own .hex, .gpl, .pal, .json, or indexed PNG strip and saves it here.',
   'targetPalette.builtinGroup': 'Built-in',
   'targetPalette.savedGroup': 'My palettes',
+  'targetPalette.chooseAria': 'Target palette: {name} · {countLabel}. Choose palette.',
 
   'transparent.label': 'Transparent index',
   'transparent.tooltip':
@@ -349,6 +348,13 @@ export const EN_MESSAGES = {
   'session.saved': 'Saved locally.',
   'session.cleared': 'Saved session cleared.',
   'session.forget': 'Forget saved session',
+  'settings.reset': 'Reset settings',
+  'settings.resetTitle': 'Reset settings to defaults?',
+  'settings.resetText':
+    'Switches to Extract with the default extractor settings, clears dither, resize, alpha, and sort settings, and re-extracts the palette. Your image and saved palettes stay. Palette edits, locks, picked markers, and undo history are cleared.',
+  'settings.resetCancel': 'Cancel',
+  'settings.resetConfirm': 'Reset settings',
+  'toast.settingsReset': 'Settings reset to defaults.',
   'session.forgetTitle': 'Forget saved session?',
   'session.forgetText':
     'This removes the stored image, settings, current palette, and undo history from this browser. Saved palettes stay. Files you already exported are not affected.',
@@ -370,7 +376,6 @@ export const EN_MESSAGES = {
   'help.closeAria': 'Close help',
   'help.intro':
     'Load an image, extract a palette or choose a fixed one, then export a validated indexed PNG, palette strip, palette file, or reduced PNG. Everything runs in this browser.',
-  'help.current': 'local-first palette compiler.',
   'help.howTitle': 'How it works',
   'help.howResize':
     'Decode the image and, when Resize output is on, resize it to the target.',
@@ -430,7 +435,7 @@ export const EN_MESSAGES = {
   'help.savedP2':
     'Update an edited saved palette or save it as a new copy. Locks, picked markers, and undo history are not part of a saved palette.',
   'help.savedP3':
-    'Saved palettes stay in this browser: a shared URL does not include them, and Forget saved session keeps them. Manage palettes lists, removes, or clears them separately.',
+    'Saved palettes stay in this browser: a shared URL does not include them, and Forget saved session keeps them. Target palette has Built-in and My palettes tabs; My palettes removes one or clears all.',
   'help.orderTitle': 'Palette order and preview',
   'help.orderLead': 'Export order changes, the color set does not.',
   'help.sortTitle': 'Sort',
@@ -490,6 +495,8 @@ export const EN_MESSAGES = {
     'A URL with different settings takes precedence and re-extracts the palette.',
   'help.sessionP3':
     'Forget saved session in the footer removes the stored copy; saved palettes stay.',
+  'help.sessionP4':
+    'Reset settings in the footer restores every setting to its default, re-extracts the palette, and keeps the image and saved palettes; palette edits, markers, and undo history are cleared after confirmation.',
   'help.shortcutsTitle': 'Shortcuts',
   'help.key': 'Key',
   'help.keyPinch': 'Pinch',
@@ -540,9 +547,6 @@ export const EN_MESSAGES = {
   'credits.design.label': 'Visual design',
   'credits.design.text':
     "Original CSS, SVG, and layout inspired by Blender's public design language. No Blender code, logo, theme file, or artwork is included.",
-  'credits.research.label': 'Research',
-  'credits.research.text':
-    'Algorithm choices and trade-offs are documented in RESEARCH_REPORT.md; external links open only on an explicit click.',
 
   'toast.workerFailed': 'The processing worker failed. Reload the page.',
   'toast.fullyTransparent':

@@ -81,6 +81,16 @@
   color: var(--peiq-danger-text);
 }
 
+.peiq-footer__forget:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  text-decoration: none;
+}
+
+.peiq-footer__reset:hover {
+  color: var(--peiq-accent-hover);
+}
+
 .peiq-footer__forget:focus-visible {
   outline: 2px solid var(--peiq-focus);
   outline-offset: 2px;
@@ -518,20 +528,49 @@
 }
 
 .peiq-input,
+.peiq-select-wrap {
+  position: relative;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.peiq-select-wrap::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 0.85rem;
+  width: 0.42rem;
+  height: 0.42rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  color: var(--peiq-text-secondary);
+  pointer-events: none;
+  transform: translateY(-68%) rotate(45deg);
+}
+
 .peiq-select {
   width: 100%;
   min-height: 40px;
-  padding: 0.375rem 0.75rem;
+  padding: 0.375rem 2rem 0.375rem 0.75rem;
   border: 2px solid var(--peiq-input-border);
   border-radius: var(--peiq-radius);
   background: var(--peiq-input-bg);
   color: var(--peiq-text);
   font-size: 0.875rem;
   line-height: 1.5;
+  appearance: none;
+  -webkit-appearance: none;
   transition:
     border-color var(--peiq-dur) ease-in-out,
     background-color var(--peiq-dur) ease-in-out,
     box-shadow var(--peiq-dur) ease-in-out;
+}
+
+@media (forced-colors: active) {
+  .peiq-select-wrap::after {
+    border-color: ButtonText;
+  }
 }
 
 .peiq-input:hover,
@@ -571,8 +610,17 @@
 
 .peiq-number {
   flex: 0 0 auto;
-  width: 68px;
+  width: 72px;
+  padding-inline: 0.5rem;
   text-align: center;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.peiq-number::-webkit-outer-spin-button,
+.peiq-number::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
 }
 
 .peiq-palette-panel {
@@ -609,6 +657,15 @@
   display: inline-flex;
   align-items: center;
   gap: var(--peiq-space-2);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.peiq-palette-sort .peiq-select-wrap {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .peiq-sort-direction {
@@ -1141,7 +1198,7 @@ html.peiq-preview-open body {
 }
 
 .peiq-confirm--wide {
-  width: min(560px, calc(100vw - 32px));
+  width: min(720px, calc(100vw - 32px));
 }
 
 .peiq-confirm__input {
@@ -1156,12 +1213,68 @@ html.peiq-preview-open body {
   line-height: 1.4;
 }
 
-.peiq-saved-list {
+.peiq-palette-tabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  margin-bottom: var(--peiq-space-3);
+  border-radius: var(--peiq-radius);
+  background: var(--peiq-bg-tertiary);
+}
+
+.peiq-palette-tab {
+  min-height: 32px;
+  padding: 0.25rem 0.9rem;
+  border: 0;
+  border-radius: var(--peiq-radius);
+  background: transparent;
+  color: var(--peiq-text-secondary);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.peiq-palette-tab:hover {
+  background: var(--peiq-bg-secondary);
+  color: var(--peiq-text-strong);
+}
+
+.peiq-palette-tab:focus-visible {
+  outline: 2px solid var(--peiq-focus);
+  outline-offset: 1px;
+}
+
+.peiq-palette-tab[aria-selected="true"] {
+  background: var(--peiq-accent-bg);
+  box-shadow: inset 0 0 0 1px var(--peiq-accent);
+  color: var(--peiq-text-strong);
+}
+
+.peiq-palette-picker {
+  display: block;
+  max-height: 55vh;
+  margin-bottom: var(--peiq-space-4);
+  padding-right: 2px;
+  overflow: auto;
+}
+
+.peiq-palette-panel {
   display: grid;
   gap: var(--peiq-space-2);
-  max-height: 50vh;
-  margin-bottom: var(--peiq-space-3);
-  overflow: auto;
+}
+
+.peiq-palette-panel[hidden] {
+  display: none;
+}
+
+.peiq-palette-panel-head {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.peiq-palette-list {
+  display: grid;
+  gap: 4px;
 }
 
 .peiq-saved-row {
@@ -1169,40 +1282,72 @@ html.peiq-preview-open body {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--peiq-space-2);
-  padding: var(--peiq-space-2);
-  border: 1px solid var(--peiq-border);
+}
+
+.peiq-palette-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'head check'
+    'swatches swatches';
+  align-items: center;
+  gap: 4px var(--peiq-space-2);
+  width: 100%;
+  min-height: 36px;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid transparent;
   border-radius: var(--peiq-radius);
+  background: transparent;
+  color: var(--peiq-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.peiq-palette-option:hover {
+  border-color: var(--peiq-border);
   background: var(--peiq-bg-secondary);
 }
 
-.peiq-saved-info {
-  display: grid;
-  gap: 2px;
+.peiq-palette-option:focus-visible {
+  outline: 2px solid var(--peiq-focus);
+  outline-offset: 1px;
+}
+
+.peiq-palette-option[aria-pressed="true"] {
+  border-color: var(--peiq-accent);
+  background: var(--peiq-accent-bg);
+}
+
+.peiq-palette-option[aria-pressed="true"]::after {
+  grid-area: check;
+  content: '';
+  width: 0.85rem;
+  height: 0.42rem;
+  margin: 0;
+  border-left: 2px solid var(--peiq-accent);
+  border-bottom: 2px solid var(--peiq-accent);
+  transform: rotate(-45deg);
+}
+
+.peiq-palette-option__head {
+  grid-area: head;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--peiq-space-2);
   min-width: 0;
 }
 
-.peiq-saved-name {
-  overflow: hidden;
-  color: var(--peiq-text-strong);
-  font-size: 0.875rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.peiq-saved-count {
-  color: var(--peiq-text-secondary);
-  font-size: 0.75rem;
-}
-
-.peiq-saved-swatches {
-  grid-column: 1 / -1;
+.peiq-palette-swatches {
+  grid-area: swatches;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 2px;
 }
 
-.peiq-saved-swatch {
+.peiq-palette-swatch {
   width: 16px;
   height: 16px;
   border: 1px solid var(--peiq-border);
@@ -1210,17 +1355,98 @@ html.peiq-preview-open body {
   background: var(--swatch, var(--peiq-bg));
 }
 
-.peiq-saved-more {
+.peiq-palette-more {
   color: var(--peiq-text-secondary);
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
+}
+
+.peiq-palette-option__name {
+  color: var(--peiq-text-strong);
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.peiq-palette-option__count {
+  color: var(--peiq-text-secondary);
+  font-size: 0.6875rem;
 }
 
 .peiq-saved-empty {
-  margin: 0 0 var(--peiq-space-3);
+  margin: 0;
 }
 
-.peiq-saved-clear {
-  margin-right: auto;
+.peiq-palette-current {
+  display: flex;
+  align-items: center;
+  gap: var(--peiq-space-2);
+  width: 100%;
+  min-height: 40px;
+  padding: 0.375rem 0.75rem;
+  border: 2px solid var(--peiq-input-border);
+  border-radius: var(--peiq-radius);
+  background: var(--peiq-input-bg);
+  color: var(--peiq-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--peiq-dur) ease-in-out,
+    background-color var(--peiq-dur) ease-in-out,
+    box-shadow var(--peiq-dur) ease-in-out;
+}
+
+.peiq-palette-current:hover {
+  border-color: var(--peiq-input-bg-hover);
+  background: var(--peiq-input-bg-hover);
+}
+
+.peiq-palette-current:focus-visible {
+  outline: 0;
+  border-color: var(--peiq-accent);
+  box-shadow: 0 0 0 2px var(--peiq-accent-bg-hover);
+}
+
+.peiq-palette-current__swatches {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  max-width: 6.5rem;
+  overflow: hidden;
+}
+
+.peiq-palette-current__text {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 1px;
+  min-width: 0;
+}
+
+.peiq-palette-current__name {
+  overflow: hidden;
+  color: var(--peiq-text-strong);
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.peiq-palette-current__count {
+  color: var(--peiq-text-secondary);
+  font-size: 0.6875rem;
+  line-height: 1.25;
+}
+
+.peiq-palette-current__icon {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--peiq-text-secondary);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .peiq-palette-actions {
@@ -1418,7 +1644,7 @@ html.peiq-preview-open body {
 .peiq-select--compact {
   width: auto;
   min-height: 32px;
-  padding: 0.25rem 0.5rem;
+  padding: 0.25rem 1.75rem 0.25rem 0.5rem;
   font-size: 0.75rem;
 }
 
@@ -1685,9 +1911,14 @@ html.peiq-preview-open body {
   flex: 0 0 auto;
 }
 
-.peiq-export-palette .peiq-select {
+.peiq-export-palette .peiq-select-wrap {
   flex: 1 1 3rem;
   width: auto;
+  min-width: 0;
+}
+
+.peiq-export-palette .peiq-select {
+  width: 100%;
   min-width: 0;
   min-height: 30px;
 }
@@ -2116,7 +2347,7 @@ html.peiq-preview-open body {
   .peiq-rail .peiq-input,
   .peiq-rail .peiq-select {
     min-height: 34px;
-    padding: 0.25rem 0.5rem;
+    padding: 0.25rem 1.75rem 0.25rem 0.5rem;
     font-size: 0.8125rem;
   }
 

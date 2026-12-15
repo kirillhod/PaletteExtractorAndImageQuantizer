@@ -67,18 +67,10 @@ test('Help uses the sectioned guide structure', () => {
   }
 });
 
-test('the Help version note describes the build, not a changelog', () => {
-  const note = /'help\.current':\s*'([^']*)'/;
-  for (const [file, expected] of [
-    ['messages.en.js', /palette compiler/i],
-    ['messages.ru.js', /компилятор палитр/i],
-  ]) {
-    const source = fs.readFileSync(new URL(`js/content/${file}`, root), 'utf8');
-    const match = source.match(note);
-    assert.ok(match, `missing help.current in ${file}`);
-    assert.match(match[1], expected, `${file} names the product`);
-    assert.doesNotMatch(match[1], /\badds\b|добавляет/i, `${file} is not a changelog`);
-  }
+test('the Help drawer does not repeat the footer version', () => {
+  const drawer = sliceBetween('id="help-drawer"', 'id="palette-preview"');
+  assert.doesNotMatch(drawer, /help-version|APP_VERSION/);
+  assert.ok(html.includes('id="app-version"'), 'the footer keeps the single version label');
 });
 
 test('saved-session clearing sits in the footer behind a confirmation dialog', () => {

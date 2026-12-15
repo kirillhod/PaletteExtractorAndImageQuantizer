@@ -1,17 +1,3 @@
-.peiq-learn-note {
-  padding: var(--peiq-space-3);
-  border-left: 3px solid var(--peiq-brand);
-  border-radius: 0 var(--peiq-radius) var(--peiq-radius) 0;
-  background: var(--peiq-brand-soft);
-  color: var(--peiq-text);
-  font-size: 0.875rem;
-  line-height: 1.55;
-}
-
-.peiq-learn-note p:last-child {
-  margin-bottom: 0;
-}
-
 .peiq-shortcuts {
   width: 100%;
   border-collapse: collapse;

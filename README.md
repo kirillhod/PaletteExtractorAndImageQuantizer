@@ -73,8 +73,8 @@ Reordering changes the exported index order. The preview and reduced PNG keep th
 | MSX | 16 |
 | Teletext | 8 |
 
-- **Import:** `.hex`, `.gpl`, `.pal`, `.json`, or a PNG palette strip (`N×1` or `1×N`), up to 256 colors. Importing saves the palette under **My palettes** in this browser; **Manage palettes…** removes one or clears all separately.
-- **Saved palettes:** the target selector separates built-ins from your palettes. Saved palettes hold colors and a name only, stay local (not in share links), and survive **Forget saved session**.
+- **Import:** `.hex`, `.gpl`, `.pal`, `.json`, or a PNG palette strip (`N×1` or `1×N`), up to 256 colors. Importing saves the palette under **My palettes** in this browser; the palette picker's **My palettes** list removes one or clears all separately.
+- **Saved palettes:** **Target palette** opens a picker with separate **Built-in** and **My palettes** tabs, each row showing a palette name, count, and up to 32 color swatches. Saved palettes hold colors and a name only, stay local (not in share links), and survive **Forget saved session**.
 - **Mapping:** every pixel becomes the nearest color in the target palette. Method and color count apply in Extract mode only; mapping uses the working space from the current settings.
 - **Transparent index:** starts at **None**, so every palette color stays visible. If the image has transparency, indexed export reserves the least-used entry automatically and names it in the result. Pixels mapped to the chosen index become transparent in the preview and in indexed and strip output.
 - **Alpha threshold:** set it and see the result immediately.
@@ -125,8 +125,8 @@ Every export is decoded or parsed again and compared before the Save link appear
 
 - **Canvas:** fit, 100%, zoom buttons, wheel and pinch zoom from 2% to 6400%, pan, an original toggle, and a keyboard-operable divider. **Full screen** lifts the canvas over the window and **Hide canvas** gives its space to the palette; <kbd>Esc</kbd> returns.
 - **URL state:** mode, extractor, colors, working space, dither, alpha threshold, transparent index, sort, resize, and target palette live in the hash. A reload restores them; the image is never in the URL.
-- **Session:** the last image, palette edits, settings, locks, selection, picked-color markers, and undo/redo history restore from IndexedDB. **Forget saved session** in the footer removes them after a confirmation; saved palettes stay.
-- **Themes and help:** dark, light, and automatic themes; a formatted Help drawer with numbered extraction, output resize, and mapping sections (including saved palettes), mode badges, keyboard shortcuts, and references; `?` explainers on most settings.
+- **Session:** the last image, palette edits, settings, locks, selection, picked-color markers, and undo/redo history restore from IndexedDB. **Forget saved session** in the footer removes them after a confirmation; saved palettes stay. **Reset settings** restores every control to its default and re-extracts the palette after confirmation while keeping the image and saved palettes.
+- **Themes and help:** dark, light, and automatic themes; a formatted Help drawer with numbered extraction, output resize, and mapping sections (including saved palettes), mode badges, keyboard shortcuts, and references; `?` explainers on most settings. Select controls stay native for touch and keyboard use, with a themed closed state.
 
 </details>
 

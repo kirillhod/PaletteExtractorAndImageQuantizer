@@ -231,7 +231,8 @@
   }
 
   .peiq-input,
-  .peiq-select {
+  .peiq-select,
+  .peiq-palette-current {
     min-height: 44px;
   }
 

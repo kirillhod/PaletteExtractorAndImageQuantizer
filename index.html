@@ -120,22 +120,22 @@
               <button class="peiq-btn peiq-btn--small" id="copy-hex" type="button" data-i18n="export.copyHex" disabled>Copy HEX</button>
               <div class="peiq-export-option">
                 <label class="peiq-label" for="strip-orientation" data-i18n="export.stripLabel">Strip</label>
-                <select class="peiq-select peiq-select--compact" id="strip-orientation">
+                <span class="peiq-select-wrap"><select class="peiq-select peiq-select--compact" id="strip-orientation">
                   <option value="Nx1">N×1</option>
                   <option value="1xN">1×N</option>
-                </select>
+                </select></span>
                 <button class="peiq-help" type="button" data-i18n-tooltip="export.stripTooltip" data-tooltip="N×1 is one horizontal row of colors; 1×N is one vertical column. Both are 8-bit PNG strips; a transparent index adds alpha.">?</button>
               </div>
             </div>
             <div class="peiq-export-palette">
               <label class="peiq-label" for="palette-format" data-i18n="export.file">File</label>
-              <select class="peiq-select peiq-select--compact" id="palette-format">
+              <span class="peiq-select-wrap"><select class="peiq-select peiq-select--compact" id="palette-format">
                 <option value="hex">.hex</option>
                 <option value="gpl">.gpl</option>
                 <option value="pal">.pal</option>
                 <option value="ase">.ase</option>
                 <option value="json">.json</option>
-              </select>
+              </select></span>
               <button class="peiq-btn peiq-btn--small" id="export-palette" type="button" data-i18n="export.save" disabled>Save</button>
             </div>
             <div class="peiq-export-progress" id="export-progress" role="status" aria-live="polite" hidden>
@@ -194,7 +194,7 @@
             <div class="peiq-sort-control">
               <label class="peiq-palette-sort" for="palette-sort">
                 <span class="peiq-label" data-i18n="palette.sort">Sort</span>
-                <select class="peiq-select peiq-select--compact" id="palette-sort" disabled>
+                <span class="peiq-select-wrap"><select class="peiq-select peiq-select--compact" id="palette-sort" disabled>
                   <option value="source" data-i18n="palette.sort.source">Source order</option>
                   <option value="manual" data-i18n="palette.sort.manual">Manual order</option>
                   <option value="hue" data-i18n="palette.sort.hue">Hue · grouped</option>
@@ -203,7 +203,7 @@
                   <option value="perceptual" data-i18n="palette.sort.perceptual">Perceptual · smooth</option>
                   <option value="perceptual-path" data-i18n="palette.sort.perceptualPath">Perceptual · color path</option>
                   <option value="perceptual-flow" data-i18n="palette.sort.perceptualFlow">Perceptual · flow</option>
-                </select>
+                </select></span>
               </label>
               <button class="peiq-icon-btn peiq-sort-direction" id="palette-sort-direction" type="button" data-direction="asc" data-i18n-aria-label="palette.sort.directionAsc" data-i18n-title="palette.sort.directionAsc" aria-label="Sort direction: dark → light" title="Sort direction: dark → light" disabled>
                 <svg class="peiq-sort-direction__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></svg>
@@ -275,13 +275,13 @@
                   <label class="peiq-label" for="method" data-i18n="method.label">Method</label>
                   <button class="peiq-help" type="button" data-i18n-tooltip="method.tooltip" data-tooltip="Popularity keeps the most frequent colors. Octree merges similar leaves for speed. Median cut and Wu split the color space and get a refinement pass. K-means++ seeds and iterates clusters; usually the slowest and smoothest.">?</button>
                 </div>
-                <select class="peiq-select" id="method">
+                <span class="peiq-select-wrap"><select class="peiq-select" id="method">
                   <option value="median-cut" data-i18n="method.medianCut">Median cut</option>
                   <option value="popularity" data-i18n="method.popularity">Popularity</option>
                   <option value="wu" selected data-i18n="method.wu">Wu (balanced)</option>
                   <option value="octree" data-i18n="method.octree">Octree (fast)</option>
                   <option value="kmeans" data-i18n="method.kmeans">K-means++ (max quality)</option>
-                </select>
+                </select></span>
               </div>
               <div class="peiq-field">
                 <div class="peiq-label-row">
@@ -299,10 +299,10 @@
                   <label class="peiq-label" for="space" data-i18n="space.label">Working space</label>
                   <button class="peiq-help" type="button" data-i18n-tooltip="space.tooltip" data-tooltip="Oklab is perceptual and recommended. sRGB matches legacy tooling and keeps distances in 0–255 RGB. Popularity and Octree always use sRGB.">?</button>
                 </div>
-                <select class="peiq-select" id="space">
+                <span class="peiq-select-wrap"><select class="peiq-select" id="space">
                   <option value="oklab" data-i18n="space.oklab">Oklab (recommended)</option>
                   <option value="srgb" data-i18n="space.srgb">sRGB</option>
-                </select>
+                </select></span>
               </div>
               <div class="peiq-field">
                 <div class="peiq-check-row">
@@ -325,17 +325,17 @@
                 </div>
                 <div class="peiq-field">
                   <label class="peiq-label" for="resize-kernel" data-i18n="resize.kernel">Kernel</label>
-                  <select class="peiq-select" id="resize-kernel" disabled>
+                  <span class="peiq-select-wrap"><select class="peiq-select" id="resize-kernel" disabled>
                     <option value="area" data-i18n="resize.kernelArea">Area (smooth)</option>
                     <option value="nearest" data-i18n="resize.kernelNearest">Nearest (pixel art)</option>
-                  </select>
+                  </select></span>
                 </div>
                 <div class="peiq-field">
                   <label class="peiq-label" for="resize-palette-source" data-i18n="resize.palette">Palette from</label>
-                  <select class="peiq-select" id="resize-palette-source" disabled>
+                  <span class="peiq-select-wrap"><select class="peiq-select" id="resize-palette-source" disabled>
                     <option value="output" data-i18n="resize.paletteOutput">Output size</option>
                     <option value="original" data-i18n="resize.paletteOriginal">Original image</option>
-                  </select>
+                  </select></span>
                   <span class="peiq-hint" id="resize-palette-hint" hidden></span>
                 </div>
               </div>
@@ -344,18 +344,25 @@
             <div class="peiq-field-stack" id="map-controls" hidden>
               <div class="peiq-field">
                 <div class="peiq-label-row">
-                  <label class="peiq-label" for="palette-select" data-i18n="targetPalette.label">Target palette</label>
-                  <button class="peiq-help" type="button" data-i18n-tooltip="targetPalette.tooltip" data-tooltip="The fixed palette Map uses. It is applied as-is; Load palette file adds your own .hex, .gpl, .pal, .json, or indexed PNG strip.">?</button>
+                  <span class="peiq-label" data-i18n="targetPalette.label">Target palette</span>
+                  <button class="peiq-help" type="button" data-i18n-tooltip="targetPalette.tooltip" data-tooltip="Open the palette picker to choose a built-in palette or one of your saved palettes. Load palette file adds your own .hex, .gpl, .pal, .json, or indexed PNG strip.">?</button>
                 </div>
-                <select class="peiq-select" id="palette-select"></select>
+                <button class="peiq-palette-current" id="palette-choose" type="button" aria-haspopup="dialog" aria-controls="palette-picker-dialog" aria-label="Choose target palette">
+                  <span class="peiq-palette-current__swatches" id="palette-current-swatches" aria-hidden="true"></span>
+                  <span class="peiq-palette-current__text">
+                    <span class="peiq-palette-current__name" id="palette-current-name">PICO-8</span>
+                    <span class="peiq-palette-current__count" id="palette-current-count">16 colors</span>
+                  </span>
+                  <svg class="peiq-palette-current__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
+                </button>
+                <select class="peiq-select" id="palette-select" hidden></select>
+                <span class="peiq-hint" id="palette-status" data-i18n="palette.statusInitial" hidden>PICO-8 · 16 colors</span>
               </div>
               <div class="peiq-field">
                 <div class="peiq-palette-actions">
                   <button class="peiq-btn peiq-btn--small" id="import-palette" type="button" data-i18n="palette.importButton">Load palette file…</button>
-                  <button class="peiq-btn peiq-btn--small" id="manage-palettes" type="button" data-i18n-aria-label="palette.manageAria" aria-label="Manage saved palettes" aria-haspopup="dialog" aria-controls="palette-manager-dialog" data-i18n="palette.manage">Manage palettes…</button>
                 </div>
                 <input id="palette-input" type="file" accept=".hex,.gpl,.pal,.json,.png,image/png" hidden>
-                <span class="peiq-hint" id="palette-status" data-i18n="palette.statusInitial">PICO-8 · 16 colors</span>
               </div>
               <p class="peiq-hint" data-i18n="mode.mapHint">Map replaces each pixel with the nearest color in this palette; the right half of the preview shows the result. A transparent index appears only after you choose one.</p>
             </div>
@@ -365,9 +372,9 @@
                 <label class="peiq-label" for="transparent-index" data-i18n="transparent.label">Transparent index</label>
                 <button class="peiq-help" type="button" data-i18n-tooltip="transparent.tooltip" data-tooltip="Which palette entry becomes fully transparent in the preview, indexed PNG, and strip. The default is None, so every palette color stays visible; choosing an index removes every pixel assigned to that entry.">?</button>
               </div>
-              <select class="peiq-select" id="transparent-index" disabled>
+              <span class="peiq-select-wrap"><select class="peiq-select" id="transparent-index" disabled>
                 <option value="-1" data-i18n="transparent.none">None</option>
-              </select>
+              </select></span>
             </div>
             <div class="peiq-field">
               <div class="peiq-label-row">
@@ -388,7 +395,7 @@
                 <label class="peiq-label" for="dither-method" data-i18n="dither.method">Method</label>
                 <button class="peiq-help" type="button" data-i18n-tooltip="dither.tooltip" data-tooltip="None maps each pixel to its nearest color. Error diffusion spreads the error; Bayer and blue noise choose between the two nearest colors with a pattern. In Oklab, the pattern preserves perceptual lightness; linear-light brightness can differ.">?</button>
               </div>
-              <select class="peiq-select" id="dither-method">
+              <span class="peiq-select-wrap"><select class="peiq-select" id="dither-method">
                 <option value="none" data-i18n="dither.none">None</option>
                 <option value="floyd-steinberg" data-i18n="dither.floydSteinberg">Floyd–Steinberg</option>
                 <option value="atkinson" data-i18n="dither.atkinson">Atkinson</option>
@@ -400,7 +407,7 @@
                 <option value="bayer4" data-i18n="dither.bayer4">Bayer 4×4</option>
                 <option value="bayer8" data-i18n="dither.bayer8">Bayer 8×8</option>
                 <option value="blue-noise" data-i18n="dither.blueNoise">Blue noise</option>
-              </select>
+              </select></span>
             </div>
             <div class="peiq-field">
               <div class="peiq-label-row">
@@ -473,6 +480,7 @@
       <span class="peiq-footer__version" id="app-version"></span>
       <span class="peiq-footer__session">
         <span class="peiq-footer__session-status" id="session-status"></span>
+        <button class="peiq-footer__forget peiq-footer__reset" id="settings-reset" type="button" aria-haspopup="dialog" aria-controls="settings-reset-dialog" data-i18n="settings.reset" disabled>Reset settings</button>
         <button class="peiq-footer__forget" id="session-clear" type="button" aria-haspopup="dialog" aria-controls="session-clear-dialog" data-i18n="session.forget">Forget saved session</button>
       </span>
     </p>
@@ -481,6 +489,17 @@
       <a href="https://github.com/kirillhod/PaletteExtractorAndImageQuantizer" target="_blank" rel="noopener noreferrer" data-i18n="footer.github">GitHub repository</a>
     </nav>
   </footer>
+
+  <dialog class="peiq-confirm" id="settings-reset-dialog" aria-labelledby="settings-reset-title" aria-describedby="settings-reset-text">
+    <form method="dialog" class="peiq-confirm__form">
+      <h2 class="peiq-confirm__title" id="settings-reset-title" data-i18n="settings.resetTitle">Reset settings to defaults?</h2>
+      <p class="peiq-confirm__text" id="settings-reset-text" data-i18n="settings.resetText">Switches to Extract with the default extractor settings, clears dither, resize, alpha, and sort settings, and re-extracts the palette. Your image and saved palettes stay. Palette edits, locks, picked markers, and undo history are cleared.</p>
+      <div class="peiq-confirm__actions">
+        <button class="peiq-btn peiq-btn--small" id="settings-reset-cancel" type="submit" value="cancel" autofocus data-i18n="settings.resetCancel">Cancel</button>
+        <button class="peiq-btn peiq-btn--small peiq-btn--danger" id="settings-reset-confirm" type="submit" value="confirm" data-i18n="settings.resetConfirm">Reset settings</button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog class="peiq-confirm" id="session-clear-dialog" aria-labelledby="session-clear-title" aria-describedby="session-clear-text">
     <form method="dialog" class="peiq-confirm__form">
@@ -520,16 +539,30 @@
     </form>
   </dialog>
 
-  <dialog class="peiq-confirm peiq-confirm--wide" id="palette-manager-dialog" aria-labelledby="palette-manager-title" aria-describedby="palette-manager-text">
+  <dialog class="peiq-confirm peiq-confirm--wide" id="palette-picker-dialog" aria-labelledby="palette-picker-title" aria-describedby="palette-picker-text">
     <form method="dialog" class="peiq-confirm__form">
-      <h2 class="peiq-confirm__title" id="palette-manager-title" data-i18n="palette.manageTitle">Saved palettes</h2>
-      <p class="peiq-confirm__text" id="palette-manager-text" data-i18n="palette.manageText">Saved palettes stay in this browser separately from the image session.</p>
-      <div class="peiq-saved-list" id="palette-manager-list"></div>
-      <p class="peiq-hint peiq-saved-empty" id="palette-manager-empty" data-i18n="palette.manageEmpty" hidden>No saved palettes yet.</p>
+      <h2 class="peiq-confirm__title" id="palette-picker-title" data-i18n="palette.pickerTitle">Target palette</h2>
+      <p class="peiq-confirm__text" id="palette-picker-text" data-i18n="palette.pickerText">Choose a built-in palette or one of your saved palettes.</p>
+      <div class="peiq-palette-tabs" id="palette-picker-tabs" role="tablist" aria-label="Palette lists" data-i18n-aria-label="palette.tabsAria">
+        <button class="peiq-palette-tab" id="palette-tab-builtin" type="button" role="tab" aria-selected="true" aria-controls="palette-panel-builtin" data-i18n="targetPalette.builtinGroup">Built-in</button>
+        <button class="peiq-palette-tab" id="palette-tab-saved" type="button" role="tab" aria-selected="false" aria-controls="palette-panel-saved" tabindex="-1" data-i18n="targetPalette.savedGroup">My palettes</button>
+      </div>
+      <div class="peiq-palette-picker">
+        <section class="peiq-palette-panel" id="palette-panel-builtin" role="tabpanel" aria-labelledby="palette-tab-builtin">
+          <div class="peiq-palette-list" id="palette-picker-builtin"></div>
+        </section>
+        <section class="peiq-palette-panel" id="palette-panel-saved" role="tabpanel" aria-labelledby="palette-tab-saved" hidden>
+          <div class="peiq-palette-panel-head">
+            <button class="peiq-btn peiq-btn--small peiq-btn--danger" id="palette-picker-clear" type="button" data-i18n="palette.manageClear" disabled>Clear all</button>
+          </div>
+          <div class="peiq-palette-list" id="palette-picker-saved"></div>
+          <p class="peiq-hint peiq-saved-empty" id="palette-picker-empty" data-i18n="palette.manageEmpty" hidden>No saved palettes yet.</p>
+        </section>
+      </div>
       <div class="peiq-confirm__actions">
-        <button class="peiq-btn peiq-btn--small peiq-btn--danger peiq-saved-clear" id="palette-manager-clear" type="button" data-i18n="palette.manageClear" disabled>Clear all</button>
-        <button class="peiq-btn peiq-btn--small" id="palette-manager-save" type="button" data-i18n="palette.manageSaveCurrent" disabled>Save current palette…</button>
-        <button class="peiq-btn peiq-btn--small" id="palette-manager-close" type="submit" value="close" data-i18n="palette.close">Close</button>
+        <button class="peiq-btn peiq-btn--small" id="palette-picker-load" type="button" data-i18n="palette.importButton">Load palette file…</button>
+        <button class="peiq-btn peiq-btn--small" id="palette-picker-save" type="button" data-i18n="palette.manageSaveCurrent" disabled>Save current palette…</button>
+        <button class="peiq-btn peiq-btn--small" id="palette-picker-close" type="submit" value="close" data-i18n="palette.close">Close</button>
       </div>
     </form>
   </dialog>
@@ -563,11 +596,6 @@
         <span class="peiq-help-arrow" aria-hidden="true">→</span>
         <span class="peiq-badge peiq-badge--accent" data-i18n="export.indexed">Indexed PNG</span>
       </div>
-      <div class="peiq-learn-note">
-        <!-- Filled from APP_VERSION in js/main.js; never hardcode the version here. -->
-        <p><strong id="help-version"></strong> · <span data-i18n="help.current">local-first palette compiler.</span></p>
-      </div>
-
       <section class="peiq-help-section">
         <h2 data-i18n="help.howTitle">How it works</h2>
         <ol class="peiq-help-steps">
@@ -659,7 +687,7 @@
         <h3 data-i18n="help.savedTitle">Saved palettes</h3>
         <p data-i18n="help.savedP1">Load palette file saves the colors to this browser under My palettes. Save palette in the palette bar stores the current colors, including edits made in Extract.</p>
         <p data-i18n="help.savedP2">Update an edited saved palette or save it as a new copy. Locks, picked markers, and undo history are not part of a saved palette.</p>
-        <p data-i18n="help.savedP3">Saved palettes stay in this browser: a shared URL does not include them, and Forget saved session keeps them. Manage palettes lists, removes, or clears them separately.</p>
+        <p data-i18n="help.savedP3">Saved palettes stay in this browser: a shared URL does not include them, and Forget saved session keeps them. Target palette has Built-in and My palettes tabs; My palettes removes one or clears all.</p>
       </section>
 
       <section class="peiq-help-section">
@@ -732,6 +760,7 @@
           <li data-i18n="help.sessionP1">The image, settings (including resize), palette, locks, order, selection, markers, edit mode, and undo history live in IndexedDB.</li>
           <li data-i18n="help.sessionP2">A URL with different settings takes precedence and re-extracts the palette.</li>
           <li data-i18n="help.sessionP3">Forget saved session in the footer removes the stored copy; saved palettes stay.</li>
+          <li data-i18n="help.sessionP4">Reset settings in the footer restores every setting to its default, re-extracts the palette, and keeps the image and saved palettes; palette edits, markers, and undo history are cleared after confirmation.</li>
         </ul>
       </section>
 
@@ -789,7 +818,7 @@
           </div>
           <div class="peiq-palette-preview__option" data-option="per-row">
             <label class="peiq-label" for="palette-preview-columns" data-i18n="palette.previewPerRow">Per row</label>
-            <select class="peiq-select peiq-select--compact peiq-palette-preview__columns" id="palette-preview-columns"></select>
+            <span class="peiq-select-wrap"><select class="peiq-select peiq-select--compact peiq-palette-preview__columns" id="palette-preview-columns"></select></span>
           </div>
           <div class="peiq-palette-preview__option" data-option="labels">
             <span class="peiq-label" id="palette-preview-labels-label" data-i18n="palette.previewLabels">Labels</span>
