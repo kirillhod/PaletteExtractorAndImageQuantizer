@@ -717,10 +717,14 @@ export function createPaletteEditor(deps) {
 
   function renderCustomPaletteOption() {
     if (!paletteSelect || !state.customOption) return;
-    const option = [...paletteSelect.options].find(
-      (candidate) => candidate.value === 'imported',
+    let option = /** @type {HTMLOptionElement|null} */ (
+      [...paletteSelect.options].find((candidate) => candidate.value === 'imported')
     );
-    if (!option) return;
+    if (!option) {
+      option = document.createElement('option');
+      option.value = 'imported';
+      paletteSelect.append(option);
+    }
     const key =
       state.customOption.kind === 'imported'
         ? 'palette.importedOption'

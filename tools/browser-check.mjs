@@ -570,6 +570,105 @@ async function runViewport(viewportWidth, viewportHeight, full) {
       return `${state.palette} colors`;
     });
 
+    await check('saved palette library stores, lists, and removes a palette', async () => {
+      const saved = await evaluate(
+        session,
+        `(async () => {
+          const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+          const saveButton = document.getElementById('palette-save');
+          const saveDisabled = saveButton.disabled;
+          saveButton.click();
+          await sleep(50);
+          const saveDialog = document.getElementById('palette-save-dialog');
+          const saveOpen = saveDialog.open;
+          const saveRect = saveDialog.getBoundingClientRect();
+          const saveInViewport =
+            saveRect.left >= 0 &&
+            saveRect.top >= 0 &&
+            saveRect.right <= window.innerWidth + 1 &&
+            saveRect.bottom <= window.innerHeight + 1;
+          const name = document.getElementById('palette-save-name');
+            name.value = 'Browser palette';
+            document.getElementById('palette-save-new').click();
+            await sleep(80);
+            const record = JSON.parse(localStorage.getItem('peiq.palettes') || 'null');
+            const select = document.getElementById('palette-select');
+            const savedGroup = [...select.querySelectorAll('optgroup')].find(
+              (group) => group.label === 'My palettes',
+            );
+            const savedOption = savedGroup
+              ? [...savedGroup.children].find((option) => option.textContent.startsWith('Browser palette'))
+              : null;
+            const toast = [...document.querySelectorAll('.peiq-toast--success')]
+              .map((node) => node.textContent)
+              .pop() ?? '';
+            const selectionAfterSave = select.value;
+            document.getElementById('manage-palettes').click();
+            await sleep(50);
+            const manager = document.getElementById('palette-manager-dialog');
+            const managerOpen = manager.open;
+            const managerRect = manager.getBoundingClientRect();
+            const managerInViewport =
+              managerRect.left >= 0 &&
+              managerRect.top >= 0 &&
+              managerRect.right <= window.innerWidth + 1 &&
+              managerRect.bottom <= window.innerHeight + 1;
+            const rowsBefore = document.querySelectorAll('#palette-manager-list .peiq-saved-row').length;
+            const removeButton = document.querySelector('#palette-manager-list .peiq-saved-row button');
+            removeButton.click();
+            await sleep(50);
+            const deleteDialog = document.getElementById('palette-delete-dialog');
+            const deleteOpen = deleteDialog.open;
+            document.getElementById('palette-delete-confirm').click();
+            await sleep(100);
+            const rowsAfter = document.querySelectorAll('#palette-manager-list .peiq-saved-row').length;
+            const emptyHidden = document.getElementById('palette-manager-empty').hidden;
+            document.getElementById('palette-manager-close').click();
+            await sleep(50);
+            const recordAfter = JSON.parse(localStorage.getItem('peiq.palettes') || 'null');
+            return {
+              saveDisabled,
+              saveOpen,
+              saveInViewport,
+              record,
+              savedOption: savedOption ? savedOption.textContent : null,
+              savedGroup: Boolean(savedGroup),
+              toast,
+              selectionAfterSave,
+              managerOpen,
+              managerInViewport,
+              rowsBefore,
+              deleteOpen,
+              rowsAfter,
+              emptyHidden,
+              recordAfter,
+              saveClosed: !saveDialog.open,
+              managerClosed: !manager.open,
+            };
+          })()`,
+        );
+        assert.equal(saved.saveDisabled, false, 'the save button enables with a palette');
+        assert.equal(saved.saveOpen, true);
+        assert.equal(saved.saveInViewport, true, 'the save dialog fits the viewport');
+        assert.equal(saved.record?.version, 1);
+        assert.equal(saved.record?.palettes?.length, 1);
+        assert.equal(saved.record.palettes[0].name, 'Browser palette');
+        assert.equal(saved.savedGroup, true);
+        assert.match(saved.savedOption ?? '', /^Browser palette · \d+$/);
+        assert.match(saved.toast, /Saved Browser palette/);
+        assert.equal(saved.selectionAfterSave, 'pico-8', 'saving in Extract keeps the target');
+        assert.equal(saved.managerOpen, true);
+        assert.equal(saved.managerInViewport, true, 'the manager dialog fits the viewport');
+        assert.equal(saved.rowsBefore, 1);
+        assert.equal(saved.deleteOpen, true);
+        assert.equal(saved.rowsAfter, 0);
+        assert.equal(saved.emptyHidden, false);
+        assert.equal(saved.recordAfter?.palettes?.length, 0);
+        assert.equal(saved.saveClosed, true);
+        assert.equal(saved.managerClosed, true);
+        return 'save -> list -> remove -> empty';
+      });
+
     if (full) {
       await check('HEX copy button copies the selected entry', async () => {
         const result = await evaluate(

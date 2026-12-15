@@ -48,6 +48,7 @@ Sections: §10, §12.
 | `png.test.js` | encode/decode, filters 0–4, bit depths, tRNS, packing, round-trip, native compression and stored fallback |
 | `formats.test.js` | .hex/.gpl/.pal/.ase/.json round-trips |
 | `palettes.test.js` | built-in counts/values, import parsers |
+| `palette-library.test.js` | saved palette validation, color identity, names, ids, CRUD, localStorage adapter |
 | `metrics.test.js` | ΔE stats, p95, worst pixels, compliance |
 | `pipeline.test.js` | stage composition, preview vs final params |
 | `pipeline-m2.test.js` | indexed export, automatic transparent index, alpha compliance |
@@ -62,7 +63,7 @@ Sections: §10, §12.
 | `session-state.test.js` | session clone, validation, picked markers |
 | `url-state.test.js` | versioned URL settings round-trip |
 | `docs.test.js` | plan split integrity: every part exists, relative links resolve, section numbers unique |
-| `tools/browser-check.mjs` | headless smoke: canvas, worker, themes, focus order, stage overlay, overflow, compressed export |
+| `tools/browser-check.mjs` | headless smoke: canvas, worker, themes, focus order, stage overlay, overflow, compressed export, saved palette save/list/remove at 1280 and 360 |
 
 ### 10.3 Required known-answer tests
 

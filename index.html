@@ -219,6 +219,9 @@
             <button class="peiq-icon-btn peiq-palette-preview-open" id="palette-preview-open" type="button" data-i18n-aria-label="palette.preview" data-i18n-title="palette.preview" aria-label="Preview palette" title="Preview palette" aria-haspopup="dialog" aria-expanded="false" aria-controls="palette-preview" disabled>
               <svg class="peiq-palette-preview-open__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M21 16v3a2 2 0 0 1-2 2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/></svg>
             </button>
+            <button class="peiq-icon-btn peiq-palette-save" id="palette-save" type="button" data-i18n-aria-label="palette.save" data-i18n-title="palette.save" aria-label="Save palette" title="Save palette" aria-haspopup="dialog" aria-controls="palette-save-dialog" disabled>
+              <svg class="peiq-palette-save__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h12v18l-6-4-6 4Z"/><path d="M12 7v6"/><path d="M9 10h6"/></svg>
+            </button>
             <button class="peiq-btn peiq-btn--small peiq-palette-edit" id="palette-edit" type="button" aria-pressed="false" data-i18n="palette.edit" disabled>Edit</button>
           </div>
           <div class="peiq-palette-strip" id="palette-strip" data-i18n-aria-label="palette.currentAria" aria-label="Current palette"></div>
@@ -347,7 +350,10 @@
                 <select class="peiq-select" id="palette-select"></select>
               </div>
               <div class="peiq-field">
-                <button class="peiq-btn" id="import-palette" type="button" data-i18n="palette.importButton">Load palette file…</button>
+                <div class="peiq-palette-actions">
+                  <button class="peiq-btn peiq-btn--small" id="import-palette" type="button" data-i18n="palette.importButton">Load palette file…</button>
+                  <button class="peiq-btn peiq-btn--small" id="manage-palettes" type="button" data-i18n-aria-label="palette.manageAria" aria-label="Manage saved palettes" aria-haspopup="dialog" aria-controls="palette-manager-dialog" data-i18n="palette.manage">Manage palettes…</button>
+                </div>
                 <input id="palette-input" type="file" accept=".hex,.gpl,.pal,.json,.png,image/png" hidden>
                 <span class="peiq-hint" id="palette-status" data-i18n="palette.statusInitial">PICO-8 · 16 colors</span>
               </div>
@@ -498,6 +504,47 @@
     </form>
   </dialog>
 
+  <dialog class="peiq-confirm" id="palette-save-dialog" aria-labelledby="palette-save-title" aria-describedby="palette-save-text">
+    <form class="peiq-confirm__form" id="palette-save-form" novalidate>
+      <h2 class="peiq-confirm__title" id="palette-save-title" data-i18n="palette.saveTitle">Save palette</h2>
+      <p class="peiq-confirm__text" id="palette-save-text" data-i18n="palette.saveText">The current colors are saved in this browser and can be picked from Target palette in Map mode.</p>
+      <label class="peiq-label" for="palette-save-name" data-i18n="palette.saveName">Name</label>
+      <input class="peiq-input peiq-confirm__input" id="palette-save-name" type="text" maxlength="60" autocomplete="off" spellcheck="false" aria-describedby="palette-save-hint palette-save-error">
+      <p class="peiq-hint" id="palette-save-hint"></p>
+      <p class="peiq-confirm__error" id="palette-save-error" role="alert" hidden></p>
+      <div class="peiq-confirm__actions">
+        <button class="peiq-btn peiq-btn--small" id="palette-save-cancel" type="button" data-i18n="palette.cancel">Cancel</button>
+        <button class="peiq-btn peiq-btn--small" id="palette-save-update" type="button" hidden></button>
+        <button class="peiq-btn peiq-btn--small peiq-btn--primary" id="palette-save-new" type="button" data-i18n="palette.saveNew">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="peiq-confirm peiq-confirm--wide" id="palette-manager-dialog" aria-labelledby="palette-manager-title" aria-describedby="palette-manager-text">
+    <form method="dialog" class="peiq-confirm__form">
+      <h2 class="peiq-confirm__title" id="palette-manager-title" data-i18n="palette.manageTitle">Saved palettes</h2>
+      <p class="peiq-confirm__text" id="palette-manager-text" data-i18n="palette.manageText">Saved palettes stay in this browser separately from the image session.</p>
+      <div class="peiq-saved-list" id="palette-manager-list"></div>
+      <p class="peiq-hint peiq-saved-empty" id="palette-manager-empty" data-i18n="palette.manageEmpty" hidden>No saved palettes yet.</p>
+      <div class="peiq-confirm__actions">
+        <button class="peiq-btn peiq-btn--small peiq-btn--danger peiq-saved-clear" id="palette-manager-clear" type="button" data-i18n="palette.manageClear" disabled>Clear all</button>
+        <button class="peiq-btn peiq-btn--small" id="palette-manager-save" type="button" data-i18n="palette.manageSaveCurrent" disabled>Save current palette…</button>
+        <button class="peiq-btn peiq-btn--small" id="palette-manager-close" type="submit" value="close" data-i18n="palette.close">Close</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="peiq-confirm" id="palette-delete-dialog" aria-labelledby="palette-delete-title" aria-describedby="palette-delete-text">
+    <form method="dialog" class="peiq-confirm__form">
+      <h2 class="peiq-confirm__title" id="palette-delete-title"></h2>
+      <p class="peiq-confirm__text" id="palette-delete-text"></p>
+      <div class="peiq-confirm__actions">
+        <button class="peiq-btn peiq-btn--small" id="palette-delete-cancel" type="submit" value="cancel" autofocus data-i18n="palette.cancel">Cancel</button>
+        <button class="peiq-btn peiq-btn--small peiq-btn--danger" id="palette-delete-confirm" type="submit" value="confirm" data-i18n="palette.remove">Remove</button>
+      </div>
+    </form>
+  </dialog>
+
   <aside class="peiq-drawer" id="help-drawer" data-open="false" aria-hidden="true" role="dialog" aria-modal="false" aria-labelledby="help-title">
     <div class="peiq-drawer__header">
       <h2 class="peiq-drawer__title" id="help-title" data-i18n="help.title">Help</h2>
@@ -609,6 +656,10 @@
         </div>
         <p data-i18n="help.mapP2">Dithering spreads the error to neighboring pixels so small areas can suggest colors the palette does not contain.</p>
         <p data-i18n="help.mapP3">Leave the transparent index at None to keep every color visible; choosing one removes every pixel assigned to that entry.</p>
+        <h3 data-i18n="help.savedTitle">Saved palettes</h3>
+        <p data-i18n="help.savedP1">Load palette file saves the colors to this browser under My palettes. Save palette in the palette bar stores the current colors, including edits made in Extract.</p>
+        <p data-i18n="help.savedP2">Update an edited saved palette or save it as a new copy. Locks, picked markers, and undo history are not part of a saved palette.</p>
+        <p data-i18n="help.savedP3">Saved palettes stay in this browser: a shared URL does not include them, and Forget saved session keeps them. Manage palettes lists, removes, or clears them separately.</p>
       </section>
 
       <section class="peiq-help-section">
@@ -680,7 +731,7 @@
         <ul class="peiq-help-list">
           <li data-i18n="help.sessionP1">The image, settings (including resize), palette, locks, order, selection, markers, edit mode, and undo history live in IndexedDB.</li>
           <li data-i18n="help.sessionP2">A URL with different settings takes precedence and re-extracts the palette.</li>
-          <li data-i18n="help.sessionP3">Forget saved session in the footer removes the stored copy.</li>
+          <li data-i18n="help.sessionP3">Forget saved session in the footer removes the stored copy; saved palettes stay.</li>
         </ul>
       </section>
 

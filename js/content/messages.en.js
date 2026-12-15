@@ -153,6 +153,40 @@ export const EN_MESSAGES = {
   'palette.restoredOption': 'Restored: {name} · {countLabel}',
   'palette.restoredSession': 'Restored session',
   'palette.importButton': 'Load palette file…',
+  'palette.save': 'Save palette',
+  'palette.saveTitle': 'Save palette',
+  'palette.saveText':
+    'The current colors are saved in this browser and can be picked from Target palette in Map mode.',
+  'palette.saveName': 'Name',
+  'palette.saveNew': 'Save',
+  'palette.saveNewAs': 'Save as new',
+  'palette.updateNamed': 'Update “{name}”',
+  'palette.saveHintLocal':
+    'Stored in this browser. Links do not include saved palettes.',
+  'palette.saveHintAlready': 'Already saved as “{name}”.',
+  'palette.saveHintDirty':
+    'The colors differ from the saved palette. Update it or save a new one.',
+  'palette.defaultNameCopy': '{name} copy',
+  'palette.defaultNameImage': '{name} palette',
+  'palette.defaultNameNew': 'Palette {number}',
+  'palette.cancel': 'Cancel',
+  'palette.close': 'Close',
+  'palette.manage': 'Manage palettes…',
+  'palette.manageAria': 'Manage saved palettes',
+  'palette.manageTitle': 'Saved palettes',
+  'palette.manageText':
+    'Saved palettes stay in this browser separately from the image session.',
+  'palette.manageEmpty': 'No saved palettes yet.',
+  'palette.manageClear': 'Clear all',
+  'palette.manageSaveCurrent': 'Save current palette…',
+  'palette.removeSavedAria': 'Remove saved palette {name}',
+  'palette.removeSavedTitle': 'Remove saved palette?',
+  'palette.removeSavedText':
+    'Remove “{name}” from saved palettes? The image and current palette stay.',
+  'palette.clearAllTitle': 'Clear all saved palettes?',
+  'palette.clearAllText':
+    'Remove all saved palettes ({count}) from this browser? The image, current palette, and saved session stay.',
+  'palette.clearAllConfirm': 'Clear all',
 
   'rail.aria': 'Controls',
   'rail.palette': 'Palette',
@@ -213,7 +247,9 @@ export const EN_MESSAGES = {
 
   'targetPalette.label': 'Target palette',
   'targetPalette.tooltip':
-    'The fixed palette Map uses. It is applied as-is; Load palette file adds your own .hex, .gpl, .pal, .json, or indexed PNG strip.',
+    'The fixed palette Map uses. Built-in palettes are listed separately from your saved palettes; Load palette file adds your own .hex, .gpl, .pal, .json, or indexed PNG strip and saves it here.',
+  'targetPalette.builtinGroup': 'Built-in',
+  'targetPalette.savedGroup': 'My palettes',
 
   'transparent.label': 'Transparent index',
   'transparent.tooltip':
@@ -315,7 +351,7 @@ export const EN_MESSAGES = {
   'session.forget': 'Forget saved session',
   'session.forgetTitle': 'Forget saved session?',
   'session.forgetText':
-    'This removes the stored image, settings, palette, and undo history from this browser. Files you already exported are not affected.',
+    'This removes the stored image, settings, current palette, and undo history from this browser. Saved palettes stay. Files you already exported are not affected.',
   'session.cancel': 'Cancel',
   'session.forgetConfirm': 'Forget',
 
@@ -388,6 +424,13 @@ export const EN_MESSAGES = {
     'Dithering spreads the error to neighboring pixels so small areas can suggest colors the palette does not contain.',
   'help.mapP3':
     'Leave the transparent index at None to keep every color visible; choosing one removes every pixel assigned to that entry.',
+  'help.savedTitle': 'Saved palettes',
+  'help.savedP1':
+    'Load palette file saves the colors to this browser under My palettes. Save palette in the palette bar stores the current colors, including edits made in Extract.',
+  'help.savedP2':
+    'Update an edited saved palette or save it as a new copy. Locks, picked markers, and undo history are not part of a saved palette.',
+  'help.savedP3':
+    'Saved palettes stay in this browser: a shared URL does not include them, and Forget saved session keeps them. Manage palettes lists, removes, or clears them separately.',
   'help.orderTitle': 'Palette order and preview',
   'help.orderLead': 'Export order changes, the color set does not.',
   'help.sortTitle': 'Sort',
@@ -445,7 +488,8 @@ export const EN_MESSAGES = {
     'The image, settings (including resize), palette, locks, order, selection, markers, edit mode, and undo history live in IndexedDB.',
   'help.sessionP2':
     'A URL with different settings takes precedence and re-extracts the palette.',
-  'help.sessionP3': 'Forget saved session in the footer removes the stored copy.',
+  'help.sessionP3':
+    'Forget saved session in the footer removes the stored copy; saved palettes stay.',
   'help.shortcutsTitle': 'Shortcuts',
   'help.key': 'Key',
   'help.keyPinch': 'Pinch',
@@ -531,6 +575,16 @@ export const EN_MESSAGES = {
   'toast.paletteBuildFailed': 'Could not build palette file: {detail}',
   'toast.paletteValidationFailed': 'Palette validation failed: {detail}',
   'toast.paletteLoaded': 'Loaded {name} · {countLabel}',
+  'toast.paletteLoadedSaved': 'Loaded and saved {name} · {countLabel}',
+  'toast.paletteLoadedUnsaved':
+    'Loaded {name} for this session, but it could not be saved: {detail}',
+  'toast.paletteSaved': 'Saved {name} · {countLabel}',
+  'toast.paletteUpdated': 'Updated {name} · {countLabel}',
+  'toast.paletteAlreadySaved': 'Already saved as {name}',
+  'toast.paletteRemoved': 'Removed {name}',
+  'toast.savedPalettesCleared': 'Saved palettes cleared.',
+  'toast.paletteLibraryReadFailed':
+    'Saved palettes could not be read and were ignored: {detail}',
   'toast.sessionUnavailable': 'Saved session is unavailable: {detail}',
   'toast.sessionRestoreFailed':
     'The saved image could not be restored. Load it again.',
@@ -566,6 +620,18 @@ export const EN_MESSAGES = {
   'error.palettePngCount': 'The palette PNG must contain 1 to 256 colors.',
   'error.paletteCount': 'The palette must contain 1 to 256 colors.',
   'error.paletteChannel': 'The palette contains an invalid color channel.',
+  'error.savedNameEmpty': 'Enter a name for the palette.',
+  'error.savedNameLong': 'The palette name is limited to 60 characters.',
+  'error.savedNameBuiltin': 'That name is already used by a built-in palette.',
+  'error.savedNameDuplicate': 'A saved palette with that name already exists.',
+  'error.savedLimit':
+    'The saved palette list is full (64). Remove one before saving another.',
+  'error.savedInvalid': 'Saved palette data could not be read.',
+  'error.savedStorageUnavailable': 'Saved palette storage is unavailable in this browser.',
+  'error.savedStorageFull': 'Saved palette storage is full.',
+  'error.savedMissing': 'That saved palette no longer exists.',
+  'error.savedColorsExist': 'Those colors are already saved as another palette.',
+  'error.savedColorInvalid': 'The palette contains an invalid saved color.',
   'error.gplHeader': 'Not a GIMP palette (missing "GIMP Palette" header).',
   'error.gplColor': 'Invalid GPL color: {line}',
   'error.jsonInvalid': 'Invalid palette JSON.',

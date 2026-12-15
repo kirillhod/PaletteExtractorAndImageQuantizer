@@ -325,6 +325,7 @@ describes what shipped, which is why a proposal can sit past the version it name
 | R-5 | Palette roles, presets, palette swap | Open | Unassigned | Roles survive reorder and export; presets are deterministic and reversible; the swap preview exports validated output. |
 | R-6 | Batch/ZIP, CLI, WASM, print/CMYK, neural quantization, accounts | Not planned; see §19 | — | — |
 | R-9 | Palette formats: `.css` and DTCG tokens | Open | Unassigned | Each format parses back to the identical color list; the download aborts on a mismatch. |
+| R-10 | Saved palette library: Built-in/My palettes groups, import auto-save, Save palette from the current colors, Manage/clear | Shipped in v1.10.0 | 1.10.0 | Saved palettes stay in localStorage under `peiq.palettes`, survive Forget session, and Save/Update works from Extract and Map. |
 
 - `Unassigned` means no version is approved yet. Approval sets the version here and the
   `Next` row in [`docs/agent/status.md`](../agent/status.md) points at it.

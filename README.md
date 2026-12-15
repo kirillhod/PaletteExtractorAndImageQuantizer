@@ -4,7 +4,7 @@
 
 <p align="center"><strong>PEIQ</strong> · browser-local palette compiler</p>
 
-<p align="center">Extract 2-256 colors from any image, map it to built-in or imported palettes, dither, and export validated indexed PNGs, palette strips, reduced PNGs, and .hex/.gpl/.pal/.ase/.json files. Runs entirely in browser.</p>
+<p align="center">Extract 2-256 colors from any image, map it to built-in or saved palettes, dither, and export validated indexed PNGs, palette strips, reduced PNGs, and .hex/.gpl/.pal/.ase/.json files. Runs entirely in browser.</p>
 
 <p align="center">
   <a href="https://kirillhod.github.io/PaletteExtractorAndImageQuantizer/"><strong>Open the app</strong></a> ·
@@ -21,7 +21,7 @@
 |:--|:--|
 | **Input** | PNG, JPEG, WebP, GIF, BMP, AVIF · up to 16.7 MP |
 | **Extract** | 2–256 colors · five algorithms · Oklab or sRGB |
-| **Map** | Built-in or imported palettes · nearest color |
+| **Map** | Built-in or saved palettes · nearest color |
 | **Dither** | Error diffusion · Bayer 2/4/8 · blue noise |
 | **Check** | CIEDE2000 metrics · error map · 20 worst pixels |
 | **Export** | Indexed PNG · palette strip · reduced PNG · HEX/GPL/PAL/ASE/JSON |
@@ -29,7 +29,7 @@
 ## How it works
 
 1. **Drop** an image or paste it from the clipboard.
-2. **Extract** a palette, or choose a built-in or imported one.
+2. **Extract** a palette, or choose a built-in or saved one.
 3. **Dither** and compare the result with the original.
 4. **Export** a validated indexed PNG, palette strip, reduced PNG, or palette file.
 
@@ -49,6 +49,7 @@
 - **Resize:** optional downscale from one edited side; the other follows the source aspect ratio. Area averages pixels, Nearest keeps them for pixel art, and the palette can come from the output size or the original. No upscale or crop.
 - **Order:** source, manual, hue grouped, hue perceptual, lightness, perceptual smooth, perceptual color path, perceptual flow. The direction button reverses hue grouped, hue perceptual, and lightness.
 - **Editor:** change a HEX value, copy it from the button beside the field, add or remove entries, lock entries, and move colors with <kbd>←</kbd>/<kbd>→</kbd> or by dragging a swatch in Edit mode. A move cannot cross a locked entry.
+- **Save palette:** the bookmark button in the palette bar stores the current colors in this browser under **My palettes**; edit a saved palette to **Update** it or **Save as new**.
 - **Preview and picks:** full-screen strip with a gap between colors on a switchable neutral background, or any color that is remembered. HEX/RGB captions copy on click. Pick colors on the canvas; each sampled color gets a draggable anchor.
 - **Compare and undo:** draggable divider between original and result; undo and redo cover palette and settings changes.
 
@@ -57,7 +58,7 @@ Reordering changes the exported index order. The preview and reduced PNG keep th
 </details>
 
 <details>
-<summary><strong>Map</strong> · built-in or imported palettes, transparent index</summary>
+<summary><strong>Map</strong> · built-in or saved palettes, transparent index</summary>
 
 | Built-in palette | Colors |
 |:--|--:|
@@ -72,8 +73,9 @@ Reordering changes the exported index order. The preview and reduced PNG keep th
 | MSX | 16 |
 | Teletext | 8 |
 
-- **Import:** `.hex`, `.gpl`, `.pal`, `.json`, or a PNG palette strip (`N×1` or `1×N`), up to 256 colors.
-- **Mapping:** every pixel becomes the nearest color in the target palette. Method, color count, and working space apply in Extract mode only.
+- **Import:** `.hex`, `.gpl`, `.pal`, `.json`, or a PNG palette strip (`N×1` or `1×N`), up to 256 colors. Importing saves the palette under **My palettes** in this browser; **Manage palettes…** removes one or clears all separately.
+- **Saved palettes:** the target selector separates built-ins from your palettes. Saved palettes hold colors and a name only, stay local (not in share links), and survive **Forget saved session**.
+- **Mapping:** every pixel becomes the nearest color in the target palette. Method and color count apply in Extract mode only; mapping uses the working space from the current settings.
 - **Transparent index:** starts at **None**, so every palette color stays visible. If the image has transparency, indexed export reserves the least-used entry automatically and names it in the result. Pixels mapped to the chosen index become transparent in the preview and in indexed and strip output.
 - **Alpha threshold:** set it and see the result immediately.
 
@@ -123,8 +125,8 @@ Every export is decoded or parsed again and compared before the Save link appear
 
 - **Canvas:** fit, 100%, zoom buttons, wheel and pinch zoom from 2% to 6400%, pan, an original toggle, and a keyboard-operable divider. **Full screen** lifts the canvas over the window and **Hide canvas** gives its space to the palette; <kbd>Esc</kbd> returns.
 - **URL state:** mode, extractor, colors, working space, dither, alpha threshold, transparent index, sort, resize, and target palette live in the hash. A reload restores them; the image is never in the URL.
-- **Session:** the last image, palette edits, settings, locks, selection, picked-color markers, and undo/redo history restore from IndexedDB. **Forget saved session** in the footer removes them after a confirmation.
-- **Themes and help:** dark, light, and automatic themes; a formatted Help drawer with numbered extraction, output resize, and mapping sections, mode badges, keyboard shortcuts, and references; `?` explainers on most settings.
+- **Session:** the last image, palette edits, settings, locks, selection, picked-color markers, and undo/redo history restore from IndexedDB. **Forget saved session** in the footer removes them after a confirmation; saved palettes stay.
+- **Themes and help:** dark, light, and automatic themes; a formatted Help drawer with numbered extraction, output resize, and mapping sections (including saved palettes), mode badges, keyboard shortcuts, and references; `?` explainers on most settings.
 
 </details>
 
@@ -133,7 +135,7 @@ Every export is decoded or parsed again and compared before the Save link appear
 - **Images:** decoded and processed entirely in your browser.
 - **Network:** no requests after the page loads.
 - **Tracking:** no analytics, accounts, cookies, or third-party scripts.
-- **Storage:** theme, language, and layout preferences in local storage; the optional saved session in IndexedDB.
+- **Storage:** theme, language, layout, and saved palettes (`peiq.palettes`) in local storage; the optional saved session in IndexedDB.
 
 ## Browser support
 

@@ -1,5 +1,5 @@
 // @ts-check
-import { parseHex } from './core/color.js';
+import { formatHex, parseHex } from './core/color.js';
 import { cloneHistory, clonePalette } from './core/session-state.js';
 import {
   createPalette,
@@ -15,6 +15,18 @@ import { resizeImage, resizeTarget } from './core/resize.js';
 import { APP_VERSION } from './core/version.js';
 import { BUILTIN_PALETTES } from './core/palettes/builtin.js';
 import { parsePaletteFile } from './core/palettes/import.js';
+import {
+  SAVED_PALETTE_VERSION,
+  addSavedPalette,
+  findSavedPaletteByColors,
+  findSavedPaletteById,
+  removeSavedPalette,
+  samePaletteColors,
+  savedPaletteColors,
+  storedColor,
+  storedColorsFromPalette,
+  updateSavedPalette,
+} from './core/palettes/library.js';
 import { debounce } from './ui/dom.js';
 import { createExportController } from './ui/export-controller.js';
 import { createQualityPanel } from './ui/quality-panel.js';
@@ -46,6 +58,11 @@ import { refreshStatus, setStatus, setStatusMessage, toast, toastKey, getLastSta
 import { initTheme } from './ui/theme.js';
 import { initTooltips } from './ui/tooltips.js';
 import { clearSession } from './ui/session-store.js';
+import {
+  clearSavedPaletteRecord,
+  loadSavedPaletteRecord,
+  saveSavedPaletteRecord,
+} from './ui/palette-store.js';
 
 const MAX_PIXELS = 16_777_216;
 
@@ -70,6 +87,8 @@ const mapControls = document.getElementById('map-controls');
 const paletteSelect = /** @type {HTMLSelectElement|null} */ (document.getElementById('palette-select'));
 const paletteInput = /** @type {HTMLInputElement|null} */ (document.getElementById('palette-input'));
 const importPalette = document.getElementById('import-palette');
+const managePalettes = document.getElementById('manage-palettes');
+const paletteSave = /** @type {HTMLButtonElement|null} */ (document.getElementById('palette-save'));
 const transparentIndex = /** @type {HTMLSelectElement|null} */ (document.getElementById('transparent-index'));
 const alphaThreshold = /** @type {HTMLInputElement|null} */ (document.getElementById('alpha-threshold'));
 const alphaThresholdValue = document.getElementById('alpha-threshold-value');
@@ -93,6 +112,41 @@ const edgeStopValue = document.getElementById('edge-stop-value');
 const canvasEmpty = document.getElementById('canvas-empty');
 const toggleOriginal = /** @type {HTMLButtonElement} */ (document.getElementById('toggle-original'));
 const header = document.getElementById('header');
+const paletteSaveDialog = /** @type {HTMLDialogElement|null} */ (
+  document.getElementById('palette-save-dialog')
+);
+const paletteSaveForm = /** @type {HTMLFormElement|null} */ (
+  document.getElementById('palette-save-form')
+);
+const paletteSaveName = /** @type {HTMLInputElement|null} */ (
+  document.getElementById('palette-save-name')
+);
+const paletteSaveHint = document.getElementById('palette-save-hint');
+const paletteSaveError = document.getElementById('palette-save-error');
+const paletteSaveCancel = document.getElementById('palette-save-cancel');
+const paletteSaveNew = /** @type {HTMLButtonElement|null} */ (
+  document.getElementById('palette-save-new')
+);
+const paletteSaveUpdate = /** @type {HTMLButtonElement|null} */ (
+  document.getElementById('palette-save-update')
+);
+const paletteManagerDialog = /** @type {HTMLDialogElement|null} */ (
+  document.getElementById('palette-manager-dialog')
+);
+const paletteManagerList = document.getElementById('palette-manager-list');
+const paletteManagerEmpty = document.getElementById('palette-manager-empty');
+const paletteManagerClear = /** @type {HTMLButtonElement|null} */ (
+  document.getElementById('palette-manager-clear')
+);
+const paletteManagerSave = /** @type {HTMLButtonElement|null} */ (
+  document.getElementById('palette-manager-save')
+);
+const paletteDeleteDialog = /** @type {HTMLDialogElement|null} */ (
+  document.getElementById('palette-delete-dialog')
+);
+const paletteDeleteTitle = document.getElementById('palette-delete-title');
+const paletteDeleteText = document.getElementById('palette-delete-text');
+const paletteDeleteConfirm = document.getElementById('palette-delete-confirm');
 
 initI18n();
 const canvasView = createCanvasView({
@@ -206,6 +260,10 @@ let fixedName = '';
 /** @type {{ r:number,g:number,b:number,a:number }[]} */
 let importedColors = [];
 let importedName = '';
+/** @type {import('./core/palettes/library.js').SavedPalette[]} */
+let savedPalettes = [];
+/** @type {{ kind:'clear' } | { kind:'remove', id:string, name:string } | null} */
+let pendingPaletteDelete = null;
 
 /**
  * The select shows one row per family; the adjacent button flips its direction.
@@ -463,6 +521,7 @@ function onWorkerMessage(event) {
 
 function updateExportState() {
   setExportEnabled(app.hasResult && app.palette.length > 0 && !app.exportBusy);
+  updatePaletteSaveButton();
   paletteEditor.updatePaletteEditor();
   qualityPanel.updateAvailability();
 }
@@ -776,6 +835,12 @@ function loadTargetPalette(value) {
   if (value === 'imported') {
     colors = importedColors;
     name = importedName;
+  } else if (value.startsWith('user-')) {
+    const saved = findSavedPaletteById(savedPalettes, value);
+    if (saved) {
+      colors = savedPaletteColors(saved.colors);
+      name = saved.name;
+    }
   } else {
     const builtin =
       BUILTIN_PALETTES.find((palette) => palette.id === value) ?? BUILTIN_PALETTES[0];
@@ -795,22 +860,425 @@ function loadTargetPalette(value) {
   return true;
 }
 
-function populateBuiltinPalettes() {
+/**
+ * Rebuild the target palette selector from the built-ins and the saved library while
+ * keeping a valid selection. The ephemeral imported/restored option is appended by the
+ * palette editor when one exists.
+ *
+ * @param {string} [preferredValue]
+ */
+function renderPaletteOptions(preferredValue) {
   if (!paletteSelect) return;
+  const current = preferredValue ?? paletteSelect.value;
   paletteSelect.replaceChildren();
+  const builtinGroup = document.createElement('optgroup');
+  builtinGroup.label = t('targetPalette.builtinGroup');
   for (const palette of BUILTIN_PALETTES) {
     const option = document.createElement('option');
     option.value = palette.id;
     option.textContent = `${palette.name} · ${palette.colors.length}`;
-    paletteSelect.append(option);
+    builtinGroup.append(option);
   }
+  paletteSelect.append(builtinGroup);
+  if (savedPalettes.length > 0) {
+    const savedGroup = document.createElement('optgroup');
+    savedGroup.label = t('targetPalette.savedGroup');
+    for (const palette of savedPalettes) {
+      const option = document.createElement('option');
+      option.value = palette.id;
+      option.textContent = `${palette.name} · ${palette.colors.length}`;
+      savedGroup.append(option);
+    }
+    paletteSelect.append(savedGroup);
+  }
+  paletteEditor.renderCustomPaletteOption();
+  const hasCurrent = [...paletteSelect.options].some((option) => option.value === current);
+  const fallback = BUILTIN_PALETTES[0]?.id ?? '';
+  paletteSelect.value = hasCurrent ? current : fallback;
+}
+
+function populateBuiltinPalettes() {
+  try {
+    savedPalettes = loadSavedPaletteRecord().palettes;
+  } catch (error) {
+    savedPalettes = [];
+    toastKey(
+      'toast.paletteLibraryReadFailed',
+      { detail: localizeError(error) },
+      'error',
+    );
+  }
+  renderPaletteOptions(BUILTIN_PALETTES[0]?.id ?? 'pico-8');
   const first = BUILTIN_PALETTES[0];
   if (first) {
     fixedColors = first.colors.map(parseHex);
     fixedName = first.name;
-    paletteSelect.value = first.id;
+    if (paletteSelect) paletteSelect.value = first.id;
     paletteEditor.setPaletteStatus(first.name, first.colors.length);
   }
+}
+
+function updatePaletteSaveButton() {
+  if (paletteSave) {
+    paletteSave.disabled = !app.hasResult || app.palette.length === 0 || app.exportBusy;
+  }
+  if (paletteManagerSave) {
+    paletteManagerSave.disabled = !app.hasResult || app.palette.length === 0 || app.exportBusy;
+  }
+}
+
+/** @param {import('./core/palettes/library.js').SavedPalette[]} next */
+function persistSavedPalettes(next) {
+  saveSavedPaletteRecord({ version: SAVED_PALETTE_VERSION, palettes: next });
+  savedPalettes = next;
+}
+
+/** @returns {string[]} */
+function currentStoredColors() {
+  return storedColorsFromPalette(app.palette);
+}
+
+/** @returns {import('./core/palettes/library.js').SavedPalette|null} */
+function currentSavedPalette() {
+  // In Extract the working palette is the extracted one, not the Map target that
+  // happens to remain selected in the hidden selector.
+  if (mode !== 'map') return null;
+  const value = paletteSelect?.value ?? '';
+  if (!value.startsWith('user-')) return null;
+  return findSavedPaletteById(savedPalettes, value);
+}
+
+/**
+ * @param {import('./core/palettes/library.js').SavedPalette|null} selected
+ * @param {import('./core/palettes/library.js').SavedPalette|null} duplicate
+ * @returns {string}
+ */
+function defaultSavePaletteName(selected, duplicate) {
+  if (selected) return selected.name;
+  if (duplicate) return duplicate.name;
+  if (mode === 'map' && fixedName) {
+    return t('palette.defaultNameCopy', { name: fixedName }).slice(0, 60);
+  }
+  if (app.name && app.name !== 'image') {
+    const stem = app.name.replace(/\.[^.]+$/, '') || app.name;
+    return t('palette.defaultNameImage', { name: stem }).slice(0, 60);
+  }
+  return t('palette.defaultNameNew', { number: savedPalettes.length + 1 });
+}
+
+/** @param {string} message */
+function showPaletteSaveError(message) {
+  if (paletteSaveError) {
+    paletteSaveError.textContent = message;
+    paletteSaveError.hidden = false;
+  }
+  paletteSaveName?.focus();
+}
+
+function clearPaletteSaveError() {
+  if (!paletteSaveError) return;
+  paletteSaveError.textContent = '';
+  paletteSaveError.hidden = true;
+}
+
+function closePaletteSaveDialog() {
+  if (paletteSaveDialog?.open) paletteSaveDialog.close('close');
+  clearPaletteSaveError();
+}
+
+function openPaletteSaveDialog() {
+  if (!paletteSaveDialog || paletteSaveDialog.open) return;
+  if (!app.hasResult || app.palette.length === 0) return;
+  let colors;
+  try {
+    colors = currentStoredColors();
+  } catch (error) {
+    toast(localizeError(error), 'error');
+    return;
+  }
+  const selected = currentSavedPalette();
+  const duplicate = findSavedPaletteByColors(savedPalettes, colors);
+  const dirty = Boolean(selected) && !samePaletteColors(colors, selected.colors);
+  clearPaletteSaveError();
+  if (paletteSaveName) {
+    paletteSaveName.value = defaultSavePaletteName(selected, duplicate);
+    paletteSaveName.disabled = false;
+  }
+  if (paletteSaveHint) {
+    if (selected && !dirty) {
+      paletteSaveHint.textContent = t('palette.saveHintAlready', { name: selected.name });
+    } else if (selected && dirty) {
+      paletteSaveHint.textContent = t('palette.saveHintDirty');
+    } else if (duplicate) {
+      paletteSaveHint.textContent = t('palette.saveHintAlready', { name: duplicate.name });
+    } else {
+      paletteSaveHint.textContent = t('palette.saveHintLocal');
+    }
+  }
+  if (paletteSaveUpdate) {
+    paletteSaveUpdate.hidden = !(selected && dirty);
+    if (selected && dirty) {
+      paletteSaveUpdate.textContent = t('palette.updateNamed', { name: selected.name });
+    }
+  }
+  if (paletteSaveNew) {
+    paletteSaveNew.disabled = Boolean(duplicate);
+    paletteSaveNew.textContent = selected ? t('palette.saveNewAs') : t('palette.saveNew');
+  }
+  paletteSaveDialog.showModal();
+  paletteSaveName?.focus();
+  paletteSaveName?.select();
+}
+
+function saveNewPaletteFromDialog() {
+  if (!paletteSaveDialog?.open || paletteSaveNew?.disabled) return;
+  const name = paletteSaveName?.value ?? '';
+  let result;
+  try {
+    const colors = currentStoredColors();
+    result = addSavedPalette(savedPalettes, name, colors);
+    if (result.changed) persistSavedPalettes(result.palettes);
+  } catch (error) {
+    showPaletteSaveError(localizeError(error));
+    return;
+  }
+  const palette = result.palette;
+  if (mode === 'map') {
+    paletteState.customOption = null;
+    renderPaletteOptions(palette.id);
+    if (paletteSelect) paletteSelect.value = palette.id;
+    fixedColors = app.palette.map((entry) => ({ ...entry.color }));
+    fixedName = palette.name;
+    paletteEditor.setPaletteStatus(palette.name, app.palette.length);
+  } else {
+    renderPaletteOptions(paletteSelect?.value);
+  }
+  closePaletteSaveDialog();
+  if (result.existing) {
+    toastKey('toast.paletteAlreadySaved', { name: palette.name }, 'success');
+  } else {
+    toastKey(
+      'toast.paletteSaved',
+      {
+        name: palette.name,
+        countLabel: countLabel('count.colors', palette.colors.length),
+      },
+      'success',
+    );
+  }
+  refreshPaletteManager();
+  sessionUrl?.syncUrlState();
+}
+
+function updateSavedPaletteFromDialog() {
+  if (!paletteSaveDialog?.open) return;
+  const selected = currentSavedPalette();
+  if (!selected) return;
+  const name = paletteSaveName?.value ?? '';
+  let result;
+  try {
+    const colors = currentStoredColors();
+    result = updateSavedPalette(savedPalettes, selected.id, name, colors);
+    persistSavedPalettes(result.palettes);
+  } catch (error) {
+    showPaletteSaveError(localizeError(error));
+    return;
+  }
+  const palette = result.palette;
+  renderPaletteOptions(palette.id);
+  if (paletteSelect) paletteSelect.value = palette.id;
+  fixedColors = app.palette.map((entry) => ({ ...entry.color }));
+  fixedName = palette.name;
+  paletteEditor.setPaletteStatus(palette.name, app.palette.length);
+  closePaletteSaveDialog();
+  toastKey(
+    'toast.paletteUpdated',
+    {
+      name: palette.name,
+      countLabel: countLabel('count.colors', palette.colors.length),
+    },
+    'success',
+  );
+  refreshPaletteManager();
+  sessionUrl?.syncUrlState();
+}
+
+function refreshPaletteManager() {
+  if (!paletteManagerList) return;
+  paletteManagerList.replaceChildren();
+  const hasSaved = savedPalettes.length > 0;
+  if (paletteManagerEmpty) paletteManagerEmpty.hidden = hasSaved;
+  if (paletteManagerClear) paletteManagerClear.disabled = !hasSaved;
+  updatePaletteSaveButton();
+  if (!hasSaved) return;
+  for (const palette of savedPalettes) {
+    const row = document.createElement('div');
+    row.className = 'peiq-saved-row';
+    const swatches = document.createElement('span');
+    swatches.className = 'peiq-saved-swatches';
+    swatches.setAttribute('aria-hidden', 'true');
+    const visible = palette.colors.slice(0, 12);
+    for (const color of visible) {
+      const swatch = document.createElement('span');
+      swatch.className = 'peiq-saved-swatch';
+      swatch.style.setProperty('--swatch', formatHex(parseHex(color)));
+      swatches.append(swatch);
+    }
+    if (palette.colors.length > visible.length) {
+      const more = document.createElement('span');
+      more.className = 'peiq-saved-more';
+      more.textContent = `+${palette.colors.length - visible.length}`;
+      swatches.append(more);
+    }
+    const info = document.createElement('span');
+    info.className = 'peiq-saved-info';
+    const name = document.createElement('span');
+    name.className = 'peiq-saved-name';
+    name.textContent = palette.name;
+    const count = document.createElement('span');
+    count.className = 'peiq-saved-count';
+    count.textContent = countLabel('count.colors', palette.colors.length);
+    info.append(name, count);
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'peiq-btn peiq-btn--small';
+    remove.textContent = t('palette.remove');
+    remove.setAttribute('aria-label', t('palette.removeSavedAria', { name: palette.name }));
+    remove.addEventListener('click', () =>
+      openPaletteDeleteDialog({ kind: 'remove', id: palette.id, name: palette.name }),
+    );
+    row.append(swatches, info, remove);
+    paletteManagerList.append(row);
+  }
+}
+
+function openPaletteManagerDialog() {
+  if (!paletteManagerDialog || paletteManagerDialog.open) return;
+  refreshPaletteManager();
+  paletteManagerDialog.showModal();
+}
+
+/**
+ * @param {{ kind:'clear' } | { kind:'remove', id:string, name:string }} target
+ */
+function openPaletteDeleteDialog(target) {
+  if (!paletteDeleteDialog) return;
+  pendingPaletteDelete = target;
+  if (paletteDeleteDialog.open) return;
+  if (target.kind === 'clear') {
+    if (paletteDeleteTitle) paletteDeleteTitle.textContent = t('palette.clearAllTitle');
+    if (paletteDeleteText) {
+      paletteDeleteText.textContent = t('palette.clearAllText', {
+        count: savedPalettes.length,
+      });
+    }
+    if (paletteDeleteConfirm) paletteDeleteConfirm.textContent = t('palette.clearAllConfirm');
+  } else {
+    if (paletteDeleteTitle) paletteDeleteTitle.textContent = t('palette.removeSavedTitle');
+    if (paletteDeleteText) {
+      paletteDeleteText.textContent = t('palette.removeSavedText', { name: target.name });
+    }
+    if (paletteDeleteConfirm) paletteDeleteConfirm.textContent = t('palette.remove');
+  }
+  paletteDeleteDialog.returnValue = '';
+  paletteDeleteDialog.showModal();
+}
+
+/** @param {string} [name] */
+function makeCurrentEphemeralRestored(name) {
+  const colors = app.palette.map((entry) => ({ ...entry.color }));
+  const label = name || fixedName || t('palette.restoredSession');
+  importedColors = colors;
+  importedName = label;
+  fixedColors = colors;
+  fixedName = label;
+  paletteEditor.setCustomPaletteOption('restored', label, colors.length);
+  renderPaletteOptions('imported');
+  if (paletteSelect) paletteSelect.value = 'imported';
+  paletteEditor.setPaletteStatus(label, colors.length);
+}
+
+function performPaletteDelete() {
+  const target = pendingPaletteDelete;
+  pendingPaletteDelete = null;
+  if (!target) return;
+  if (target.kind === 'clear') {
+    if (savedPalettes.length === 0) return;
+    const selectedWasSaved =
+      mode === 'map' && Boolean(paletteSelect?.value.startsWith('user-'));
+    const selectedName = selectedWasSaved
+      ? currentSavedPalette()?.name ?? fixedName
+      : '';
+    try {
+      clearSavedPaletteRecord();
+    } catch (error) {
+      toast(localizeError(error), 'error');
+      return;
+    }
+    savedPalettes = [];
+    if (selectedWasSaved) {
+      makeCurrentEphemeralRestored(selectedName);
+    } else {
+      renderPaletteOptions(paletteSelect?.value);
+    }
+    toastKey('toast.savedPalettesCleared', {}, 'success');
+    refreshPaletteManager();
+    sessionUrl?.syncUrlState();
+    return;
+  }
+  const palette = findSavedPaletteById(savedPalettes, target.id);
+  if (!palette) return;
+  const next = removeSavedPalette(savedPalettes, target.id);
+  try {
+    persistSavedPalettes(next);
+  } catch (error) {
+    toast(localizeError(error), 'error');
+    return;
+  }
+  const selectedWasSaved = mode === 'map' && paletteSelect?.value === target.id;
+  if (selectedWasSaved) {
+    makeCurrentEphemeralRestored(palette.name);
+  } else {
+    renderPaletteOptions(paletteSelect?.value);
+  }
+  toastKey('toast.paletteRemoved', { name: palette.name }, 'success');
+  refreshPaletteManager();
+  sessionUrl?.syncUrlState();
+}
+
+/**
+ * Restore the target palette selection from a session record. Saved palettes are local,
+ * so a deleted record or an old imported session falls back to the session's colors as
+ * an ephemeral restored option instead of dropping the palette.
+ *
+ * @param {any} restore
+ */
+function restorePaletteSelection(restore) {
+  if (!paletteSelect || !restore?.paletteValue) return;
+  paletteState.customOption = null;
+  renderPaletteOptions(BUILTIN_PALETTES[0]?.id ?? 'pico-8');
+  const requested = String(restore.paletteValue);
+  const saved = requested.startsWith('user-')
+    ? findSavedPaletteById(savedPalettes, requested)
+    : null;
+  const exists = [...paletteSelect.options].some((option) => option.value === requested);
+  if (requested !== 'imported' && exists) {
+    paletteSelect.value = requested;
+    if (saved) {
+      fixedName = saved.name;
+    } else {
+      const builtin = BUILTIN_PALETTES.find((palette) => palette.id === requested);
+      if (builtin) fixedName = builtin.name;
+    }
+    return;
+  }
+  const name = restore.paletteName || t('palette.restoredSession');
+  importedColors = app.palette.map((entry) => ({ ...entry.color }));
+  importedName = name;
+  fixedName = name;
+  paletteEditor.setCustomPaletteOption('restored', name, app.palette.length);
+  renderPaletteOptions('imported');
+  if (paletteSelect) paletteSelect.value = 'imported';
 }
 
 async function processPreview() {
@@ -950,6 +1418,7 @@ async function loadFile(file, restore = null) {
     app.reduced = null;
     app.palette = [];
     app.hasResult = false;
+    updatePaletteSaveButton();
     paletteEditor.resetPaletteEdits();
     settingsBaseline = null;
     settingsPushed = false;
@@ -967,39 +1436,11 @@ async function loadFile(file, restore = null) {
       if (mode === 'map') {
         fixedColors = app.palette.map((entry) => ({ ...entry.color }));
       }
-      if (restore.paletteValue && paletteSelect) {
-        let option = /** @type {HTMLOptionElement|null} */ (
-          [...paletteSelect.options].find((candidate) => candidate.value === restore.paletteValue) ?? null
-        );
-        if (!option && restore.paletteValue === 'imported') {
-          option = document.createElement('option');
-          option.value = 'imported';
-          paletteSelect.append(option);
-        }
-        if (option) {
-          paletteSelect.value = restore.paletteValue;
-        }
-        if (restore.paletteValue === 'imported') {
-          paletteEditor.setCustomPaletteOption(
-            'restored',
-            restore.paletteName || t('palette.restoredSession'),
-            app.palette.length,
-          );
-        }
-      }
       // Restore the palette identity together with the colors. Otherwise the next
       // session save would name the restored palette after the built-in selected at
-      // startup, and switching back to "Imported" would have no colors to reload.
-      if (restore.paletteValue === 'imported') {
-        importedColors = app.palette.map((entry) => ({ ...entry.color }));
-        importedName = restore.paletteName || t('palette.restoredSession');
-        fixedName = importedName;
-      } else if (restore.paletteValue) {
-        const builtin = BUILTIN_PALETTES.find(
-          (palette) => palette.id === restore.paletteValue,
-        );
-        if (builtin) fixedName = builtin.name;
-      }
+      // startup, and switching back to a saved or imported option would reload the
+      // wrong colors.
+      restorePaletteSelection(restore);
       paletteEditor.setPaletteStatus(
         restore.paletteName || t('palette.restoredSession'),
         app.palette.length,
@@ -1198,10 +1639,13 @@ function refreshDynamicUi() {
     refreshStatus();
   }
   refreshDownloadLinks();
+  renderPaletteOptions(paletteSelect?.value);
+  updatePaletteSaveButton();
   paletteEditor.renderCurrentPalette();
   paletteEditor.updatePaletteEditor();
   paletteEditor.renderPaletteStatus();
   paletteEditor.renderCustomPaletteOption();
+  if (paletteManagerDialog?.open) refreshPaletteManager();
   sessionUrl?.renderStatus();
   renderOriginalLabels();
   updateResizeUi();
@@ -1398,35 +1842,86 @@ paletteInput?.addEventListener('change', async () => {
     const bytes = isPng ? new Uint8Array(await file.arrayBuffer()) : undefined;
     const text = isPng ? undefined : await file.text();
     const parsed = await parsePaletteFile({ name: file.name, text, bytes });
+    const name = parsed.name || file.name;
     importedColors = parsed.colors;
-    importedName = parsed.name || file.name;
+    importedName = name;
+    const storedColors = parsed.colors.map((color) => storedColor(color));
 
-    if (paletteSelect) {
-      let option = /** @type {HTMLOptionElement|null} */ (
-        paletteSelect.querySelector('option[value="imported"]')
-      );
-      if (!option) {
-        option = document.createElement('option');
-        option.value = 'imported';
-        paletteSelect.append(option);
-      }
-      paletteEditor.setCustomPaletteOption('imported', importedName, importedColors.length);
-      paletteSelect.value = 'imported';
+    /** @type {import('./core/palettes/library.js').SavedPalette|null} */
+    let saved = null;
+    /** @type {boolean} */
+    let existing = false;
+    /** @type {unknown} */
+    let saveError = null;
+    try {
+      const result = addSavedPalette(savedPalettes, name, storedColors);
+      if (result.changed) persistSavedPalettes(result.palettes);
+      saved = result.palette;
+      existing = result.existing;
+    } catch (error) {
+      saveError = error;
     }
 
+    if (saved) {
+      paletteState.customOption = null;
+      renderPaletteOptions(saved.id);
+      if (paletteSelect) paletteSelect.value = saved.id;
+      loadTargetPalette(saved.id);
+      setMode('map');
+      toastKey(
+        existing ? 'toast.paletteLoaded' : 'toast.paletteLoadedSaved',
+        {
+          name: saved.name,
+          countLabel: countLabel('count.colors', saved.colors.length),
+        },
+        'success',
+      );
+      refreshPaletteManager();
+      return;
+    }
+
+    // Saving is unavailable or the name collides; keep the working palette ephemeral
+    // so the import still works for this session and say why it was not stored.
+    paletteEditor.setCustomPaletteOption('imported', name, parsed.colors.length);
+    renderPaletteOptions('imported');
+    if (paletteSelect) paletteSelect.value = 'imported';
     loadTargetPalette('imported');
     setMode('map');
     toastKey(
-      'toast.paletteLoaded',
+      'toast.paletteLoadedUnsaved',
       {
-        name: importedName,
-        countLabel: countLabel('count.colors', importedColors.length),
+        name,
+        detail: localizeError(saveError),
       },
-      'success',
+      'error',
     );
   } catch (error) {
     toast(localizeError(error), 'error');
   }
+});
+
+paletteSave?.addEventListener('click', openPaletteSaveDialog);
+managePalettes?.addEventListener('click', openPaletteManagerDialog);
+paletteSaveCancel?.addEventListener('click', closePaletteSaveDialog);
+paletteSaveNew?.addEventListener('click', saveNewPaletteFromDialog);
+paletteSaveUpdate?.addEventListener('click', updateSavedPaletteFromDialog);
+paletteSaveForm?.addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (paletteSaveNew && !paletteSaveNew.disabled) saveNewPaletteFromDialog();
+});
+paletteSaveDialog?.addEventListener('close', clearPaletteSaveError);
+paletteSaveName?.addEventListener('input', clearPaletteSaveError);
+paletteManagerClear?.addEventListener('click', () =>
+  openPaletteDeleteDialog({ kind: 'clear' }),
+);
+paletteManagerSave?.addEventListener('click', () => {
+  if (!app.hasResult || app.palette.length === 0) return;
+  if (paletteManagerDialog?.open) paletteManagerDialog.close('save');
+  openPaletteSaveDialog();
+});
+paletteDeleteDialog?.addEventListener('close', () => {
+  if (paletteDeleteDialog.returnValue === 'confirm') performPaletteDelete();
+  pendingPaletteDelete = null;
 });
 
 ditherMethod?.addEventListener('change', () => {

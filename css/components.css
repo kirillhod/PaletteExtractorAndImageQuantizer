@@ -633,6 +633,11 @@
   flex: 0 0 auto;
 }
 
+.peiq-palette-save:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .peiq-palette-preview-open__icon,
 .peiq-palette-preview__close svg {
   width: 18px;
@@ -1133,6 +1138,109 @@ html.peiq-preview-open body {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--peiq-space-2);
+}
+
+.peiq-confirm--wide {
+  width: min(560px, calc(100vw - 32px));
+}
+
+.peiq-confirm__input {
+  width: 100%;
+  margin-bottom: var(--peiq-space-2);
+}
+
+.peiq-confirm__error {
+  margin: 0 0 var(--peiq-space-3);
+  color: var(--peiq-danger-text);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.peiq-saved-list {
+  display: grid;
+  gap: var(--peiq-space-2);
+  max-height: 50vh;
+  margin-bottom: var(--peiq-space-3);
+  overflow: auto;
+}
+
+.peiq-saved-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--peiq-space-2);
+  padding: var(--peiq-space-2);
+  border: 1px solid var(--peiq-border);
+  border-radius: var(--peiq-radius);
+  background: var(--peiq-bg-secondary);
+}
+
+.peiq-saved-info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.peiq-saved-name {
+  overflow: hidden;
+  color: var(--peiq-text-strong);
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.peiq-saved-count {
+  color: var(--peiq-text-secondary);
+  font-size: 0.75rem;
+}
+
+.peiq-saved-swatches {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+
+.peiq-saved-swatch {
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--peiq-border);
+  border-radius: 3px;
+  background: var(--swatch, var(--peiq-bg));
+}
+
+.peiq-saved-more {
+  color: var(--peiq-text-secondary);
+  font-size: 0.75rem;
+}
+
+.peiq-saved-empty {
+  margin: 0 0 var(--peiq-space-3);
+}
+
+.peiq-saved-clear {
+  margin-right: auto;
+}
+
+.peiq-palette-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--peiq-space-2);
+}
+
+.peiq-palette-save {
+  flex: 0 0 auto;
+}
+
+.peiq-palette-save__icon {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .peiq-palette-editor-slot {

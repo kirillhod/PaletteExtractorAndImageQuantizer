@@ -231,3 +231,34 @@ section numbers below are its original ones.
       compatible. `ALGORITHM_VERSION` stays 5 because no color-assignment rule changed.
 - [x] `APP_VERSION` and `package.json` = `1.9.1`.
 - [x] Annotated tag `v1.9.1` on the version-bump commit.
+
+### v1.10.0
+
+**Changelog**
+
+- Target palette now separates **Built-in** palettes from **My palettes** in this browser.
+- **Load palette file…** saves the imported palette to the local library (deduplicated by
+  color set) and loads it into Map; storage limits or name collisions keep it as a
+  session-only Imported option with a visible warning.
+- **Save palette** in the palette bar stores the current colors, including edits made in
+  Extract, under a chosen name. An edited saved palette offers **Update “Name”** or
+  **Save as new**; identical colors reuse the existing record.
+- **Manage palettes…** lists saved palettes with swatches, removes one, or clears all
+  after confirmation. Removing the selected saved palette keeps its colors as an
+  ephemeral Restored option.
+- Saved palettes live in `localStorage` under `peiq.palettes`, stay local (never in the
+  URL), and survive **Forget saved session**; they hold colors and a name only, not
+  locks, picked markers, undo history, or settings.
+
+- [x] `npm test` 286 passing plus 24 browser checks at 1280x900 and 360x800.
+- [x] Manual browser pass at 1280 px and 360 px, English and Russian: save from Extract,
+      import auto-save, saved option restore after reload, update/save as new, remove
+      selected, clear all, Forget session keeps saved palettes, both themes, keyboard
+      focus, and no horizontal overflow.
+- [x] Refreshed `assets/screenshots/workspace-dark.png` and
+      `assets/screenshots/map-dither-dark.png`; `assets/og-image.png` stays as it was.
+- [x] URL `v=1`, session record v2, palette JSON v1, and export filenames stay
+      compatible; saved palette contents never enter the hash. `ALGORITHM_VERSION` stays 5
+      because no color-assignment rule changed.
+- [x] `APP_VERSION` and `package.json` = `1.10.0`.
+- [x] Annotated tag `v1.10.0` on the version-bump commit.

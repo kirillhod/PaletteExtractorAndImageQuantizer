@@ -17,7 +17,7 @@ Sections: §4, §9, §11, §14.
 ```
 ┌───────────────────────────── UI (DOM, canvas) ─────────────────────────────┐
 │ main.js · controls · canvas-view · palette-view · export-view · tooltips    │
-│ export-controller · picked-markers · session-store · theme · i18n           │
+│ export-controller · picked-markers · session-store · palette-store · theme · i18n │
 └───────────────────────────────────┬────────────────────────────────────────┘
                                     │ postMessage (transferables)
 ┌───────────────────────────────────▼────────────────────────────────────────┐
@@ -52,6 +52,9 @@ inside the worker. See §4.5 and [`algorithms.md`](algorithms.md) §6.11.
 - All color conversions and distance computations go through `core/color.js`.
 - All randomness goes through `core/rng.js`; `Math.random` is forbidden.
 - All sorting with ties uses explicit comparators; no reliance on hash-map order.
+- The saved palette library keeps pure validation, color identity, names, and CRUD in
+  `core/palettes/library.js`; `ui/palette-store.js` is the only module that reads or writes
+  the `peiq.palettes` localStorage record. Core never touches storage.
 
 ### 4.3 Data model (JSDoc, `js/core/types.js`)
 
@@ -265,7 +268,9 @@ Errors carry a human-readable `message` and optional `details`. No silent catch.
 | Invalid `.gpl`/`.pal`/`.json`/`.ase` | Format-specific error with line/offset where possible |
 | Palette strip not 1×N/N×1 | Rejected as “not a palette strip” |
 | Cancelled job | `CANCELLED`; last result stays; no error toast |
-| `localStorage` unavailable/invalid | Fall back to `auto`; no error surfaced |
+| `localStorage` unavailable/invalid (theme) | Fall back to `auto`; no error surfaced |
+| `peiq.palettes` unavailable/invalid | Show an error toast; keep saved palettes empty, do not crash; current palette still works |
+| Saved palette limit (64), duplicate name/colors, or storage quota | Reject the save with a localized message or load the import as a session-only ephemeral palette with a warning |
 | OS theme changes while `auto` | Update the theme live |
 | OS theme changes while manual | Ignore; keep the user’s choice |
 | Theme init before paint | No flash of the wrong theme |
@@ -337,6 +342,7 @@ Legend: **S** = signatures/notes, **T** = required tests.
 | `js/ui/export-controller.js` | Export request ids, progress, worker jobs, palette-file validation, stale-result handling |
 | `js/ui/quality-panel.js` | QA request lifecycle, stats, error map, worst pixels, locale refresh |
 | `js/ui/session-url.js` | URL hash settings, IndexedDB session record, restore, clear, session status |
+| `js/ui/palette-store.js` | localStorage `peiq.palettes` load/save/clear with validation and quota errors |
 | `js/ui/status.js` | Progress, timings, warnings, toasts |
 | `js/ui/tooltips.js` | `?` control hints; fixed bubble, hover/focus/touch, Esc/outside close |
 | `js/ui/learn-view.js` | Contextual popovers, Help drawer, Guide/Shortcuts tabs, references |
@@ -405,6 +411,7 @@ Legend: **S** = signatures/notes, **T** = required tests.
 | `js/core/formats/manifest.js` | QA report + manifest builders | `pipeline.test.js` |
 | `js/core/palettes/builtin.js` | Built-in palette data | `palettes.test.js` |
 | `js/core/palettes/import.js` | Format detection + dispatch | `palettes.test.js` |
+| `js/core/palettes/library.js` | Saved palette validation, color identity, names, ids, CRUD, record parse/serialize | `palette-library.test.js` |
 | `js/core/metrics/index.js` | `computeQuality`: per-pixel ΔE00 stats, p95, top 20, error map | `metrics.test.js` |
 | `js/ui/session-store.js` | IndexedDB read/write/clear for the last image + session state | — |
 | `js/core/session-state.js` | Palette/history/marker cloning and saved-record validation | `session-state.test.js` |

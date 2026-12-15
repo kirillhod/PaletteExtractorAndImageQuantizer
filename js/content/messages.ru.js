@@ -154,6 +154,40 @@ export const RU_MESSAGES = {
   'palette.restoredOption': 'Восстановлено: {name} · {countLabel}',
   'palette.restoredSession': 'Восстановленная сессия',
   'palette.importButton': 'Загрузить файл палитры…',
+  'palette.save': 'Сохранить палитру',
+  'palette.saveTitle': 'Сохранить палитру',
+  'palette.saveText':
+    'Текущие цвета сохраняются в этом браузере и появляются в целевых палитрах в режиме сопоставления.',
+  'palette.saveName': 'Название',
+  'palette.saveNew': 'Сохранить',
+  'palette.saveNewAs': 'Сохранить как новую',
+  'palette.updateNamed': 'Обновить «{name}»',
+  'palette.saveHintLocal':
+    'Хранится в этом браузере. Ссылки не включают сохранённые палитры.',
+  'palette.saveHintAlready': 'Уже сохранено как «{name}».',
+  'palette.saveHintDirty':
+    'Цвета отличаются от сохранённой палитры. Обновите её или сохраните новую.',
+  'palette.defaultNameCopy': '{name} — копия',
+  'palette.defaultNameImage': '{name} — палитра',
+  'palette.defaultNameNew': 'Палитра {number}',
+  'palette.cancel': 'Отмена',
+  'palette.close': 'Закрыть',
+  'palette.manage': 'Управлять палитрами…',
+  'palette.manageAria': 'Управлять сохранёнными палитрами',
+  'palette.manageTitle': 'Сохранённые палитры',
+  'palette.manageText':
+    'Сохранённые палитры остаются в этом браузере отдельно от сессии изображения.',
+  'palette.manageEmpty': 'Сохранённых палитр пока нет.',
+  'palette.manageClear': 'Очистить все',
+  'palette.manageSaveCurrent': 'Сохранить текущую палитру…',
+  'palette.removeSavedAria': 'Удалить сохранённую палитру {name}',
+  'palette.removeSavedTitle': 'Удалить сохранённую палитру?',
+  'palette.removeSavedText':
+    'Удалить «{name}» из сохранённых палитр? Изображение и текущая палитра останутся.',
+  'palette.clearAllTitle': 'Очистить все сохранённые палитры?',
+  'palette.clearAllText':
+    'Удалить все сохранённые палитры ({count}) из этого браузера? Изображение, текущая палитра и сессия останутся.',
+  'palette.clearAllConfirm': 'Очистить все',
 
   'rail.aria': 'Настройки',
   'rail.palette': 'Палитра',
@@ -214,7 +248,9 @@ export const RU_MESSAGES = {
 
   'targetPalette.label': 'Целевая палитра',
   'targetPalette.tooltip':
-    'Фиксированная палитра для режима сопоставления. Она используется как есть; «Загрузить файл палитры» добавляет свои .hex, .gpl, .pal, .json или индексированную PNG-полосу.',
+    'Фиксированная палитра для режима сопоставления. Встроенные палитры показаны отдельно от ваших сохранённых; «Загрузить файл палитры» добавляет свои .hex, .gpl, .pal, .json или индексированную PNG-полосу и сохраняет её здесь.',
+  'targetPalette.builtinGroup': 'Встроенные',
+  'targetPalette.savedGroup': 'Мои палитры',
 
   'transparent.label': 'Прозрачный индекс',
   'transparent.tooltip':
@@ -318,7 +354,7 @@ export const RU_MESSAGES = {
   'session.forget': 'Удалить сохранённую сессию',
   'session.forgetTitle': 'Удалить сохранённую сессию?',
   'session.forgetText':
-    'Из этого браузера будут удалены сохранённые изображение, настройки, палитра и история отмены. Уже сохранённые файлы не затрагиваются.',
+    'Из этого браузера будут удалены сохранённые изображение, настройки, текущая палитра и история отмены. Сохранённые палитры останутся. Уже сохранённые файлы не затрагиваются.',
   'session.cancel': 'Отмена',
   'session.forgetConfirm': 'Удалить',
 
@@ -393,6 +429,13 @@ export const RU_MESSAGES = {
     'Дизеринг распределяет ошибку по соседним пикселям, поэтому небольшие участки могут имитировать цвета, которых в палитре нет.',
   'help.mapP3':
     'Оставьте прозрачный индекс «Нет», чтобы все цвета были видны; выбранный индекс убирает все пиксели с этим цветом.',
+  'help.savedTitle': 'Сохранённые палитры',
+  'help.savedP1':
+    '«Загрузить файл палитры» сохраняет цвета в этом браузере в разделе «Мои палитры». Кнопка сохранения в полосе палитры записывает текущие цвета, включая правки из режима извлечения.',
+  'help.savedP2':
+    'Отредактированную сохранённую палитру можно обновить или сохранить как новую копию. Блокировки, маркеры пипетки и история отмен не входят в сохранённую палитру.',
+  'help.savedP3':
+    'Сохранённые палитры остаются в этом браузере: ссылка их не переносит, а «Удалить сохранённую сессию» их не удаляет. «Управлять палитрами» показывает, удаляет и очищает их отдельно.',
   'help.orderTitle': 'Порядок палитры и предпросмотр',
   'help.orderLead': 'Порядок экспорта меняется, набор цветов — нет.',
   'help.sortTitle': 'Сортировка',
@@ -451,7 +494,7 @@ export const RU_MESSAGES = {
   'help.sessionP2':
     'Ссылка с другими настройками имеет приоритет и извлекает палитру заново.',
   'help.sessionP3':
-    '«Удалить сохранённую сессию» в нижнем колонтитуле удаляет сохранённую копию.',
+    '«Удалить сохранённую сессию» в нижнем колонтитуле удаляет сохранённую копию; сохранённые палитры остаются.',
   'help.shortcutsTitle': 'Сочетания клавиш',
   'help.key': 'Клавиша или жест',
   'help.keyPinch': 'Щипок',
@@ -537,6 +580,16 @@ export const RU_MESSAGES = {
   'toast.paletteBuildFailed': 'Не удалось создать файл палитры: {detail}',
   'toast.paletteValidationFailed': 'Проверка палитры не пройдена: {detail}',
   'toast.paletteLoaded': 'Загружено: {name} · {countLabel}',
+  'toast.paletteLoadedSaved': 'Загружено и сохранено: {name} · {countLabel}',
+  'toast.paletteLoadedUnsaved':
+    'Загружено {name} для этой сессии, но сохранить не удалось: {detail}',
+  'toast.paletteSaved': 'Сохранено: {name} · {countLabel}',
+  'toast.paletteUpdated': 'Обновлено: {name} · {countLabel}',
+  'toast.paletteAlreadySaved': 'Уже сохранено как {name}',
+  'toast.paletteRemoved': 'Удалено: {name}',
+  'toast.savedPalettesCleared': 'Сохранённые палитры очищены.',
+  'toast.paletteLibraryReadFailed':
+    'Не удалось прочитать сохранённые палитры, они проигнорированы: {detail}',
   'toast.sessionUnavailable': 'Сохранённая сессия недоступна: {detail}',
   'toast.sessionRestoreFailed':
     'Не удалось восстановить сохранённое изображение. Загрузите его снова.',
@@ -574,6 +627,19 @@ export const RU_MESSAGES = {
   'error.palettePngCount': 'PNG-палитра должна содержать от 1 до 256 цветов.',
   'error.paletteCount': 'Палитра должна содержать от 1 до 256 цветов.',
   'error.paletteChannel': 'Палитра содержит недопустимый цветовой канал.',
+  'error.savedNameEmpty': 'Введите название палитры.',
+  'error.savedNameLong': 'Название палитры ограничено 60 символами.',
+  'error.savedNameBuiltin': 'Это название уже занято встроенной палитрой.',
+  'error.savedNameDuplicate': 'Сохранённая палитра с таким названием уже есть.',
+  'error.savedLimit':
+    'Список сохранённых палитр заполнен (64). Удалите одну, прежде чем сохранять новую.',
+  'error.savedInvalid': 'Не удалось прочитать данные сохранённых палитр.',
+  'error.savedStorageUnavailable':
+    'Хранилище сохранённых палитр недоступно в этом браузере.',
+  'error.savedStorageFull': 'Хранилище сохранённых палитр заполнено.',
+  'error.savedMissing': 'Этой сохранённой палитры больше нет.',
+  'error.savedColorsExist': 'Эти цвета уже сохранены как другая палитра.',
+  'error.savedColorInvalid': 'Палитра содержит недопустимый сохранённый цвет.',
   'error.gplHeader': 'Это не палитра GIMP (нет заголовка «GIMP Palette»).',
   'error.gplColor': 'Недопустимый цвет GPL: {line}',
   'error.jsonInvalid': 'Недопустимый JSON палитры.',

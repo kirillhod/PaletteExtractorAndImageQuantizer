@@ -133,15 +133,32 @@ becomes the button’s `aria-label`.
   appears in the export result.
 - Map: ten built-in target palettes (PICO-8, Game Boy, C64, ZX Spectrum, EGA, NES, CGA,
   Apple II, MSX, Teletext), "Load palette file…" for `.hex`, `.gpl`, `.pal`, `.json`, and
-  1×N/N×1 PNG strips, transparent index, alpha threshold. Map does not extract colors:
-  the target palette is used as-is and the extractor settings apply only in Extract mode.
-  The hint and the Help section explain that every pixel becomes the nearest color in the
-  target palette and that the right half of the preview is the result. The transparent
-  index defaults to **None** in both modes; choosing one removes that entry from the
-  preview and the indexed/strip output. When the
+  1×N/N×1 PNG strips, transparent index, alpha threshold. The target selector groups
+  built-ins under **Built-in** and user palettes under **My palettes**. Loading a palette
+  file also stores an identical color set once in the saved library; if storage is
+  unavailable, full, or the name collides, the palette still loads for the session through
+  an ephemeral Imported option and the toast says why it was not saved. **Manage palettes…**
+  opens a dialog listing saved palettes with swatches, per-palette remove, and **Clear all**;
+  each destructive action asks for confirmation. Deleting the selected saved palette keeps
+  the current colors as an ephemeral Restored option so the preview does not change.
+  Map does not extract colors: the target palette is used as-is and the extractor settings
+  apply only in Extract mode. The hint and the Help section explain that every pixel becomes
+  the nearest color in the target palette and that the right half of the preview is the
+  result. The transparent index defaults to **None** in both modes; choosing one removes
+  that entry from the preview and the indexed/strip output. When the
   image has transparency and no index is chosen, indexed export reserves the cheapest
   entry and names it in the export result. A restored session keeps the target palette name
-  it showed, including imported files.
+  it showed, including saved or imported files.
+- Saved palettes are separate from the image session, live in `localStorage` under
+  `peiq.palettes`, and hold only colors (alpha preserved) and a name. Locks, picked markers,
+  undo history, transparent index, dither, and resize settings are not part of a saved
+  palette. Names are trimmed, unique, and cannot shadow a built-in name; an identical color
+  set reuses the existing record. `Save palette` in the palette bar stores the current
+  colors in their current order, including edits made in Extract. For an edited saved
+  palette the dialog offers **Update “Name”** or **Save as new**; identical colors disable
+  the new-save action. Saving from Map selects the new or updated saved palette; saving
+  from Extract leaves the selector and current mode alone. **Forget saved session** keeps
+  saved palettes; clearing the browser library is a separate confirmed action.
 - Palette order bar: source / manual / hue grouped / hue perceptual / lightness /
   perceptual smooth / perceptual color path / perceptual flow; swatches, HEX list, and
   strip export follow it. A direction button next to the select switches hue and
@@ -437,9 +454,10 @@ site. Learning is opt-in, contextual, and dismissible.
 
 **Content and safety**
 
-- Help content: How it works, extraction, output resize, mapping, ordering and preview,
-  picked colors, quality, shareable settings, saved session, shortcuts, references, and
-  credits. There is no long-form Guide, topic tabs, or deep-link routing as of v1.9.0.
+- Help content: How it works, extraction, output resize, mapping and saved palettes,
+  ordering and preview, picked colors, quality, shareable settings, saved session,
+  shortcuts, references, and credits. There is no long-form Guide, topic tabs, or deep-link
+  routing as of v1.9.0.
 - **Forget saved session** is not in the drawer. It sits in the footer next to the
   privacy statement, so it is visible without scrolling; the button opens a native
   confirmation dialog with Cancel focused by default and clears IndexedDB only after the
@@ -467,7 +485,8 @@ site. Learning is opt-in, contextual, and dismissible.
   palette id, dither settings, alpha threshold, transparent index, sort order, and the
   resize settings (`rz`, `rs`, `rv`, `rk`, `rp`).
 - Defaults are omitted; `v=1` versions the format. Image bytes, palette edits, imported
-  palette contents, and QA results are never serialized.
+  or saved palette contents, and QA results are never serialized. Saved and imported
+  palettes remain local; the URL carries only built-in palette ids.
 - User changes rewrite the hash with `history.replaceState`; loading a URL or editing the
   hash restores the controls. A pending transparent index is applied after the palette
   exists.
@@ -486,8 +505,12 @@ site. Learning is opt-in, contextual, and dismissible.
   replace the image, or surface its own decode error afterwards.
 - **Forget saved session** in the footer clears the stored image and state after a
   confirmation dialog; a failed decode, invalid record, unavailable storage, or quota
-  error falls back without trapping the user.
-- Imported palette contents and QA results are not part of the session.
+  error falls back without trapping the user. Saved palettes in `localStorage` stay and
+  are cleared only through **Manage palettes…**.
+- The session stores the selected target palette value and the current palette colors, so
+  a saved palette that was deleted or a legacy imported session restores its colors as an
+  ephemeral Restored option. Saved library records themselves are not duplicated into
+  IndexedDB; QA results are not part of the session.
 
 ### 8.11 Localization
 
