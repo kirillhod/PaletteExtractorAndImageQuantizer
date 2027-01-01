@@ -31,6 +31,18 @@ function clampColorCount(value) {
 }
 
 /**
+ * Parse a typed color-count value while the field is still being edited.
+ * Returns null for partial or out-of-range text that must not change the count yet.
+ * @param {string} text
+ * @returns {number|null}
+ */
+export function acceptedColorCount(text) {
+  const value = Number(text);
+  if (!Number.isFinite(value) || value < MIN_COLORS || value > MAX_COLORS) return null;
+  return Math.round(value);
+}
+
+/**
  * @param {{ onChange:(params:{ method:'popularity'|'median-cut'|'wu'|'octree'|'kmeans', colors:number, space:'oklab'|'srgb' }) => void }} handlers
  */
 export function initControls(handlers) {
@@ -68,10 +80,10 @@ export function initControls(handlers) {
 
   function handleNumberInput() {
     if (!colorsNumber || !colors) return;
-    const value = Number(colorsNumber.value);
     // Leave partial or out-of-range typing alone; clamp when the field commits.
-    if (!Number.isFinite(value) || value < MIN_COLORS || value > MAX_COLORS) return;
-    colors.value = String(Math.round(value));
+    const next = acceptedColorCount(colorsNumber.value);
+    if (next === null) return;
+    colors.value = String(next);
     emit();
   }
 

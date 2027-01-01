@@ -34,7 +34,7 @@ import { createQualityPanel } from './ui/quality-panel.js';
 import { createCanvasView } from './ui/canvas-view.js';
 import { createPalettePicker } from './ui/palette-picker.js';
 import { createStageView } from './ui/stage-view.js';
-import { initControls } from './ui/controls.js';
+import { acceptedColorCount, initControls } from './ui/controls.js';
 import { initDropzone } from './ui/dropzone.js';
 import {
   clearDownloadLinks,
@@ -1914,9 +1914,13 @@ for (const id of ['method', 'space']) {
     ?.addEventListener('change', () => paletteEditor.clearEditsForExtraction());
 }
 for (const id of ['colors', 'colors-number']) {
-  document
-    .getElementById(id)
-    ?.addEventListener('input', () => paletteEditor.clearEditsForExtraction());
+  document.getElementById(id)?.addEventListener('input', (event) => {
+    const target = /** @type {HTMLInputElement|null} */ (event.currentTarget);
+    if (!target) return;
+    // The number field ignores empty, partial, or out-of-range text until commit.
+    if (acceptedColorCount(target.value) === null) return;
+    paletteEditor.clearEditsForExtraction();
+  });
 }
 
 // One history step per gesture: capture the pre-change state on interaction start,
