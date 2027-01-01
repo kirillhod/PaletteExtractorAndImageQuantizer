@@ -325,12 +325,12 @@ Legend: **S** = signatures/notes, **T** = required tests.
 |---|---|
 | `js/main.js` | Bootstrap, worker wiring, preview/render, control and mode wiring |
 | `js/theme-init.js` | Classic `<head>` script: resolve `peiq.theme`, `peiq.rail`, and `peiq.locale` before paint, set theme, rail, and language attributes |
-| `js/ui/dom.js` | `el()`, `$`, `$$`, `debounce()`, `copyText()`; no framework |
+| `js/ui/dom.js` | `el()`, `debounce()`, `copyText()`; no framework |
 | `js/ui/theme.js` | 3-state toggle, matchMedia listener, persistence, meta theme-color |
 | `js/ui/rail.js` | Settings-rail collapse toggle, persistence, announcement, locale refresh |
 | `js/ui/i18n.js` | Locale resolution, static `data-i18n` application, change events, error/detail localization |
 | `js/ui/dropzone.js` | File picker/drag/paste; decode + downscale preview |
-| `js/ui/controls.js` | Extract/Map/Dither/Order controls; presets |
+| `js/ui/controls.js` | Extract/Map/Dither/Order controls |
 | `js/ui/canvas-view.js` | Render, zoom/pan, divider, original/error/swap views |
 | `js/ui/palette-view.js` | Swatches, reorder, lock, add/remove, copy hex, import |
 | `js/ui/palette-editor.js` | Strip and editor controls, selection, undo/redo history, transparent index, status |
@@ -345,8 +345,9 @@ Legend: **S** = signatures/notes, **T** = required tests.
 | `js/ui/palette-store.js` | localStorage `peiq.palettes` load/save/clear with validation and quota errors |
 | `js/ui/status.js` | Progress, timings, warnings, toasts |
 | `js/ui/tooltips.js` | `?` control hints; fixed bubble, hover/focus/touch, Esc/outside close |
-| `js/ui/learn-view.js` | Contextual popovers, Help drawer, Guide/Shortcuts tabs, references |
-| `js/ui/shortcuts.js` | Keyboard map; opens the Help drawer’s Shortcuts tab |
+| `js/ui/learn-view.js` | Contextual popovers, Help drawer, Guide sections, references |
+| `js/ui/shortcuts.js` | Keyboard map; jumps to the Help shortcut section |
+| `js/ui/stage-view.js` | Canvas full-screen/hidden stage state wiring |
 
 ### Content
 
@@ -386,7 +387,10 @@ Legend: **S** = signatures/notes, **T** = required tests.
 | `js/core/palette.js` | `createPalette`, `addPaletteEntry`, `updatePaletteEntry`, `removePaletteEntry`, `movePaletteEntry`, `setPaletteLock`, `sortPalette`, `paletteHexList`, `paletteHash` | `palette.test.js` |
 | `js/core/preview-bg.js` | `normalizePreviewBackground`, `DEFAULT_PREVIEW_BACKGROUND`, gray presets; no DOM | `preview-bg.test.js` |
 | `js/core/palette-order.js` | Deterministic CIEDE2000 perceptual orders (`perceptual`, `perceptual-path`, `perceptual-flow`) | `palette-order.test.js` |
+| `js/core/preview-layout.js` | Palette preview layout and caption geometry helpers; no DOM | `preview-layout.test.js` |
 | `js/core/preview-size.js` | `previewSize(width, height)`, `PREVIEW_FULL_PIXELS`: area-budgeted preview scaling; no DOM | `preview-size.test.js` |
+| `js/core/stage-view.js` | Stage view-state normalization (normal/max/hidden); no DOM | `stage-view.test.js` |
+| `js/core/zoom.js` | Zoom factor bounds and stepping; no DOM | `zoom.test.js` |
 | `js/core/resize.js` | `resizeTarget(source, side, value)` and `resizeImage(image, target, kernel)`; area or nearest, downscale only | `resize.test.js` |
 | `js/core/picked-markers.js` | Picked-color marker map serialization, validation, and cloning | `picked-markers.test.js` |
 | `js/core/map.js` | `buildMapper`, `buildExactMap`, `mapPixels`, `mapIndices`, `indicesToRgba` | `map.test.js` |
@@ -417,7 +421,7 @@ Legend: **S** = signatures/notes, **T** = required tests.
 | `js/core/session-state.js` | Palette/history/marker cloning and saved-record validation | `session-state.test.js` |
 | `js/core/url-state.js` | Versioned hash encode/decode for settings; no image data | `url-state.test.js` |
 | `js/core/view-offsets.js` | Center-preserving offsets when the canvas frame resizes without a refit | `view-offsets.test.js` |
-| `js/core/pipeline.js` | `runPipeline(job)` stage composition | `pipeline.test.js`, `determinism.test.js` |
+| `js/core/pipeline.js` | `runPreview`, `exportStrip`, `exportReduced`, `exportIndexed` stage composition | `pipeline.test.js`, `pipeline-m2.test.js`, `pipeline-resize.test.js` |
 | `js/core/log.js` | Optional debug logger; disabled in production | — |
 
 ### Assets and tools

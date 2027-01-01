@@ -217,9 +217,6 @@ declares its own favicon for browser tabs and bookmarks.
 | Apple II | 16 | AppleWin low-resolution palette; grays 5 and 10 share a value | Values in Appendix C |
 | MSX | 16 | TMS9918A fixed palette; index 0 is transparent | Values in Appendix C |
 | Teletext | 8 | Level 1 full-intensity colors | Values in Appendix C |
-| Grayscale 4/8/16 | generated | 0..255 even steps | Generated |
-| 1-bit | 2 | `#000000`, `#ffffff` | Generated |
-| RGB332 | 256 | 3/3/2 bit levels | Generated |
 
 The NES pack uses the NESdev 2C02G reference palette and folds its repeated black and
 white outputs, so it holds the 54 distinct colors rather than all 64 PPU indices. CGA and
@@ -251,7 +248,7 @@ palette files are copied.
 
 The v1.0 scope decision parked these items. Nothing here is release-blocking for `1.0.0`,
 and none starts without a new scope decision and a matching spec update. Statuses are
-current as of `v1.9.0` (2026-12-04); an open row that has a roadmap proposal names it.
+current as of `v1.10.1` (2027-01-01); an open row that has a roadmap proposal names it.
 
 | Item | Status | Why it stays where it is |
 |---|---|---|
@@ -291,7 +288,7 @@ append-only history.
   [`docs/agent/status.md`](../agent/status.md) points at it.
 - An empty table means nothing is known, not that nothing is wrong.
 
-Last reviewed 2026-12-04, after `v1.9.0`.
+Last reviewed 2027-01-01, after `v1.10.1`.
 
 ### 20.1 Known issues
 

@@ -10,9 +10,9 @@ images to fixed palettes, dither, and export validated indexed PNGs, palette str
 reduced PNGs, and `.hex`/`.gpl`/`.json` palette files. Nothing is uploaded. Static GitHub
 Pages; no backend, no accounts, no build step.
 
-**Status:** `0.3.2`; M2 complete. v1.0.0 scope reset (2026-11-14): lean single-image
-handoff. Palette editor, QA metrics, presets, manifests, extra formats, batch, and CLI are
-post-1.0.
+**Status:** `1.10.1`; M6 and the 1.7–1.10 increments are complete, including the palette
+editor, QA metrics, output resize, saved palette library, and palette picker. Presets,
+manifests, extra export formats, batch, and CLI remain post-1.0.
 
 **Agreed identifiers** (do not rename without approval):
 
@@ -104,8 +104,7 @@ Import direction is one-way: `ui → worker → core`. `content` is static data 
 - **Dev server:** `npm run dev` → `http://localhost:5173/` (ES modules do not load over
   `file://`). It binds to all interfaces and prints LAN URLs so a phone on the same
   network can open the tool; `node tools/dev-server.mjs 5173 --host=localhost` keeps it
-  loopback-only. Allow Node.js on private networks in the OS firewall if prompted; the
-  README has the exact Windows inbound rule for TCP 5173.
+  loopback-only. Allow Node.js on private networks in the OS firewall if prompted.
 - **No build step.** The repository root is the site; GitHub Pages serves it directly.
   `.nojekyll` must exist.
 - **Encoding:** UTF-8, LF (enforced by `.gitattributes`). No generated artifacts except
@@ -344,9 +343,9 @@ A change is done only when:
   [`docs/history/decisions.md`](docs/history/decisions.md); closed milestones in
   [`docs/history/milestones.md`](docs/history/milestones.md). The single-file plan is
   archived. Do not duplicate feature lists or counts here.
-- Released `v1.9.0`; M6.3-M6.7, the 1.7.x increments, the 1.8.0 palette handoff, and the
-  1.9.0 output resize are complete. Status and the test count live in
-  `docs/agent/status.md`.
+- Released `v1.10.1`; M6.3-M6.7, the 1.7.x–1.10.x increments, the palette handoff, output
+  resize, saved palette library, and palette picker are complete. Status and the test count
+  live in `docs/agent/status.md`.
 - Next: no active milestone; the scheduled tasks, open proposals, accepted limitations,
   and parked scope live in `docs/agent/status.md` and
   [`docs/spec/product.md`](docs/spec/product.md) §19-§20 — start there when asked what to
