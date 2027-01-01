@@ -1,5 +1,5 @@
 // @ts-check
-import { ERROR_CODES, appError, translatedError } from '../errors.js';
+import { AppError, ERROR_CODES, appError, translatedError } from '../errors.js';
 import { adler32, crc32 } from './crc.js';
 import { inflateZlibSync } from './inflate.js';
 
@@ -172,10 +172,72 @@ async function writeAll(writable, bytes) {
  * Decode a zlib stream (stored, fixed Huffman, or dynamic Huffman).
  * @param {Uint8Array} bytes
  * @param {number} [maxOutput]
+ * @param {(() => void|Promise<void>)|undefined} [checkpoint]
  * @returns {Promise<Uint8Array>}
  */
-export async function inflateZlib(bytes, maxOutput = Infinity) {
-  return inflateZlibSync(bytes, maxOutput);
+export async function inflateZlib(bytes, maxOutput = Infinity, checkpoint) {
+  if (!checkpoint || typeof DecompressionStream !== 'function') {
+    return inflateZlibSync(bytes, maxOutput);
+  }
+  return inflateWithStream(bytes, maxOutput, checkpoint);
+}
+
+/**
+ * Native streaming inflate used by the worker so large IDAT payloads yield between
+ * chunks and can be cancelled. The sync decoder remains the deterministic reference
+ * and the fallback when the platform stream is unavailable.
+ * @param {Uint8Array} bytes
+ * @param {number} maxOutput
+ * @param {() => void|Promise<void>} checkpoint
+ */
+async function inflateWithStream(bytes, maxOutput, checkpoint) {
+  const stream = new DecompressionStream('deflate');
+  const read = async () => {
+    const reader = stream.readable.getReader();
+    /** @type {Uint8Array[]} */
+    const parts = [];
+    let total = 0;
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        if (!value) continue;
+        total += value.length;
+        if (total > maxOutput) {
+          await reader.cancel().catch(() => {});
+          throw appError(ERROR_CODES.DECODE_FAILED, 'DEFLATE output exceeds limit');
+        }
+        parts.push(value);
+        await checkpoint();
+      }
+    } catch (error) {
+      await reader.cancel().catch(() => {});
+      throw error;
+    } finally {
+      reader.releaseLock();
+    }
+    return parts;
+  };
+  const write = async () => {
+    const writer = stream.writable.getWriter();
+    try {
+      await writer.write(bytes);
+      await writer.close();
+    } catch {
+      // A reader cancellation or malformed stream makes the write side reject too;
+      // the read promise carries the useful error.
+    } finally {
+      writer.releaseLock();
+    }
+  };
+  try {
+    const [parts] = await Promise.all([read(), write()]);
+    return concatBytes(parts);
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+    const message = error instanceof Error ? error.message : String(error);
+    throw appError(ERROR_CODES.DECODE_FAILED, message || 'invalid DEFLATE stream');
+  }
 }
 
 /**

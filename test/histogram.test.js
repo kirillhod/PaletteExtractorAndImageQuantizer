@@ -2,8 +2,40 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { buildHistogram, histogramBins } from '../js/core/histogram.js';
+import {
+  buildHistogram,
+  buildHistogramAsync,
+  histogramBins,
+  histogramBinsAsync,
+} from '../js/core/histogram.js';
 import { makeImage } from './helpers.js';
+
+test('async histogram and bin materialization match sync and yield every 64 rows', async () => {
+  const image = makeImage(8, 130, (x, y) => ({
+    r: (x * 31 + y) & 255,
+    g: (y * 2) & 255,
+    b: (x * 17 + y * 3) & 255,
+  }));
+  let histChecks = 0;
+  const asyncHist = await buildHistogramAsync(image, {
+    checkpoint: () => {
+      histChecks++;
+    },
+  });
+  const hist = buildHistogram(image);
+  assert.deepEqual(asyncHist.occupied, hist.occupied);
+  assert.deepEqual([...asyncHist.weight], [...hist.weight]);
+  assert.equal(asyncHist.opaquePixels, hist.opaquePixels);
+  assert.equal(histChecks, 2, '130 rows yield after rows 64 and 128');
+
+  let binChecks = 0;
+  const asyncBins = await histogramBinsAsync(asyncHist, () => {
+    binChecks++;
+  });
+  const bins = histogramBins(hist);
+  assert.deepEqual(asyncBins, bins);
+  assert.equal(binChecks, Math.floor(hist.occupied.length / 64));
+});
 
 test('histogram separates two colors and keeps exact representatives', () => {
   const image = makeImage(2, 1, (x) => (x === 0 ? { r: 255, g: 0, b: 0 } : { r: 0, g: 0, b: 255 }));

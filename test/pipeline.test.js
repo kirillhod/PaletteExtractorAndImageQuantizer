@@ -79,7 +79,7 @@ test('preview and exports honor a cancellation check between stages', async () =
   );
 });
 
-test('preview cancellation is observed inside the mapping row checkpoint', async () => {
+test('preview cancellation is observed inside the async mapper row checkpoint', async () => {
   const image = makeImage(8, 130, (x, y) => ({
     r: (x * 37) & 255,
     g: (y * 5) & 255,
@@ -92,15 +92,17 @@ test('preview cancellation is observed inside the mapping row checkpoint', async
         image,
         params: {
           ...params,
+          mode: 'map',
+          palette: [{ r: 255, g: 0, b: 0 }],
           shouldCancel: () => {
             checks++;
-            return checks >= 5;
+            return checks >= 6;
           },
         },
       }),
     /cancelled/,
   );
-  assert.equal(checks, 5, 'the fifth check is the row checkpoint inside mapping');
+  assert.equal(checks, 6, 'the sixth check is the mapper checkpoint after row chunk 64');
 });
 
 test('preview palette order matches the selected sort order', async () => {

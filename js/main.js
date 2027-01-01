@@ -11,7 +11,7 @@ import {
 } from './core/palette.js';
 import { pickedMarkersFromArray } from './core/picked-markers.js';
 import { previewSize } from './core/preview-size.js';
-import { resizeImage, resizeTarget } from './core/resize.js';
+import { resizeImageAsync, resizeTarget } from './core/resize.js';
 import { URL_DEFAULTS } from './core/url-state.js';
 import { APP_VERSION } from './core/version.js';
 import { BUILTIN_PALETTES } from './core/palettes/builtin.js';
@@ -66,6 +66,11 @@ import {
   loadSavedPaletteRecord,
   saveSavedPaletteRecord,
 } from './ui/palette-store.js';
+
+function yieldToMain() {
+  if (typeof globalThis.scheduler?.yield === 'function') return globalThis.scheduler.yield();
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
 
 const versionLabel = document.getElementById('app-version');
 if (versionLabel) versionLabel.textContent = `· v${APP_VERSION}`;
@@ -731,10 +736,11 @@ async function buildWorkingImage(signature) {
   let working = app.sourcePreview;
   if (enabled) {
     const preview = previewSize(fullTarget.width, fullTarget.height);
-    working = resizeImage(
+    working = await resizeImageAsync(
       app.sourcePreview,
       { width: preview.width, height: preview.height },
       resizeKernel?.value === 'nearest' ? 'nearest' : 'area',
+      yieldToMain,
     );
   }
   if (currentResizeSignature() !== signature) return;

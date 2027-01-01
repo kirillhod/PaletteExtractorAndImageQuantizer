@@ -1,4 +1,5 @@
 // @ts-check
+import { CHECKPOINT_ROWS, runAsync, runSync } from './cooperative.js';
 import { ERROR_CODES, appError, translatedError } from './errors.js';
 import { oklabDistanceSq, rgb8ToOklab } from './color.js';
 
@@ -27,7 +28,7 @@ import { oklabDistanceSq, rgb8ToOklab } from './color.js';
  * @param {{ space?: 'oklab'|'srgb', bits?: number }} [options]
  * @returns {Mapper}
  */
-export function buildMapper(palette, options = {}) {
+function* buildMapperSteps(palette, options) {
   if (palette.length === 0) {
     throw translatedError(
       ERROR_CODES.PALETTE_EMPTY,
@@ -51,6 +52,7 @@ export function buildMapper(palette, options = {}) {
   const mask = (1 << bits) - 1;
 
   let index = 0;
+  let rows = 0;
   for (let r = 0; r < 256; r += step) {
     for (let g = 0; g < 256; g += step) {
       for (let b = 0; b < 256; b += step) {
@@ -91,6 +93,8 @@ export function buildMapper(palette, options = {}) {
           : 0;
         index++;
       }
+      rows++;
+      if (rows % CHECKPOINT_ROWS === 0) yield;
     }
   }
 
@@ -125,6 +129,19 @@ export function buildMapper(palette, options = {}) {
   };
 }
 
+export function buildMapper(palette, options = {}) {
+  return runSync(buildMapperSteps(palette, options));
+}
+
+/**
+ * @param {Palette} palette
+ * @param {{ space?: 'oklab'|'srgb', bits?: number, checkpoint?: () => void|Promise<void> }} [options]
+ * @returns {Promise<Mapper>}
+ */
+export async function buildMapperAsync(palette, options = {}) {
+  return runAsync(buildMapperSteps(palette, options), options.checkpoint);
+}
+
 /**
  * Compatibility wrapper for callers that only need the LUT.
  * @param {Palette} palette
@@ -143,23 +160,28 @@ export function buildNearestLut(palette, options = {}) {
  * @param {{ space?: 'oklab'|'srgb', maxUnique?: number }} [options]
  * @returns {{ map: Map<number, number>, uniqueCount: number } | null}
  */
-export function buildExactMap(image, palette, options = {}) {
+function* buildExactMapSteps(image, palette, options) {
   const space = options.space ?? 'oklab';
   const maxUnique = options.maxUnique ?? 65_536;
   const unique = new Map();
-  const { data } = image;
+  const { data, width } = image;
 
+  let pixels = 0;
   for (let i = 0; i < data.length; i += 4) {
-    if (data[i + 3] === 0) continue;
-    const key = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
-    if (!unique.has(key)) {
-      unique.set(key, true);
-      if (unique.size > maxUnique) return null;
+    if (data[i + 3] !== 0) {
+      const key = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
+      if (!unique.has(key)) {
+        unique.set(key, true);
+        if (unique.size > maxUnique) return null;
+      }
     }
+    pixels++;
+    if (width > 0 && pixels % (width * CHECKPOINT_ROWS) === 0) yield;
   }
 
   const paletteCoords = palette.map((entry) => coordsOf(entry.color, space));
   const map = new Map();
+  let processed = 0;
   for (const key of unique.keys()) {
     const r = (key >> 16) & 0xff;
     const g = (key >> 8) & 0xff;
@@ -175,12 +197,26 @@ export function buildExactMap(image, palette, options = {}) {
       }
     }
     map.set(key, best);
+    processed++;
+    if (processed % CHECKPOINT_ROWS === 0) yield;
   }
 
   return { map, uniqueCount: unique.size };
 }
 
-const CHECKPOINT_ROWS = 64;
+export function buildExactMap(image, palette, options = {}) {
+  return runSync(buildExactMapSteps(image, palette, options));
+}
+
+/**
+ * @param {ImageDataLite} image
+ * @param {Palette} palette
+ * @param {{ space?: 'oklab'|'srgb', maxUnique?: number, checkpoint?: () => void|Promise<void> }} [options]
+ * @returns {Promise<{ map: Map<number, number>, uniqueCount: number } | null>}
+ */
+export async function buildExactMapAsync(image, palette, options = {}) {
+  return runAsync(buildExactMapSteps(image, palette, options), options.checkpoint);
+}
 
 /**
  * @param {ImageDataLite} image
@@ -195,6 +231,38 @@ function mappingContext(image, palette, options) {
   const exact = options.exact === false || palette.length <= 1
     ? null
     : buildExactMap(image, palette, { space });
+  const { data, width, height } = image;
+  if (data.length !== width * height * 4) {
+    throw appError(ERROR_CODES.INVALID_PARAMS, 'image.data length must be width * height * 4');
+  }
+  return {
+    data,
+    width,
+    height,
+    mapper,
+    transparentIndex,
+    alphaThreshold,
+    exact,
+    colors: palette.map((entry) => entry.color),
+  };
+}
+
+/**
+ * @param {ImageDataLite} image
+ * @param {Palette} palette
+ * @param {{ space?: 'oklab'|'srgb', alphaThreshold?: number, transparentIndex?: number, mapper?: Mapper, exact?: boolean, checkpoint?: () => void|Promise<void> }} options
+ */
+async function mappingContextAsync(image, palette, options) {
+  const space = options.space ?? 'oklab';
+  const checkpoint = options.checkpoint;
+  const mapper =
+    options.mapper ?? (await buildMapperAsync(palette, { space, checkpoint }));
+  const transparentIndex = options.transparentIndex ?? -1;
+  const alphaThreshold = options.alphaThreshold ?? 128;
+  const exact =
+    options.exact === false || palette.length <= 1
+      ? null
+      : await buildExactMapAsync(image, palette, { space, checkpoint });
   const { data, width, height } = image;
   if (data.length !== width * height * 4) {
     throw appError(ERROR_CODES.INVALID_PARAMS, 'image.data length must be width * height * 4');
@@ -287,7 +355,7 @@ export function mapPixels(image, palette, options = {}) {
  * @returns {Promise<{ data: Uint8ClampedArray, width: number, height: number, mapper: Mapper }>}
  */
 export async function mapPixelsAsync(image, palette, options = {}) {
-  const context = mappingContext(image, palette, options);
+  const context = await mappingContextAsync(image, palette, options);
   const out = new Uint8ClampedArray(context.data.length);
   const checkpoint = options.checkpoint;
   for (let y = 0; y < context.height; y++) {
@@ -319,7 +387,7 @@ export function mapIndices(image, palette, options = {}) {
  * @returns {Promise<{ indices: Uint8Array, width:number, height:number, mapper: Mapper }>}
  */
 export async function mapIndicesAsync(image, palette, options = {}) {
-  const context = mappingContext(image, palette, options);
+  const context = await mappingContextAsync(image, palette, options);
   const indices = new Uint8Array(context.width * context.height);
   const checkpoint = options.checkpoint;
   for (let y = 0; y < context.height; y++) {
@@ -343,7 +411,7 @@ export async function mapIndicesAsync(image, palette, options = {}) {
  * @param {Palette} palette
  * @param {{ transparentIndex?: number, alphaSource?: Uint8ClampedArray }} [options]
  */
-export function indicesToRgba(indices, width, height, palette, options = {}) {
+function* indicesToRgbaSteps(indices, width, height, palette, options) {
   const transparentIndex = options.transparentIndex ?? -1;
   const alphaSource = options.alphaSource ?? null;
   if (indices.length !== width * height) {
@@ -353,20 +421,43 @@ export function indicesToRgba(indices, width, height, palette, options = {}) {
     throw appError(ERROR_CODES.INVALID_PARAMS, 'alphaSource length must equal width * height * 4');
   }
   const out = new Uint8ClampedArray(width * height * 4);
-  for (let p = 0; p < indices.length; p++) {
-    const index = indices[p];
-    const offset = p * 4;
-    if (index >= palette.length) {
-      throw appError(ERROR_CODES.INVALID_PARAMS, `palette index ${index} is outside the palette`);
+  for (let y = 0; y < height; y++) {
+    const start = y * width;
+    for (let p = start; p < start + width; p++) {
+      const index = indices[p];
+      const offset = p * 4;
+      if (index >= palette.length) {
+        throw appError(ERROR_CODES.INVALID_PARAMS, `palette index ${index} is outside the palette`);
+      }
+      if (index === transparentIndex && transparentIndex >= 0) continue;
+      const color = palette[index].color;
+      out[offset] = color.r;
+      out[offset + 1] = color.g;
+      out[offset + 2] = color.b;
+      out[offset + 3] = alphaSource ? alphaSource[offset + 3] : 255;
     }
-    if (index === transparentIndex && transparentIndex >= 0) continue;
-    const color = palette[index].color;
-    out[offset] = color.r;
-    out[offset + 1] = color.g;
-    out[offset + 2] = color.b;
-    out[offset + 3] = alphaSource ? alphaSource[offset + 3] : 255;
+    if ((y + 1) % CHECKPOINT_ROWS === 0) yield;
   }
   return { data: out, width, height };
+}
+
+export function indicesToRgba(indices, width, height, palette, options = {}) {
+  return runSync(indicesToRgbaSteps(indices, width, height, palette, options));
+}
+
+/**
+ * @param {Uint8Array} indices
+ * @param {number} width
+ * @param {number} height
+ * @param {Palette} palette
+ * @param {{ transparentIndex?: number, alphaSource?: Uint8ClampedArray, checkpoint?: () => void|Promise<void> }} [options]
+ * @returns {Promise<{ data: Uint8ClampedArray, width: number, height: number }>}
+ */
+export async function indicesToRgbaAsync(indices, width, height, palette, options = {}) {
+  return runAsync(
+    indicesToRgbaSteps(indices, width, height, palette, options),
+    options.checkpoint,
+  );
 }
 
 /**

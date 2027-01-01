@@ -1,5 +1,6 @@
 // @ts-check
-import { histogramBins } from '../histogram.js';
+import { CHECKPOINT_ROWS, runAsync, runSync } from '../cooperative.js';
+import { histogramBinsSteps } from '../histogram.js';
 import { oklabToRgb8 } from '../color.js';
 import { binCoords, clampByte, normalizeLimit } from './shared.js';
 
@@ -24,69 +25,101 @@ import { binCoords, clampByte, normalizeLimit } from './shared.js';
  * @param {Histogram} hist
  * @param {{ colors: number, space: 'oklab'|'srgb' }} params
  */
-export function extractMedianCut(hist, params) {
+/**
+ * @param {Histogram} hist
+ * @param {{ colors: number, space: 'oklab'|'srgb' }} params
+ * @returns {Generator<unknown, { r:number, g:number, b:number, weight:number }[], unknown>}
+ */
+function* extractMedianCutSteps(hist, params) {
   const colors = normalizeLimit(params.colors);
   const space = params.space;
-  const bins = histogramBins(hist);
+  const bins = yield* histogramBinsSteps(hist);
   if (bins.length === 0) return [];
   if (bins.length <= colors) {
     return bins.map((bin) => ({ r: bin.r, g: bin.g, b: bin.b, weight: bin.weight }));
   }
 
   /** @type {Box[]} */
-  let boxes = [makeBox(0, bins, space)];
+  let boxes = [yield* makeBoxSteps(0, bins, space)];
   let nextId = 1;
   let guard = 0;
 
   while (boxes.length < colors) {
     const index = bestSplittableIndex(boxes);
     if (index < 0) break;
-    const split = splitBox(boxes[index], space, nextId);
+    const split = yield* splitBoxSteps(boxes[index], space, nextId);
     if (!split) {
       boxes[index].unsplittable = true;
+      yield;
       continue;
     }
     nextId += 2;
     boxes = boxes.slice(0, index).concat(split, boxes.slice(index + 1));
-    if (++guard > 4096) break;
+    if (++guard % CHECKPOINT_ROWS === 0) yield;
+    if (guard > 4096) break;
   }
 
   // If duplicate representatives reduced the count, keep splitting the next best box.
   while (uniqueColors(boxes, space).length < colors) {
     const index = bestSplittableIndex(boxes);
     if (index < 0) break;
-    const split = splitBox(boxes[index], space, nextId);
+    const split = yield* splitBoxSteps(boxes[index], space, nextId);
     if (!split) {
       boxes[index].unsplittable = true;
+      yield;
       continue;
     }
     nextId += 2;
     boxes = boxes.slice(0, index).concat(split, boxes.slice(index + 1));
-    if (++guard > 4096) break;
+    if (++guard % CHECKPOINT_ROWS === 0) yield;
+    if (guard > 4096) break;
   }
 
   return uniqueColors(boxes, space);
 }
 
 /**
+ * Median-cut extraction in the selected working space.
+ * Box choice: largest weighted SSE. Split axis: largest weighted SSE axis.
+ * Split point: weighted median. Deterministic ties by box id, axis, bin id.
+ *
+ * @param {Histogram} hist
+ * @param {{ colors: number, space: 'oklab'|'srgb' }} params
+ */
+export function extractMedianCut(hist, params) {
+  return runSync(extractMedianCutSteps(hist, params));
+}
+
+/**
+ * @param {Histogram} hist
+ * @param {{ colors: number, space: 'oklab'|'srgb' }} params
+ * @param {(() => void|Promise<void>)|undefined} checkpoint
+ */
+export async function extractMedianCutAsync(hist, params, checkpoint) {
+  return runAsync(extractMedianCutSteps(hist, params), checkpoint);
+}
+
+/**
  * @param {number} id
  * @param {HistogramBin[]} bins
  * @param {'oklab'|'srgb'} space
- * @returns {Box}
+ * @returns {Generator<unknown, Box, unknown>}
  */
-function makeBox(id, bins, space) {
+function* makeBoxSteps(id, bins, space) {
   let weight = 0;
   let mx = 0;
   let my = 0;
   let mz = 0;
 
-  for (const bin of bins) {
+  for (let index = 0; index < bins.length; index++) {
+    const bin = bins[index];
     const coords = binCoords(bin, space);
     const w = bin.weight;
     weight += w;
     mx += coords[0] * w;
     my += coords[1] * w;
     mz += coords[2] * w;
+    if ((index + 1) % CHECKPOINT_ROWS === 0) yield;
   }
 
   if (weight > 0) {
@@ -98,7 +131,8 @@ function makeBox(id, bins, space) {
   let sx = 0;
   let sy = 0;
   let sz = 0;
-  for (const bin of bins) {
+  for (let index = 0; index < bins.length; index++) {
+    const bin = bins[index];
     const coords = binCoords(bin, space);
     const w = bin.weight;
     const dx = coords[0] - mx;
@@ -107,6 +141,7 @@ function makeBox(id, bins, space) {
     sx += w * dx * dx;
     sy += w * dy * dy;
     sz += w * dz * dz;
+    if ((index + 1) % CHECKPOINT_ROWS === 0) yield;
   }
 
   return {
@@ -142,9 +177,9 @@ function bestSplittableIndex(boxes) {
  * @param {Box} box
  * @param {'oklab'|'srgb'} space
  * @param {number} nextId
- * @returns {[Box, Box] | null}
+ * @returns {Generator<unknown, [Box, Box] | null, unknown>}
  */
-function splitBox(box, space, nextId) {
+function* splitBoxSteps(box, space, nextId) {
   const axes = [0, 1, 2].sort((a, b) => box.sse[b] - box.sse[a] || a - b);
 
   for (const axis of axes) {
@@ -157,6 +192,7 @@ function splitBox(box, space, nextId) {
     let splitAt = -1;
     for (let i = 0; i < sorted.length - 1; i++) {
       cumulative += sorted[i].weight;
+      if ((i + 1) % CHECKPOINT_ROWS === 0) yield;
       if (cumulative >= total / 2) {
         splitAt = i + 1;
         break;
@@ -165,10 +201,9 @@ function splitBox(box, space, nextId) {
     if (splitAt <= 0 || splitAt >= sorted.length) splitAt = Math.floor(sorted.length / 2);
     if (splitAt <= 0 || splitAt >= sorted.length) continue;
 
-    return [
-      makeBox(nextId, sorted.slice(0, splitAt), space),
-      makeBox(nextId + 1, sorted.slice(splitAt), space),
-    ];
+    const left = yield* makeBoxSteps(nextId, sorted.slice(0, splitAt), space);
+    const right = yield* makeBoxSteps(nextId + 1, sorted.slice(splitAt), space);
+    return [left, right];
   }
 
   return null;

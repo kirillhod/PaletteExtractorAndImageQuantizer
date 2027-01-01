@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { buildHistogram } from '../js/core/histogram.js';
-import { extractPalette } from '../js/core/quantize/index.js';
+import { extractPalette, extractPaletteAsync } from '../js/core/quantize/index.js';
 import { extractImagePalette as extract, makeImage, quadrantsImage, solidImage } from './helpers.js';
 
 const methods = /** @type {const} */ (['wu', 'octree', 'kmeans']);
@@ -132,6 +132,32 @@ test('k-means uses the seed deterministically', () => {
   const a = extract(image, { method: 'kmeans', colors: 3, space: 'oklab', seed: 7, maxIters: 10 });
   const b = extract(image, { method: 'kmeans', colors: 3, space: 'oklab', seed: 7, maxIters: 10 });
   assert.deepEqual(a, b);
+});
+
+test('async extraction matches sync for every method and checkpoints', async () => {
+  const image = makeImage(32, 32, (x, y) => ({
+    r: (x * 8) & 255,
+    g: (y * 8) & 255,
+    b: ((x + y) * 4) & 255,
+  }));
+  const hist = buildHistogram(image);
+  assert.ok(hist.occupied.length > 64, `expected a dense histogram, got ${hist.occupied.length}`);
+  for (const method of ['popularity', 'median-cut', 'wu', 'octree', 'kmeans']) {
+    const params = {
+      method: /** @type {any} */ (method),
+      colors: 8,
+      space: /** @type {const} */ ('oklab'),
+      seed: 3,
+      maxIters: 5,
+    };
+    let checks = 0;
+    const asyncPalette = await extractPaletteAsync(hist, params, () => {
+      checks++;
+    });
+    const palette = extractPalette(hist, params);
+    assert.deepEqual(asyncPalette, palette, `${method} parity`);
+    assert.ok(checks > 0, `${method} yields at least once`);
+  }
 });
 
 test('octree never emits duplicate exact colors', () => {

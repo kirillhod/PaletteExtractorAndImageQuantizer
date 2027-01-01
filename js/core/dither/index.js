@@ -1,5 +1,5 @@
 // @ts-check
-import { buildMapper, mapIndices, mapIndicesAsync } from '../map.js';
+import { buildMapper, buildMapperAsync, mapIndices, mapIndicesAsync } from '../map.js';
 import { ditherErrorDiffusion, ditherErrorDiffusionAsync } from './error-diffusion.js';
 import { ditherOrdered, ditherOrderedAsync } from './ordered.js';
 import { ditherBlueNoise, ditherBlueNoiseAsync } from './blue-noise.js';
@@ -71,8 +71,9 @@ export function ditherPixels(image, palette, options = {}) {
 export async function ditherPixelsAsync(image, palette, options = {}) {
   const space = options.space ?? 'oklab';
   const method = options.method ?? 'none';
-  const mapper = options.mapper ?? buildMapper(palette, { space });
   const checkpoint = options.checkpoint;
+  const mapper =
+    options.mapper ?? (await buildMapperAsync(palette, { space, checkpoint }));
   const common = {
     space,
     strength: options.strength ?? 0.8,

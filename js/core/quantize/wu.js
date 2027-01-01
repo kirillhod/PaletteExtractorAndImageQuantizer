@@ -1,5 +1,6 @@
 // @ts-check
-import { histogramBins } from '../histogram.js';
+import { CHECKPOINT_ROWS, runAsync, runSync } from '../cooperative.js';
+import { histogramBinsSteps } from '../histogram.js';
 import { oklabToRgb8 } from '../color.js';
 import { clampByte, normalizeLimit } from './shared.js';
 
@@ -21,21 +22,16 @@ function index(x, y, z) {
 }
 
 /**
- * Moment-based Wu quantizer over a 3D grid in the selected working space.
- * sRGB uses the 5-bit histogram grid (0..255 in 32 steps); Oklab normalizes the
- * occupied L, a, b ranges onto the same 32 steps. The grid is only a splitting
- * structure; moments use the actual coordinates, and an occupancy prefix keeps
- * floating-point residuals from turning an empty box into a color.
- *
  * @param {Histogram} hist
  * @param {{ colors: number, space: 'oklab'|'srgb' }} params
+ * @returns {Generator<unknown, { r:number, g:number, b:number, weight:number }[], unknown>}
  */
-export function extractWu(hist, params) {
+function* extractWuSteps(hist, params) {
   const colors = normalizeLimit(params.colors);
   const space = params.space;
-  const bins = histogramBins(hist);
+  const bins = yield* histogramBinsSteps(hist);
   if (!bins.length) return [];
-  const bounds = gridBounds(bins, space);
+  const bounds = yield* gridBoundsSteps(bins, space);
 
   const w = new Float64Array(SIZE);
   const sL = new Float64Array(SIZE);
@@ -49,7 +45,8 @@ export function extractWu(hist, params) {
   // exactly, so they never contribute a mean or block the split loop.
   const cells = new Int32Array(SIZE);
 
-  for (const bin of bins) {
+  for (let binIndex = 0; binIndex < bins.length; binIndex++) {
+    const bin = bins[binIndex];
     const { x, y, z, coords } = gridOf(bin, space, bounds);
     const i = index(x + 1, y + 1, z + 1);
     const weight = bin.weight;
@@ -62,16 +59,17 @@ export function extractWu(hist, params) {
     sLL[i] += weight * a * a;
     saa[i] += weight * b * b;
     sbb[i] += weight * c * c;
+    if ((binIndex + 1) % CHECKPOINT_ROWS === 0) yield;
   }
 
-  prefix(w);
-  prefix(sL);
-  prefix(sa);
-  prefix(sb);
-  prefix(sLL);
-  prefix(saa);
-  prefix(sbb);
-  prefix(cells);
+  yield* prefixSteps(w);
+  yield* prefixSteps(sL);
+  yield* prefixSteps(sa);
+  yield* prefixSteps(sb);
+  yield* prefixSteps(sLL);
+  yield* prefixSteps(saa);
+  yield* prefixSteps(sbb);
+  yield* prefixSteps(cells);
 
   const moments = { w, sL, sa, sb, sLL, saa, sbb, cells };
 
@@ -86,7 +84,7 @@ export function extractWu(hist, params) {
   let guard = 0;
 
   while (guard++ < 4096) {
-    const unique = uniqueColors(boxes, moments, space);
+    const unique = yield* uniqueColorsSteps(boxes, moments, space);
     if (unique.length >= colors) break;
 
     let bestIndex = -1;
@@ -104,16 +102,41 @@ export function extractWu(hist, params) {
     if (bestIndex < 0) break;
 
     const box = boxes[bestIndex];
-    const split = splitBox(box, moments, nextId);
+    const split = yield* splitBoxSteps(box, moments, nextId);
     if (!split) {
       box.splittable = false;
+      yield;
       continue;
     }
     nextId += 2;
     boxes = boxes.slice(0, bestIndex).concat(split, boxes.slice(bestIndex + 1));
+    yield;
   }
 
-  return uniqueColors(boxes, moments, space);
+  return yield* uniqueColorsSteps(boxes, moments, space);
+}
+
+/**
+ * Moment-based Wu quantizer over a 3D grid in the selected working space.
+ * sRGB uses the 5-bit histogram grid (0..255 in 32 steps); Oklab normalizes the
+ * occupied L, a, b ranges onto the same 32 steps. The grid is only a splitting
+ * structure; moments use the actual coordinates, and an occupancy prefix keeps
+ * floating-point residuals from turning an empty box into a color.
+ *
+ * @param {Histogram} hist
+ * @param {{ colors: number, space: 'oklab'|'srgb' }} params
+ */
+export function extractWu(hist, params) {
+  return runSync(extractWuSteps(hist, params));
+}
+
+/**
+ * @param {Histogram} hist
+ * @param {{ colors: number, space: 'oklab'|'srgb' }} params
+ * @param {(() => void|Promise<void>)|undefined} checkpoint
+ */
+export async function extractWuAsync(hist, params, checkpoint) {
+  return runAsync(extractWuSteps(hist, params), checkpoint);
 }
 
 /**
@@ -127,7 +150,7 @@ export function extractWu(hist, params) {
  * @param {'oklab'|'srgb'} space
  * @returns {{ L: AxisBounds, a: AxisBounds, b: AxisBounds } | null}
  */
-function gridBounds(bins, space) {
+function* gridBoundsSteps(bins, space) {
   if (space !== 'oklab') return null;
   let minL = Infinity;
   let maxL = -Infinity;
@@ -135,14 +158,15 @@ function gridBounds(bins, space) {
   let maxA = -Infinity;
   let minB = Infinity;
   let maxB = -Infinity;
-  for (const bin of bins) {
-    const { L, a, b } = bin.oklab;
+  for (let i = 0; i < bins.length; i++) {
+    const { L, a, b } = bins[i].oklab;
     if (L < minL) minL = L;
     if (L > maxL) maxL = L;
     if (a < minA) minA = a;
     if (a > maxA) maxA = a;
     if (b < minB) minB = b;
     if (b > maxB) maxB = b;
+    if ((i + 1) % CHECKPOINT_ROWS === 0) yield;
   }
   return { L: axisBounds(minL, maxL), a: axisBounds(minA, maxA), b: axisBounds(minB, maxB) };
 }
@@ -195,8 +219,10 @@ function clampGrid(value) {
 
 /**
  * @param {Float64Array|Int32Array} array
+ * @returns {Generator<unknown, void, unknown>}
  */
-function prefix(array) {
+function* prefixSteps(array) {
+  let rows = 0;
   for (let x = 1; x <= GRID; x++) {
     for (let y = 1; y <= GRID; y++) {
       for (let z = 1; z <= GRID; z++) {
@@ -210,6 +236,8 @@ function prefix(array) {
           array[index(x, y - 1, z - 1)] +
           array[index(x - 1, y - 1, z - 1)];
       }
+      rows++;
+      if (rows % CHECKPOINT_ROWS === 0) yield;
     }
   }
 }
@@ -282,10 +310,12 @@ function boxCellCount(box, m) {
  * @param {{ id:number,x0:number,y0:number,z0:number,x1:number,y1:number,z1:number,splittable:boolean }} box
  * @param {{ w:Float64Array,sL:Float64Array,sa:Float64Array,sb:Float64Array,sLL:Float64Array,saa:Float64Array,sbb:Float64Array,sLa:Float64Array,sLb:Float64Array,sab:Float64Array,cells:Int32Array }} m
  * @param {number} nextId
+ * @returns {Generator<unknown, any, unknown>}
  */
-function splitBox(box, m, nextId) {
+function* splitBoxSteps(box, m, nextId) {
   const base = boxMoments(box, m);
   let best = null;
+  let cuts = 0;
 
   for (let axis = 0; axis < 3; axis++) {
     const lo = axis === 0 ? box.x0 : axis === 1 ? box.y0 : box.z0;
@@ -305,16 +335,18 @@ function splitBox(box, m, nextId) {
       }
       const lm = boxMoments(left, m);
       const rm = boxMoments(right, m);
-      if (lm.weight <= 0 || rm.weight <= 0) continue;
-      const total = lm.variance + rm.variance;
-      if (
-        !best ||
-        total < best.total - 1e-12 ||
-        (Math.abs(total - best.total) <= 1e-12 &&
-          (axis < best.axis || (axis === best.axis && cut < best.cut)))
-      ) {
-        best = { left, right, total, axis, cut };
+      if (lm.weight > 0 && rm.weight > 0) {
+        const total = lm.variance + rm.variance;
+        if (
+          !best ||
+          total < best.total - 1e-12 ||
+          (Math.abs(total - best.total) <= 1e-12 &&
+            (axis < best.axis || (axis === best.axis && cut < best.cut)))
+        ) {
+          best = { left, right, total, axis, cut };
+        }
       }
+      if (++cuts % CHECKPOINT_ROWS === 0) yield;
     }
   }
 
@@ -349,17 +381,20 @@ function meanColor(box, m, space) {
  * @param {{ id:number,x0:number,y0:number,z0:number,x1:number,y1:number,z1:number }[]} boxes
  * @param {{ w:Float64Array,sL:Float64Array,sa:Float64Array,sb:Float64Array,cells:Int32Array }} m
  * @param {'oklab'|'srgb'} space
+ * @returns {Generator<unknown, { r:number,g:number,b:number,weight:number }[], unknown>}
  */
-function uniqueColors(boxes, m, space) {
+function* uniqueColorsSteps(boxes, m, space) {
   /** @type {Map<number, { r:number,g:number,b:number,weight:number }>} */
   const byColor = new Map();
-  for (const box of boxes) {
-    const color = meanColor(box, m, space);
-    if (color.weight <= 0) continue;
-    const key = (color.r << 16) | (color.g << 8) | color.b;
-    const existing = byColor.get(key);
-    if (existing) existing.weight += color.weight;
-    else byColor.set(key, color);
+  for (let i = 0; i < boxes.length; i++) {
+    const color = meanColor(boxes[i], m, space);
+    if (color.weight > 0) {
+      const key = (color.r << 16) | (color.g << 8) | color.b;
+      const existing = byColor.get(key);
+      if (existing) existing.weight += color.weight;
+      else byColor.set(key, color);
+    }
+    if ((i + 1) % CHECKPOINT_ROWS === 0) yield;
   }
   return [...byColor.values()];
 }

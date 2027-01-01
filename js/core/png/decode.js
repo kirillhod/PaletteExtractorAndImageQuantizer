@@ -15,6 +15,7 @@ export const PNG_MAX_PIXELS = MAX_PIXELS;
  * @returns {Promise<{ width:number, height:number, data:Uint8ClampedArray }>}
  */
 export async function decodePng(bytes, options = {}) {
+  const checkpoint = options.checkpoint;
   if (bytes.length > PNG_MAX_BYTES) {
     throw translatedError(ERROR_CODES.FILE_TOO_LARGE, 'PNG file is too large', 'error.fileTooLarge');
   }
@@ -89,7 +90,7 @@ export async function decodePng(bytes, options = {}) {
   if (idatParts.length === 0) {
     throw translatedError(ERROR_CODES.DECODE_FAILED, 'PNG has no IDAT data', 'error.pngIdat');
   }
-  const raw = await inflateZlib(concatBytes(idatParts), expected);
+  const raw = await inflateZlib(concatBytes(idatParts), expected, checkpoint);
   if (raw.length !== expected) {
     throw appError(
       ERROR_CODES.DECODE_FAILED,
@@ -97,7 +98,6 @@ export async function decodePng(bytes, options = {}) {
     );
   }
 
-  const checkpoint = options.checkpoint;
   const pixels = await unfilter(raw, width, height, rowBytes, bpp, checkpoint);
   const data = await toRgba(
     pixels,

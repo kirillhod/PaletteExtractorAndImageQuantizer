@@ -1,8 +1,14 @@
 // @ts-check
-import { buildHistogram } from './histogram.js';
-import { extractPalette } from './quantize/index.js';
+import { buildHistogramAsync } from './histogram.js';
+import { extractPaletteAsync } from './quantize/index.js';
 import { createPalette, sortPalette } from './palette.js';
-import { buildExactMap, buildMapper, indicesToRgba, mapPixelsAsync } from './map.js';
+import {
+  buildExactMapAsync,
+  buildMapperAsync,
+  indicesToRgba,
+  indicesToRgbaAsync,
+  mapPixelsAsync,
+} from './map.js';
 import { ditherPixelsAsync } from './dither/index.js';
 import { resizeImageAsync, resizeTarget } from './resize.js';
 import { encodeIndexedPng, encodeRgbaPng, encodeStripPng } from './png/encode.js';
@@ -51,8 +57,12 @@ async function yieldToEventLoop() {
   await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-/** @param {PipelineParams} params */
+/**
+ * @param {PipelineParams} params
+ * @returns {(() => Promise<void>)|undefined}
+ */
 function rowCheckpoint(params) {
+  if (!params.shouldCancel) return undefined;
   return async () => {
     await yieldToEventLoop();
     assertActive(params);
@@ -71,13 +81,15 @@ export async function runPreview(job) {
   await yieldToEventLoop();
   assertActive(params);
   const t0 = now();
-  const hist = buildHistogram(paletteImage);
+  const hist = await buildHistogramAsync(paletteImage, { checkpoint });
   const t1 = now();
 
   const override = params.paletteOverride?.length ? params.paletteOverride : null;
   const colors =
     override ??
-    (params.mode === 'map' ? (params.palette ?? []) : extractPalette(hist, params));
+    (params.mode === 'map'
+      ? (params.palette ?? [])
+      : await extractPaletteAsync(hist, params, checkpoint));
   const tExtractEnd = now();
   await yieldToEventLoop();
   assertActive(params);
@@ -101,7 +113,10 @@ export async function runPreview(job) {
     palette = sortPalette(palette, /** @type {any} */ (params.sortOrder));
   }
   const t2 = now();
-  const mapper = buildMapper(palette, { space: params.space });
+  const mapper = await buildMapperAsync(palette, {
+    space: params.space,
+    checkpoint,
+  });
   assertActive(params);
   const dither = params.dither ?? {};
   const alphaThreshold = params.alphaThreshold ?? 128;
@@ -129,10 +144,17 @@ export async function runPreview(job) {
     // The index map carries no alpha. Reuse the source coverage so dithering does not
     // paint fully transparent pixels with palette[0] (a real color when no transparent
     // index is reserved) and does not flatten semi-transparent pixels.
-    preview = indicesToRgba(dithered.indices, working.width, working.height, palette, {
-      transparentIndex,
-      alphaSource: working.data,
-    });
+    preview = await indicesToRgbaAsync(
+      dithered.indices,
+      working.width,
+      working.height,
+      palette,
+      {
+        transparentIndex,
+        alphaSource: working.data,
+        checkpoint,
+      },
+    );
   }
   assertActive(params);
   const t3 = now();
@@ -205,7 +227,8 @@ export async function exportStrip(job) {
 export async function exportReduced(job) {
   const { image, params, name } = job;
   assertActive(params);
-  const working = await applyResize(image, params.resize, rowCheckpoint(params));
+  const checkpoint = rowCheckpoint(params);
+  const working = await applyResize(image, params.resize, checkpoint);
   const override = job.palette?.length
     ? job.palette.map((entry) => ({ ...entry.color }))
     : params.paletteOverride;
@@ -228,18 +251,23 @@ export async function exportReduced(job) {
       'error.paletteEmpty',
     );
   }
-  for (let i = 3; i < result.preview.data.length; i += 4) {
-    result.preview.data[i] = working.data[i];
+  for (let y = 0; y < working.height; y++) {
+    const start = y * working.width;
+    for (let x = 0; x < working.width; x++) {
+      const i = (start + x) * 4 + 3;
+      result.preview.data[i] = working.data[i];
+    }
+    if (checkpoint && (y + 1) % 64 === 0) await checkpoint();
   }
   const png = await encodeRgbaPng(
     working.width,
     working.height,
     result.preview.data,
-    { checkpoint: rowCheckpoint(params) },
+    { checkpoint },
   );
   assertActive(params);
-  const decoded = await decodePng(png, { checkpoint: rowCheckpoint(params) });
-  const validation = validateReduced(decoded, result.preview);
+  const decoded = await decodePng(png, { checkpoint });
+  const validation = await validateReduced(decoded, result.preview, checkpoint);
   const warning = resizeWarning(image, working);
   const base = baseName(name);
 
@@ -272,7 +300,8 @@ export async function exportIndexed(job) {
       'error.paletteEmpty',
     );
   }
-  const image = await applyResize(job.image, params.resize, rowCheckpoint(params));
+  const checkpoint = rowCheckpoint(params);
+  const image = await applyResize(job.image, params.resize, checkpoint);
   const alphaThreshold = params.alphaThreshold ?? 128;
   let transparentIndex = params.transparentIndex ?? -1;
   if (
@@ -283,9 +312,12 @@ export async function exportIndexed(job) {
     throw appError(ERROR_CODES.INVALID_PARAMS, 'transparent index is out of range');
   }
 
-  const mapper = buildMapper(palette, { space: params.space });
+  const mapper = await buildMapperAsync(palette, {
+    space: params.space,
+    checkpoint,
+  });
   let autoTransparent = null;
-  if (transparentIndex < 0 && hasTransparency(image, alphaThreshold)) {
+  if (transparentIndex < 0 && (await hasTransparency(image, alphaThreshold, checkpoint))) {
     // An indexed PNG stores transparency only through tRNS, so one palette slot must be
     // reserved. Pick the entry that costs the least: the lowest index no opaque pixel
     // uses, otherwise the least-used index (ties go to the lowest index). The export
@@ -295,9 +327,15 @@ export async function exportIndexed(job) {
       (dither.method ?? 'none') === 'none' || (dither.strength ?? 0.8) === 0;
     const exact =
       usesExact && palette.length > 1
-        ? buildExactMap(image, palette, { space: params.space })
+        ? await buildExactMapAsync(image, palette, { space: params.space, checkpoint })
         : null;
-    const chosen = leastUsedIndex(image, alphaThreshold, mapper, exact);
+    const chosen = await leastUsedIndex(
+      image,
+      alphaThreshold,
+      mapper,
+      exact,
+      checkpoint,
+    );
     transparentIndex = chosen.index;
     autoTransparent = {
       index: chosen.index,
@@ -311,14 +349,20 @@ export async function exportIndexed(job) {
     alphaThreshold,
     transparentIndex,
     mapper,
-    checkpoint: rowCheckpoint(params),
+    checkpoint,
   });
   if (autoTransparent) {
     // Dithering can move a pixel onto the reserved entry even when the nearest-color
     // count put it elsewhere, so the reported count describes the actual file.
     autoTransparent = {
       ...autoTransparent,
-      count: reservedPixelCount(image, dithered.indices, transparentIndex, alphaThreshold),
+      count: await reservedPixelCount(
+        image,
+        dithered.indices,
+        transparentIndex,
+        alphaThreshold,
+        checkpoint,
+      ),
     };
   }
   assertActive(params);
@@ -328,14 +372,23 @@ export async function exportIndexed(job) {
     indices: dithered.indices,
     palette,
     transparentIndex,
-    checkpoint: rowCheckpoint(params),
+    checkpoint,
   });
   assertActive(params);
-  const decoded = await decodePng(png, { checkpoint: rowCheckpoint(params) });
-  const expected = indicesToRgba(dithered.indices, image.width, image.height, palette, {
-    transparentIndex,
-  });
-  const validation = validateIndexed(decoded, expected, palette.length);
+  const decoded = await decodePng(png, { checkpoint });
+  const expected = await indicesToRgbaAsync(
+    dithered.indices,
+    image.width,
+    image.height,
+    palette,
+    { transparentIndex, checkpoint },
+  );
+  const validation = await validateIndexed(
+    decoded,
+    expected,
+    palette.length,
+    checkpoint,
+  );
   const resizeNotice = resizeWarning(job.image, image);
   const base = baseName(name);
   const warnings = [
@@ -391,24 +444,30 @@ function validateStrip(decoded, palette, orientation, transparentIndex) {
 /**
  * @param {{ width:number, height:number, data:Uint8ClampedArray }} decoded
  * @param {{ width:number, height:number, data:Uint8ClampedArray }} expected
- * @returns {{ ok:boolean, detail:string }}
+ * @param {(() => Promise<void>)|undefined} [checkpoint]
+ * @returns {Promise<{ ok:boolean, detail:string }>}
  */
-function validateReduced(decoded, expected) {
+async function validateReduced(decoded, expected, checkpoint) {
   if (decoded.width !== expected.width || decoded.height !== expected.height) {
     return {
       ok: false,
       detail: `decoded ${decoded.width}×${decoded.height}, expected ${expected.width}×${expected.height}`,
     };
   }
-  for (let i = 0; i < expected.data.length; i += 4) {
-    if (
-      decoded.data[i] !== expected.data[i] ||
-      decoded.data[i + 1] !== expected.data[i + 1] ||
-      decoded.data[i + 2] !== expected.data[i + 2] ||
-      decoded.data[i + 3] !== expected.data[i + 3]
-    ) {
-      return { ok: false, detail: `pixel ${i / 4} does not match the reduced output` };
+  for (let y = 0; y < expected.height; y++) {
+    const rowStart = y * expected.width * 4;
+    const rowEnd = rowStart + expected.width * 4;
+    for (let i = rowStart; i < rowEnd; i += 4) {
+      if (
+        decoded.data[i] !== expected.data[i] ||
+        decoded.data[i + 1] !== expected.data[i + 1] ||
+        decoded.data[i + 2] !== expected.data[i + 2] ||
+        decoded.data[i + 3] !== expected.data[i + 3]
+      ) {
+        return { ok: false, detail: `pixel ${i / 4} does not match the reduced output` };
+      }
     }
+    if (checkpoint && (y + 1) % 64 === 0) await checkpoint();
   }
   return { ok: true, detail: `${decoded.width}×${decoded.height} · palette compliant` };
 }
@@ -417,26 +476,32 @@ function validateReduced(decoded, expected) {
  * @param {{ width:number, height:number, data:Uint8ClampedArray }} decoded
  * @param {{ width:number, height:number, data:Uint8ClampedArray }} expected
  * @param {number} paletteSize
- * @returns {{ ok:boolean, detail:string }}
+ * @param {(() => Promise<void>)|undefined} [checkpoint]
+ * @returns {Promise<{ ok:boolean, detail:string }>}
  */
-function validateIndexed(decoded, expected, paletteSize) {
+async function validateIndexed(decoded, expected, paletteSize, checkpoint) {
   if (decoded.width !== expected.width || decoded.height !== expected.height) {
     return { ok: false, detail: 'indexed PNG dimensions do not match' };
   }
-  for (let i = 0; i < decoded.data.length; i += 4) {
-    if (decoded.data[i + 3] !== expected.data[i + 3]) {
-      return { ok: false, detail: `pixel ${i / 4} alpha does not match the index map` };
+  for (let y = 0; y < expected.height; y++) {
+    const rowStart = y * expected.width * 4;
+    const rowEnd = rowStart + expected.width * 4;
+    for (let i = rowStart; i < rowEnd; i += 4) {
+      if (decoded.data[i + 3] !== expected.data[i + 3]) {
+        return { ok: false, detail: `pixel ${i / 4} alpha does not match the index map` };
+      }
+      // RGB under a fully transparent pixel is unspecified by the PNG contract; the
+      // decoder may keep the palette color there. Alpha is the meaningful comparison.
+      if (
+        expected.data[i + 3] !== 0 &&
+        (decoded.data[i] !== expected.data[i] ||
+          decoded.data[i + 1] !== expected.data[i + 1] ||
+          decoded.data[i + 2] !== expected.data[i + 2])
+      ) {
+        return { ok: false, detail: `pixel ${i / 4} does not match the index map` };
+      }
     }
-    // RGB under a fully transparent pixel is unspecified by the PNG contract; the
-    // decoder may keep the palette color there. Alpha is the meaningful comparison.
-    if (
-      expected.data[i + 3] !== 0 &&
-      (decoded.data[i] !== expected.data[i] ||
-        decoded.data[i + 1] !== expected.data[i + 1] ||
-        decoded.data[i + 2] !== expected.data[i + 2])
-    ) {
-      return { ok: false, detail: `pixel ${i / 4} does not match the index map` };
-    }
+    if (checkpoint && (y + 1) % 64 === 0) await checkpoint();
   }
   const bitDepth = paletteSize <= 2 ? 1 : paletteSize <= 4 ? 2 : paletteSize <= 16 ? 4 : 8;
   return { ok: true, detail: `${paletteSize} colors · ${bitDepth}-bit indexed · exact` };
@@ -479,10 +544,17 @@ function resizeWarning(source, output) {
 /**
  * @param {ImageDataLite} image
  * @param {number} alphaThreshold
+ * @param {() => Promise<void>} [checkpoint]
  */
-function hasTransparency(image, alphaThreshold) {
-  for (let i = 3; i < image.data.length; i += 4) {
-    if (image.data[i] < alphaThreshold) return true;
+async function hasTransparency(image, alphaThreshold, checkpoint) {
+  const { data, width, height } = image;
+  for (let y = 0; y < height; y++) {
+    const rowStart = y * width * 4;
+    const rowEnd = rowStart + width * 4;
+    for (let i = rowStart + 3; i < rowEnd; i += 4) {
+      if (data[i] < alphaThreshold) return true;
+    }
+    if (checkpoint && (y + 1) % 64 === 0) await checkpoint();
   }
   return false;
 }
@@ -496,15 +568,21 @@ function hasTransparency(image, alphaThreshold) {
  * @param {number} alphaThreshold
  * @param {import('./map.js').Mapper} mapper
  * @param {{ map: Map<number, number> }|null} exact
- * @returns {{ index: number, count: number }}
+ * @param {() => Promise<void>} [checkpoint]
+ * @returns {Promise<{ index: number, count: number }>}
  */
-function leastUsedIndex(image, alphaThreshold, mapper, exact) {
+async function leastUsedIndex(image, alphaThreshold, mapper, exact, checkpoint) {
   const counts = new Uint32Array(mapper.paletteCoords.length);
-  const { data } = image;
-  for (let i = 0; i < data.length; i += 4) {
-    if (data[i + 3] < alphaThreshold) continue;
-    const key = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
-    counts[exact?.map.get(key) ?? mapper.nearestRgb(data[i], data[i + 1], data[i + 2])]++;
+  const { data, width, height } = image;
+  for (let y = 0; y < height; y++) {
+    const rowStart = y * width * 4;
+    const rowEnd = rowStart + width * 4;
+    for (let i = rowStart; i < rowEnd; i += 4) {
+      if (data[i + 3] < alphaThreshold) continue;
+      const key = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
+      counts[exact?.map.get(key) ?? mapper.nearestRgb(data[i], data[i + 1], data[i + 2])]++;
+    }
+    if (checkpoint && (y + 1) % 64 === 0) await checkpoint();
   }
   let index = 0;
   for (let i = 1; i < counts.length; i++) {
@@ -520,13 +598,26 @@ function leastUsedIndex(image, alphaThreshold, mapper, exact) {
  * @param {Uint8Array} indices
  * @param {number} reservedIndex
  * @param {number} alphaThreshold
- * @returns {number}
+ * @param {() => Promise<void>} [checkpoint]
+ * @returns {Promise<number>}
  */
-function reservedPixelCount(image, indices, reservedIndex, alphaThreshold) {
+async function reservedPixelCount(
+  image,
+  indices,
+  reservedIndex,
+  alphaThreshold,
+  checkpoint,
+) {
   let count = 0;
-  for (let i = 0, p = 0; i < image.data.length; i += 4, p++) {
-    if (image.data[i + 3] < alphaThreshold) continue;
-    if (indices[p] === reservedIndex) count++;
+  const { data, width, height } = image;
+  for (let y = 0; y < height; y++) {
+    const rowStart = y * width;
+    for (let p = rowStart; p < rowStart + width; p++) {
+      const i = p * 4;
+      if (data[i + 3] < alphaThreshold) continue;
+      if (indices[p] === reservedIndex) count++;
+    }
+    if (checkpoint && (y + 1) % 64 === 0) await checkpoint();
   }
   return count;
 }

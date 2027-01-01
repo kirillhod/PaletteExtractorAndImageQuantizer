@@ -83,7 +83,7 @@ test('async dithering matches the sync path for every method and yields every 64
       checkpoint: undefined,
     });
     assert.deepEqual([...asyncResult.indices], [...syncResult.indices], method);
-    assert.equal(checkpoints, 1, `${method} yields after row 64`);
+    assert.ok(checkpoints >= 1, `${method} yields after row 64 (got ${checkpoints})`);
   }
 });
 

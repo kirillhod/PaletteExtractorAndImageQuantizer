@@ -1,5 +1,6 @@
 // @ts-check
-import { histogramBins } from '../histogram.js';
+import { CHECKPOINT_ROWS, runAsync, runSync } from '../cooperative.js';
+import { histogramBinsSteps } from '../histogram.js';
 import { createRng } from '../rng.js';
 import { oklabToRgb8 } from '../color.js';
 import { binCoords, clampByte, normalizeLimit } from './shared.js';
@@ -10,11 +11,12 @@ import { binCoords, clampByte, normalizeLimit } from './shared.js';
  * Deterministic weighted k-means++ over the occupied histogram bins.
  * @param {Histogram} hist
  * @param {{ colors: number, space: 'oklab'|'srgb', seed?: number, maxIters?: number }} params
+ * @returns {Generator<unknown, { r:number, g:number, b:number, weight:number }[], unknown>}
  */
-export function extractKMeans(hist, params) {
+function* extractKMeansSteps(hist, params) {
   const colors = normalizeLimit(params.colors);
   const space = params.space;
-  const bins = histogramBins(hist);
+  const bins = yield* histogramBinsSteps(hist);
   if (!bins.length) return [];
   if (bins.length <= colors) {
     return bins.map((bin) => ({ r: bin.r, g: bin.g, b: bin.b, weight: bin.weight }));
@@ -40,10 +42,11 @@ export function extractKMeans(hist, params) {
       }
       distances[i] = best;
       total += weights[i] * best;
+      if ((i + 1) % CHECKPOINT_ROWS === 0) yield;
     }
 
     if (total <= 0) {
-      const fallback = highestWeightUnchosen(bins, chosen);
+      const fallback = yield* highestWeightUnchosenSteps(bins, chosen);
       if (fallback < 0) break;
       chosen.add(fallback);
       centroids.push(coords[fallback].slice());
@@ -58,10 +61,11 @@ export function extractKMeans(hist, params) {
         picked = i;
         break;
       }
+      if ((i + 1) % CHECKPOINT_ROWS === 0) yield;
     }
-    if (picked < 0) picked = highestWeightUnchosen(bins, chosen);
+    if (picked < 0) picked = yield* highestWeightUnchosenSteps(bins, chosen);
     if (picked < 0 || chosen.has(picked)) {
-      const fallback = highestWeightUnchosen(bins, chosen);
+      const fallback = yield* highestWeightUnchosenSteps(bins, chosen);
       if (fallback < 0) break;
       picked = fallback;
     }
@@ -88,6 +92,7 @@ export function extractKMeans(hist, params) {
       sums[nearest * 3] += coords[i][0] * w;
       sums[nearest * 3 + 1] += coords[i][1] * w;
       sums[nearest * 3 + 2] += coords[i][2] * w;
+      if ((i + 1) % CHECKPOINT_ROWS === 0) yield;
     }
 
     let maxMove = 0;
@@ -103,7 +108,7 @@ export function extractKMeans(hist, params) {
         centroids[k] = next;
       } else {
         // Re-seed an empty cluster at the most under-served bin.
-        const far = farthestBin(coords, weights, centroids);
+        const far = yield* farthestBinSteps(coords, weights, centroids);
         if (far >= 0) {
           centroids[k] = coords[far].slice();
           maxMove = Math.max(maxMove, 1);
@@ -127,6 +132,23 @@ export function extractKMeans(hist, params) {
 }
 
 /**
+ * @param {Histogram} hist
+ * @param {{ colors: number, space: 'oklab'|'srgb', seed?: number, maxIters?: number }} params
+ */
+export function extractKMeans(hist, params) {
+  return runSync(extractKMeansSteps(hist, params));
+}
+
+/**
+ * @param {Histogram} hist
+ * @param {{ colors: number, space: 'oklab'|'srgb', seed?: number, maxIters?: number }} params
+ * @param {(() => void|Promise<void>)|undefined} checkpoint
+ */
+export async function extractKMeansAsync(hist, params, checkpoint) {
+  return runAsync(extractKMeansSteps(hist, params), checkpoint);
+}
+
+/**
  * @param {{ weight:number, r:number }[]} bins
  */
 function highestWeightIndex(bins) {
@@ -140,14 +162,19 @@ function highestWeightIndex(bins) {
 /**
  * @param {{ weight:number }[]} bins
  * @param {Set<number>} chosen
+ * @returns {Generator<unknown, number, unknown>}
  */
-function highestWeightUnchosen(bins, chosen) {
+function* highestWeightUnchosenSteps(bins, chosen) {
   let best = -1;
   for (let i = 0; i < bins.length; i++) {
-    if (chosen.has(i)) continue;
+    if (chosen.has(i)) {
+      if ((i + 1) % CHECKPOINT_ROWS === 0) yield;
+      continue;
+    }
     if (best < 0 || bins[i].weight > bins[best].weight || (bins[i].weight === bins[best].weight && i < best)) {
       best = i;
     }
+    if ((i + 1) % CHECKPOINT_ROWS === 0) yield;
   }
   return best;
 }
@@ -173,8 +200,9 @@ function nearestCentroid(point, centroids) {
  * @param {[number,number,number][]} coords
  * @param {number[]} weights
  * @param {[number,number,number][]} centroids
+ * @returns {Generator<unknown, number, unknown>}
  */
-function farthestBin(coords, weights, centroids) {
+function* farthestBinSteps(coords, weights, centroids) {
   let best = -1;
   let bestScore = -1;
   for (let i = 0; i < coords.length; i++) {
@@ -188,6 +216,7 @@ function farthestBin(coords, weights, centroids) {
       bestScore = score;
       best = i;
     }
+    if ((i + 1) % CHECKPOINT_ROWS === 0) yield;
   }
   return best;
 }
@@ -216,4 +245,3 @@ function toRgb(coords, space) {
         b: clampByte(coords[2]),
       };
 }
-

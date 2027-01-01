@@ -8,6 +8,7 @@ import { PNG_SIGNATURE, concatBytes, makeChunk, readChunks } from '../js/core/pn
 import { encodeIndexedPng, encodeRgbaPng, encodeStripPng } from '../js/core/png/encode.js';
 import { PNG_MAX_BYTES, decodePng } from '../js/core/png/decode.js';
 import { inflateZlibSync } from '../js/core/png/inflate.js';
+import { ERROR_CODES, appError } from '../js/core/errors.js';
 import { makeImage } from './helpers.js';
 
 /**
@@ -135,7 +136,10 @@ test('encode and decode checkpoints yield every 64 rows', async () => {
     },
   });
   assert.deepEqual([...decoded.data], [...image.data]);
-  assert.equal(decodeChecks, 2, 'unfilter and RGBA conversion each yield once');
+  assert.ok(
+    decodeChecks >= 3,
+    `inflate, unfilter, and RGBA conversion each yield (got ${decodeChecks})`,
+  );
 
   const palette = [0, 1, 2, 3].map((value) => ({
     color: { r: value * 80, g: 255 - value * 60, b: value * 20, a: 255 },
@@ -152,6 +156,25 @@ test('encode and decode checkpoints yield every 64 rows', async () => {
     },
   });
   assert.equal(indexedEncodeChecks, 1);
+});
+
+test('decode cancellation propagates through PNG checkpoints', async () => {
+  const image = makeImage(4, 70, (x, y) => ({
+    r: x * 60,
+    g: y * 3,
+    b: 90,
+    a: 255,
+  }));
+  const rgba = await encodeRgbaPng(image.width, image.height, image.data);
+  await assert.rejects(
+    () =>
+      decodePng(rgba, {
+        checkpoint: () => {
+          throw appError(ERROR_CODES.CANCELLED, 'cancelled');
+        },
+      }),
+    (error) => error instanceof Error && /** @type {any} */ (error).code === 'CANCELLED',
+  );
 });
 
 test('strip with alpha keeps the alpha channel', async () => {
