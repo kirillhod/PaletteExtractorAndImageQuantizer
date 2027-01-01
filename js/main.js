@@ -821,6 +821,7 @@ function getProcessParams() {
 
 function setMode(next) {
   if (next !== 'extract' && next !== 'map') return;
+  if (next === mode) return;
   paletteEditor.resetPaletteEdits();
   settingsBaseline = null;
   settingsPushed = false;

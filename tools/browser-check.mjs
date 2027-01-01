@@ -918,6 +918,62 @@ async function runViewport(viewportWidth, viewportHeight, full) {
       return `PICO-8 -> Game Boy DMG -> ${picked.savedName} -> PICO-8`;
     });
 
+    await check('clicking the active mode keeps palette edits and history', async () => {
+      const result = await evaluate(
+        session,
+        `(async () => {
+          const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+          const edit = document.getElementById('palette-edit');
+          const active = document.getElementById('mode-extract');
+          const waitUntil = async (predicate) => {
+            const start = Date.now();
+            while (Date.now() - start < 8000) {
+              if (predicate()) return true;
+              await sleep(50);
+            }
+            return false;
+          };
+          if (edit.getAttribute('aria-pressed') !== 'true') edit.click();
+          document.querySelector('#palette-strip .peiq-swatch').click();
+          await sleep(60);
+          const hex = document.getElementById('palette-hex');
+          const original = hex.value;
+          hex.value = '#123456';
+          hex.dispatchEvent(new Event('input', { bubbles: true }));
+          document.getElementById('palette-apply').click();
+          await waitUntil(() => !document.getElementById('export-indexed').disabled);
+          await sleep(150);
+          const edited = {
+            hex: hex.value,
+            undoDisabled: document.getElementById('palette-undo').disabled,
+            editPressed: edit.getAttribute('aria-pressed'),
+          };
+          active.click();
+          await sleep(80);
+          const afterClick = {
+            hex: hex.value,
+            undoDisabled: document.getElementById('palette-undo').disabled,
+            editPressed: edit.getAttribute('aria-pressed'),
+            selected: document.querySelectorAll('#palette-strip .peiq-swatch.is-selected').length,
+          };
+          document.getElementById('palette-undo').click();
+          await waitUntil(() => !document.getElementById('export-indexed').disabled);
+          await sleep(120);
+          const restored = hex.value;
+          if (edit.getAttribute('aria-pressed') === 'true') edit.click();
+          return { original, edited, afterClick, restored };
+        })()`,
+      );
+      assert.match(result.original, /^#[0-9a-f]{6}$/);
+      assert.equal(result.edited.hex, '#123456');
+      assert.equal(result.edited.undoDisabled, false);
+      assert.equal(result.afterClick.hex, '#123456', 'the edit survives clicking the active mode');
+      assert.equal(result.afterClick.undoDisabled, false, 'undo history survives');
+      assert.equal(result.afterClick.editPressed, 'true', 'edit mode survives');
+      assert.equal(result.afterClick.selected, 1, 'selection survives');
+      return `${result.original} -> #123456 -> undo`;
+    });
+
     if (full) {
       await check('HEX copy button copies the selected entry', async () => {
         const result = await evaluate(
