@@ -289,7 +289,7 @@ export function indicesToRgba(indices, width, height, palette, options = {}) {
     out[offset] = color.r;
     out[offset + 1] = color.g;
     out[offset + 2] = color.b;
-    out[offset + 3] = alphaSource ? alphaSource[offset + 3] : (color.a ?? 255);
+    out[offset + 3] = alphaSource ? alphaSource[offset + 3] : 255;
   }
   return { data: out, width, height };
 }

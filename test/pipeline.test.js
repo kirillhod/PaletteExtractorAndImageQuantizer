@@ -67,6 +67,31 @@ test('indexed export validates when the transparent index is used', async () => 
   assert.match(result.files[0].validation.detail, /exact/);
 });
 
+test('indexed export keeps palette-entry alpha binary', async () => {
+  const image = makeImage(2, 1, (x) => ({ r: x ? 0 : 255, g: 0, b: 0, a: 255 }));
+  const palette = createPalette([
+    { r: 255, g: 0, b: 0, a: 128 },
+    { r: 0, g: 0, b: 0, a: 255 },
+  ]);
+  const result = await exportIndexed({
+    image,
+    palette,
+    params: { ...params, transparentIndex: -1 },
+    name: 'binary',
+  });
+  assert.equal(result.files[0].validation.ok, true);
+  const decoded = await decodePng(new Uint8Array(result.files[0].data));
+  assert.deepEqual([decoded.data[3], decoded.data[7]], [255, 255]);
+});
+
+test('exportStrip rejects an invalid transparent index', async () => {
+  const palette = createPalette([{ r: 255, g: 0, b: 0 }]);
+  await assert.rejects(
+    () => exportStrip({ palette, name: 'p', orientation: 'Nx1', transparentIndex: -2 }),
+    /transparent index/,
+  );
+});
+
 test('exportStrip validates a horizontal strip', async () => {
   const palette = createPalette([
     { r: 255, g: 0, b: 0 },

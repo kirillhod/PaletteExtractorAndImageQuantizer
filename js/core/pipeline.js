@@ -120,6 +120,13 @@ export async function exportStrip(job) {
   const { palette, name, orientation } = job;
   if (palette.length === 0) throw new Error('palette must not be empty');
   const transparentIndex = job.transparentIndex ?? -1;
+  if (
+    !Number.isInteger(transparentIndex) ||
+    transparentIndex < -1 ||
+    transparentIndex >= palette.length
+  ) {
+    throw new RangeError('transparent index is out of range');
+  }
   const colors = palette.map((entry, index) => ({
     ...entry.color,
     a: index === transparentIndex ? 0 : entry.color.a,
@@ -199,6 +206,13 @@ export async function exportIndexed(job) {
   const image = applyResize(job.image, params.resize);
   const alphaThreshold = params.alphaThreshold ?? 128;
   let transparentIndex = params.transparentIndex ?? -1;
+  if (
+    !Number.isInteger(transparentIndex) ||
+    transparentIndex < -1 ||
+    transparentIndex >= palette.length
+  ) {
+    throw new RangeError('transparent index is out of range');
+  }
 
   const mapper = buildMapper(palette, { space: params.space });
   let autoTransparent = null;

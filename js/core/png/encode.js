@@ -97,7 +97,13 @@ export async function encodeIndexedPng(input) {
   const colorCount = palette.length;
   const bitDepth = colorCount <= 2 ? 1 : colorCount <= 4 ? 2 : colorCount <= 16 ? 4 : 8;
   const transparentIndex = input.transparentIndex ?? -1;
-  if (transparentIndex >= colorCount) throw new RangeError('transparent index is out of range');
+  if (
+    !Number.isInteger(transparentIndex) ||
+    transparentIndex < -1 ||
+    transparentIndex >= colorCount
+  ) {
+    throw new RangeError('transparent index is out of range');
+  }
 
   const rowBytes = Math.ceil((width * bitDepth) / 8);
   const raw = new Uint8Array((rowBytes + 1) * height);
@@ -127,15 +133,13 @@ export async function encodeIndexedPng(input) {
     plte[i * 3 + 2] = palette[i].color.b;
   }
 
-  const hasAlpha = palette.some((entry) => entry.color.a < 255) || transparentIndex >= 0;
   /** @type {Uint8Array[]} */
   const extraChunks = [makeChunk('PLTE', plte)];
-  if (hasAlpha) {
+  if (transparentIndex >= 0) {
+    // Indexed transparency is binary: only the reserved entry is transparent, and
+    // palette-entry alpha is not part of the indexed export contract (§12.3).
     const trns = new Uint8Array(colorCount).fill(255);
-    for (let i = 0; i < colorCount; i++) {
-      if (palette[i].color.a < 255) trns[i] = palette[i].color.a;
-    }
-    if (transparentIndex >= 0) trns[transparentIndex] = 0;
+    trns[transparentIndex] = 0;
     extraChunks.push(makeChunk('tRNS', trns));
   }
 

@@ -147,6 +147,60 @@ test('indexed PNG round-trips colors and uses the right bit depth', async () => 
   ]);
 });
 
+test('indexed PNG tRNS is binary and ignores palette-entry alpha', async () => {
+  const palette = [
+    { color: { r: 255, g: 0, b: 0, a: 128 } },
+    { color: { r: 0, g: 0, b: 0, a: 255 } },
+  ];
+  const indices = new Uint8Array([0, 1]);
+  const opaque = await encodeIndexedPng({
+    width: 2,
+    height: 1,
+    indices,
+    palette,
+    transparentIndex: -1,
+  });
+  assert.equal(readChunks(opaque).some((chunk) => chunk.type === 'tRNS'), false);
+  assert.deepEqual([...(await decodePng(opaque)).data], [
+    255, 0, 0, 255,
+    0, 0, 0, 255,
+  ]);
+
+  const withTransparent = await encodeIndexedPng({
+    width: 2,
+    height: 1,
+    indices,
+    palette,
+    transparentIndex: 1,
+  });
+  const trns = readChunks(withTransparent).find((chunk) => chunk.type === 'tRNS');
+  assert.deepEqual([...trns.data], [255, 0]);
+  assert.deepEqual([...(await decodePng(withTransparent)).data], [
+    255, 0, 0, 255,
+    0, 0, 0, 0,
+  ]);
+});
+
+test('indexed PNG rejects an invalid transparent index', async () => {
+  const palette = [
+    { color: { r: 255, g: 0, b: 0, a: 255 } },
+    { color: { r: 0, g: 0, b: 0, a: 255 } },
+  ];
+  for (const transparentIndex of [-2, 1.5, 2, Number.NaN]) {
+    await assert.rejects(
+      () =>
+        encodeIndexedPng({
+          width: 1,
+          height: 1,
+          indices: new Uint8Array([0]),
+          palette,
+          transparentIndex,
+        }),
+      /transparent index/,
+    );
+  }
+});
+
 test('indexed PNG writes tRNS for the transparent index', async () => {
   const palette = [
     { color: { r: 255, g: 0, b: 0, a: 255 } },
