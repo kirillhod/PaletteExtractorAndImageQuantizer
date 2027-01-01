@@ -77,14 +77,14 @@ html[data-stage="max"] .peiq-canvas-exit {
   background: var(--marker-color);
   box-shadow:
     0 0 0 1px var(--peiq-text-strong),
-    0 2px 6px rgba(0, 0, 0, 0.45);
+    0 2px 6px var(--peiq-overlay);
 }
 
 .peiq-picked-marker.is-selected::before {
   border-color: var(--peiq-accent);
   box-shadow:
     0 0 0 2px var(--peiq-accent),
-    0 2px 8px rgba(0, 0, 0, 0.55);
+    0 2px 8px var(--peiq-overlay);
 }
 
 .peiq-picked-marker.is-locked::after {
@@ -110,7 +110,7 @@ html[data-stage="max"] .peiq-canvas-exit {
   display: grid;
   place-items: center;
   padding: var(--peiq-space-4);
-  background: rgba(0, 0, 0, 0.45);
+  background: var(--peiq-overlay);
   color: var(--peiq-text-strong);
   font-size: 0.875rem;  text-align: center;
 }

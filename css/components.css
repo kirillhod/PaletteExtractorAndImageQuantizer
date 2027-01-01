@@ -1258,11 +1258,6 @@ html.peiq-preview-open body {
   overflow: auto;
 }
 
-.peiq-palette-panel {
-  display: grid;
-  gap: var(--peiq-space-2);
-}
-
 .peiq-palette-panel[hidden] {
   display: none;
 }
