@@ -27,6 +27,7 @@ import { toast, toastKey } from './status.js';
  * @property {{ kind:'imported'|'restored', name:string, count:number }|null} customOption
  * @property {number|null} pendingTransparentIndex
  * @property {boolean} pendingTransparentRemap
+ * @property {number|null} transparentId
  */
 
 /**
@@ -164,6 +165,7 @@ export function createPaletteEditor(deps) {
   }
 
   function renderCurrentPalette() {
+    const transparentId = state.transparentId ?? null;
     app.palette = sortPalette(app.palette, deps.getSortOrder());
     if (
       state.selectedId !== null &&
@@ -179,8 +181,7 @@ export function createPaletteEditor(deps) {
     renderPaletteStrip();
     updatePaletteEditor();
 
-    const current = Number(transparentIndex?.value ?? -1);
-    populateTransparentIndex(app.palette, current);
+    populateTransparentIndex(app.palette, transparentId);
     deps.renderPickedMarkers();
     if (app.hasResult && deps.getLastFile()) deps.scheduleSessionSave();
   }
@@ -338,8 +339,13 @@ export function createPaletteEditor(deps) {
   }
 
   function currentTransparentId() {
+    return state.transparentId ?? null;
+  }
+
+  /** Read the transparent selection after the select changes or is set programmatically. */
+  function syncTransparentId() {
     const position = Number(transparentIndex?.value ?? -1);
-    return position >= 0 ? app.palette[position]?.id ?? null : null;
+    state.transparentId = position >= 0 ? app.palette[position]?.id ?? null : null;
   }
 
   function paletteSnapshot() {
@@ -374,18 +380,12 @@ export function createPaletteEditor(deps) {
     pickState.pendingPoint = null;
     app.paletteEdited =
       typeof snapshot.paletteEdited === 'boolean' ? snapshot.paletteEdited : true;
+    state.transparentId = snapshot.transparentId ?? null;
     deps.onPaletteEdited();
     if (snapshot.settings) deps.applySettings(snapshot.settings);
     renderCurrentPalette();
     const selected = selectedPaletteEntry();
     if (paletteHex) paletteHex.value = selected?.hex ?? '';
-    const position =
-      snapshot.transparentId === null
-        ? -1
-        : app.palette.findIndex((entry) => entry.id === snapshot.transparentId);
-    if (transparentIndex) {
-      transparentIndex.value = position >= 0 ? String(position) : '-1';
-    }
     deps.requestPreview();
     deps.syncUrlState();
   }
@@ -568,6 +568,7 @@ export function createPaletteEditor(deps) {
       app.palette = next;
       markPaletteEdited();
       renderCurrentPalette();
+      deps.requestPreview();
       pushPaletteHistory(before);
       toastKey(
         selected.locked ? 'toast.unlocked' : 'toast.locked',
@@ -583,9 +584,6 @@ export function createPaletteEditor(deps) {
   function moveSelectedPaletteEntry(direction) {
     const selected = selectedPaletteEntry();
     if (!selected) return;
-    const transparentPosition = Number(transparentIndex?.value ?? -1);
-    const transparentId =
-      transparentPosition >= 0 ? app.palette[transparentPosition]?.id ?? null : null;
     try {
       const moved = movePaletteEntry(app.palette, selected.id, direction);
       const before = paletteSnapshot();
@@ -593,10 +591,6 @@ export function createPaletteEditor(deps) {
       app.palette = moved;
       markPaletteEdited();
       renderCurrentPalette();
-      if (transparentId !== null && transparentIndex) {
-        const nextPosition = app.palette.findIndex((entry) => entry.id === transparentId);
-        if (nextPosition >= 0) transparentIndex.value = String(nextPosition);
-      }
       deps.requestPreview();
       pushPaletteHistory(before);
       updatePaletteEditor();
@@ -622,9 +616,6 @@ export function createPaletteEditor(deps) {
     if (!app.hasResult || app.exportBusy) return;
     const entry = app.palette.find((candidate) => candidate.id === id);
     if (!entry) return;
-    const transparentPosition = Number(transparentIndex?.value ?? -1);
-    const transparentId =
-      transparentPosition >= 0 ? app.palette[transparentPosition]?.id ?? null : null;
     try {
       const moved = movePaletteEntryTo(app.palette, id, position);
       if (moved === app.palette) return;
@@ -634,10 +625,6 @@ export function createPaletteEditor(deps) {
       state.selectedId = id;
       markPaletteEdited();
       renderCurrentPalette();
-      if (transparentId !== null && transparentIndex) {
-        const nextPosition = app.palette.findIndex((candidate) => candidate.id === transparentId);
-        if (nextPosition >= 0) transparentIndex.value = String(nextPosition);
-      }
       deps.requestPreview();
       pushPaletteHistory(before);
       updatePaletteEditor();
@@ -652,7 +639,7 @@ export function createPaletteEditor(deps) {
    * @param {{ hex:string }[]} palette
    * @param {number} preferred
    */
-  function populateTransparentIndex(palette, preferred) {
+  function populateTransparentIndex(palette, preferredId) {
     if (!transparentIndex) return;
     transparentIndex.replaceChildren();
     const none = document.createElement('option');
@@ -669,13 +656,16 @@ export function createPaletteEditor(deps) {
     if (state.pendingTransparentIndex !== null && palette.length > 0) {
       const pending = state.pendingTransparentIndex;
       state.pendingTransparentIndex = null;
-      transparentIndex.value =
-        pending >= 0 && pending < palette.length ? String(pending) : '-1';
+      const position = pending >= 0 && pending < palette.length ? pending : -1;
+      transparentIndex.value = String(position);
+      state.transparentId = position >= 0 ? palette[position]?.id ?? null : null;
       if (app.hasResult) state.pendingTransparentRemap = true;
       return;
     }
-    const valid = preferred >= 0 && preferred < palette.length;
-    transparentIndex.value = valid ? String(preferred) : '-1';
+    const position =
+      preferredId === null ? -1 : palette.findIndex((entry) => entry.id === preferredId);
+    transparentIndex.value = String(position);
+    state.transparentId = position >= 0 ? palette[position]?.id ?? null : null;
   }
 
   /**
@@ -756,6 +746,7 @@ export function createPaletteEditor(deps) {
       if (before.sortOrder !== deps.getSortOrder()) pushPaletteHistory(before);
       renderCurrentPalette();
       deps.clearDownloadLinks();
+      deps.requestPreview();
       deps.syncUrlState();
     });
 
@@ -858,6 +849,7 @@ export function createPaletteEditor(deps) {
     setPaletteEntryColorLive,
     setPickPressed,
     setPaletteStatus,
+    syncTransparentId,
     togglePaletteLock,
     undoPaletteEdit,
     updatePaletteEditor,

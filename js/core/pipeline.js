@@ -1,7 +1,7 @@
 // @ts-check
 import { buildHistogram } from './histogram.js';
 import { extractPalette } from './quantize/index.js';
-import { createPalette } from './palette.js';
+import { createPalette, sortPalette } from './palette.js';
 import { buildExactMap, buildMapper, indicesToRgba, mapPixels } from './map.js';
 import { ditherPixels } from './dither/index.js';
 import { resizeImage, resizeTarget } from './resize.js';
@@ -31,6 +31,7 @@ import { decodePng } from './png/decode.js';
  *   dither?: Partial<DitherParams>,
  *   alphaThreshold?: number,
  *   transparentIndex?: number,
+ *   sortOrder?: string,
  *   resize?: ResizeParams,
  * }} PipelineParams
  */
@@ -46,11 +47,10 @@ export async function runPreview(job) {
   const hist = buildHistogram(paletteImage);
   const t1 = now();
 
-  const colors = params.paletteOverride?.length
-    ? params.paletteOverride
-    : params.mode === 'map'
-      ? (params.palette ?? [])
-      : extractPalette(hist, params);
+  const override = params.paletteOverride?.length ? params.paletteOverride : null;
+  const colors =
+    override ??
+    (params.mode === 'map' ? (params.palette ?? []) : extractPalette(hist, params));
   if (colors.length === 0) {
     return {
       palette: [],
@@ -64,7 +64,12 @@ export async function runPreview(job) {
     };
   }
 
-  const palette = createPalette(colors, { space: params.space });
+  let palette = createPalette(colors, { space: params.space });
+  // Edited palettes arrive in their displayed order; otherwise sort here so the
+  // preview mapper and transparent index use the same order as the UI and export.
+  if (!override && params.sortOrder) {
+    palette = sortPalette(palette, /** @type {any} */ (params.sortOrder));
+  }
   const t2 = now();
   const mapper = buildMapper(palette, { space: params.space });
   const dither = params.dither ?? {};

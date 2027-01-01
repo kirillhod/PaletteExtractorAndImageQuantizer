@@ -252,6 +252,8 @@ const paletteState = {
   /** @type {number|null} */
   pendingTransparentIndex: null,
   pendingTransparentRemap: false,
+  /** @type {number|null} */
+  transparentId: null,
 };
 const pickState = {
   active: false,
@@ -806,6 +808,7 @@ function getParams() {
     dither: readDitherSettings(),
     alphaThreshold: Number(alphaThreshold?.value ?? 128),
     transparentIndex: Number(transparentIndex?.value ?? -1),
+    sortOrder,
     resize: getResizeParams(),
   };
 }
@@ -991,6 +994,7 @@ function resetSettingsToDefaults() {
   if (transparentIndex) transparentIndex.value = String(URL_DEFAULTS.transparentIndex);
   paletteState.pendingTransparentIndex = null;
   paletteState.pendingTransparentRemap = false;
+  paletteEditor.syncTransparentId();
   sortDirectionState = 'asc';
   setSortOrder(URL_DEFAULTS.sortOrder);
   paletteEditor.resetPaletteEdits();
@@ -1620,6 +1624,8 @@ async function loadFile(file, restore = null) {
       paletteState.editMode = Boolean(restore.editing);
       pickState.markers = pickedMarkersFromArray(restore.markers);
       pickState.pendingPoint = null;
+      paletteState.pendingTransparentIndex = null;
+      paletteState.transparentId = restore.transparentId ?? null;
       if (mode === 'map') {
         fixedColors = app.palette.map((entry) => ({ ...entry.color }));
       }
@@ -1642,16 +1648,6 @@ async function loadFile(file, restore = null) {
     updateResizeUi();
     canvasView.setOriginal({ width, height, bitmap });
     paletteEditor.renderCurrentPalette();
-    if (restore && restore.transparentId !== null && restore.transparentId !== undefined) {
-      const position = app.palette.findIndex((entry) => entry.id === restore.transparentId);
-      if (transparentIndex) {
-        transparentIndex.value = position >= 0 ? String(position) : '-1';
-      }
-      paletteState.pendingTransparentIndex = null;
-    } else if (restore) {
-      if (transparentIndex) transparentIndex.value = '-1';
-      paletteState.pendingTransparentIndex = null;
-    }
     setExportEnabled(false);
     if (canvasEmpty) {
       canvasEmpty.hidden = false;
@@ -1996,6 +1992,7 @@ sortDirectionButton?.addEventListener('click', () => {
   if (before.sortOrder !== sortOrder) paletteEditor.pushPaletteHistory(before);
   paletteEditor.renderCurrentPalette();
   clearDownloadLinks();
+  processPreview();
   sessionUrl?.syncUrlState();
 });
 
@@ -2174,6 +2171,7 @@ alphaThreshold?.addEventListener('input', () => {
   syncUrlStateDebounced();
 });
 transparentIndex?.addEventListener('change', () => {
+  paletteEditor.syncTransparentId();
   commitSettingsHistory();
   palettePicker?.renderMarkers();
   scheduleProcess();

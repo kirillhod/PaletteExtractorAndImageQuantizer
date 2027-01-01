@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { runPreview, exportStrip, exportReduced, exportIndexed } from '../js/core/pipeline.js';
-import { createPalette } from '../js/core/palette.js';
+import { createPalette, sortPalette } from '../js/core/palette.js';
 import { decodePng } from '../js/core/png/decode.js';
 import { DITHER_METHODS, ditherPixels } from '../js/core/dither/index.js';
 import { makeImage, quadrantsImage } from './helpers.js';
@@ -48,6 +48,41 @@ test('paletteOverride maps with the supplied palette instead of extracting', asy
   assert.deepEqual(result.palette.map((entry) => entry.hex), ['#000000', '#ffffff']);
   assert.equal(result.preview.width, 8);
   assert.equal(result.preview.height, 8);
+});
+
+test('preview palette order matches the selected sort order', async () => {
+  const image = quadrantsImage(8);
+  const raw = await runPreview({ image, params: { ...params, colors: 4 } });
+  for (const sortOrder of ['hue-asc', 'lightness-desc', 'perceptual']) {
+    const expected = sortPalette(raw.palette, sortOrder);
+    const sorted = await runPreview({
+      image,
+      params: { ...params, colors: 4, sortOrder },
+    });
+    assert.deepEqual(
+      sorted.palette.map((entry) => entry.hex),
+      expected.map((entry) => entry.hex),
+      sortOrder,
+    );
+  }
+});
+
+test('an edited palette override keeps its supplied order', async () => {
+  const image = quadrantsImage(8);
+  const override = [
+    { r: 255, g: 255, b: 255 },
+    { r: 0, g: 0, b: 255 },
+    { r: 0, g: 255, b: 0 },
+    { r: 255, g: 0, b: 0 },
+  ];
+  const result = await runPreview({
+    image,
+    params: { ...params, paletteOverride: override, sortOrder: 'hue-asc' },
+  });
+  assert.deepEqual(
+    result.palette.map((entry) => entry.hex),
+    ['#ffffff', '#0000ff', '#00ff00', '#ff0000'],
+  );
 });
 
 test('indexed export validates when the transparent index is used', async () => {

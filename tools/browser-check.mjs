@@ -1018,6 +1018,42 @@ async function runViewport(viewportWidth, viewportHeight, full) {
       return `${result.original} -> #123456 -> undo`;
     });
 
+    await check('transparent index follows its palette entry across sorting', async () => {
+      const result = await evaluate(
+        session,
+        `(async () => {
+          const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+          const select = document.getElementById('transparent-index');
+          const sort = document.getElementById('palette-sort');
+          const selectedHex = () => {
+            const option = select.options[select.selectedIndex];
+            return option ? option.textContent.split(' · ')[1] ?? '' : '';
+          };
+          select.value = '2';
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+          await sleep(200);
+          const before = selectedHex();
+          sort.value = 'lightness';
+          sort.dispatchEvent(new Event('change', { bubbles: true }));
+          await sleep(200);
+          const after = selectedHex();
+          const afterPosition = select.value;
+          sort.value = 'source';
+          sort.dispatchEvent(new Event('change', { bubbles: true }));
+          await sleep(200);
+          const back = selectedHex();
+          select.value = '-1';
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+          await sleep(600);
+          return { before, after, afterPosition, back };
+        })()`,
+      );
+      assert.match(result.before, /^#[0-9a-f]{6}$/);
+      assert.equal(result.after, result.before, 'the same color stays transparent');
+      assert.equal(result.back, result.before, 'the choice survives sorting back');
+      return `${result.before} kept through lightness sort`;
+    });
+
     if (full) {
       await check('HEX copy button copies the selected entry', async () => {
         const result = await evaluate(
