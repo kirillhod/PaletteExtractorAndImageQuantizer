@@ -50,6 +50,35 @@ test('paletteOverride maps with the supplied palette instead of extracting', asy
   assert.equal(result.preview.height, 8);
 });
 
+test('preview and exports honor a cancellation check between stages', async () => {
+  const image = quadrantsImage(8);
+  await assert.rejects(
+    () => runPreview({ image, params: { ...params, shouldCancel: () => true } }),
+    /cancelled/,
+  );
+  const palette = createPalette([{ r: 255, g: 0, b: 0 }]);
+  await assert.rejects(
+    () =>
+      exportIndexed({
+        image,
+        palette,
+        params: { ...params, shouldCancel: () => true },
+        name: 'cancel',
+      }),
+    /cancelled/,
+  );
+  await assert.rejects(
+    () =>
+      exportStrip({
+        palette,
+        name: 'cancel',
+        orientation: 'Nx1',
+        shouldCancel: () => true,
+      }),
+    /cancelled/,
+  );
+});
+
 test('preview palette order matches the selected sort order', async () => {
   const image = quadrantsImage(8);
   const raw = await runPreview({ image, params: { ...params, colors: 4 } });

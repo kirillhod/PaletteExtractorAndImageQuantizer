@@ -425,15 +425,25 @@ function createWorker() {
     type: 'module',
   });
   instance.addEventListener('message', onWorkerMessage);
-  instance.addEventListener('error', () => {
-    toastKey('toast.workerFailed', {}, 'error');
-    setStatusMessage('status.workerError');
-    if (canvasEmpty) canvasEmpty.hidden = true;
-    app.exportBusy = false;
-    exportController.clearExportProgress();
-    updateExportState();
-  });
+  const fail = () => onWorkerFailure(instance);
+  instance.addEventListener('error', fail);
+  instance.addEventListener('messageerror', fail);
   return instance;
+}
+
+/** @param {Worker} failed */
+function onWorkerFailure(failed) {
+  if (failed !== worker) return;
+  const previous = worker;
+  worker = createWorker();
+  previous.terminate();
+  toastKey('toast.workerFailed', {}, 'error');
+  setStatusMessage('status.workerError');
+  if (canvasEmpty) canvasEmpty.hidden = true;
+  app.previewBusy = false;
+  exportController.finishExport();
+  qualityPanel.reset({ disable: true });
+  updateExportState();
 }
 
 function onWorkerMessage(event) {

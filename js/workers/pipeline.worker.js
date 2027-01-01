@@ -6,20 +6,34 @@ import { computeQuality } from '../core/metrics/index.js';
 
 /** @type {Set<number>} */
 const cancelled = new Set();
+/** @type {Set<number>} */
+const pending = new Set();
+/** @type {Promise<void>} */
+let queue = Promise.resolve();
 
-self.onmessage = async (event) => {
+self.onmessage = (event) => {
   const message = /** @type {any} */ (event.data);
   if (!message || typeof message.type !== 'string') return;
 
   if (message.type === 'cancel') {
-    cancelled.add(message.requestId);
+    // Only active or queued jobs can be cancelled; cancels for completed ids are ignored.
+    if (pending.has(message.requestId)) cancelled.add(message.requestId);
     return;
   }
 
+  pending.add(message.requestId);
+  queue = queue.then(() => handleMessage(message)).catch(() => {});
+};
+
+/**
+ * @param {any} message
+ */
+async function handleMessage(message) {
   const { requestId } = message;
+  const shouldCancel = () => cancelled.has(requestId);
   try {
+    if (shouldCancel()) return;
     if (message.type === 'process') {
-      if (cancelled.has(requestId)) return;
       self.postMessage({ type: 'progress', requestId, stage: 'extract', value: 0.15 });
 
       const image = {
@@ -34,11 +48,12 @@ self.onmessage = async (event) => {
             height: message.paletteImage.height,
           }
         : undefined;
-      const result = await runPreview({ image, paletteImage, params: message.params });
-      if (cancelled.has(requestId)) {
-        cancelled.delete(requestId);
-        return;
-      }
+      const result = await runPreview({
+        image,
+        paletteImage,
+        params: { ...message.params, shouldCancel },
+      });
+      if (shouldCancel()) return;
 
       self.postMessage(
         {
@@ -65,8 +80,9 @@ self.onmessage = async (event) => {
         name: message.name,
         orientation: message.orientation,
         transparentIndex: message.transparentIndex,
+        shouldCancel,
       });
-      if (cancelled.has(requestId)) return;
+      if (shouldCancel()) return;
       self.postMessage(
         {
           type: 'exported',
@@ -88,10 +104,10 @@ self.onmessage = async (event) => {
       const result = await exportIndexed({
         image,
         palette: message.palette,
-        params: message.params,
+        params: { ...message.params, shouldCancel },
         name: message.name,
       });
-      if (cancelled.has(requestId)) return;
+      if (shouldCancel()) return;
       self.postMessage(
         {
           type: 'exported',
@@ -113,10 +129,10 @@ self.onmessage = async (event) => {
       const result = await exportReduced({
         image,
         palette: message.palette,
-        params: message.params,
+        params: { ...message.params, shouldCancel },
         name: message.name,
       });
-      if (cancelled.has(requestId)) return;
+      if (shouldCancel()) return;
       self.postMessage(
         {
           type: 'exported',
@@ -131,6 +147,7 @@ self.onmessage = async (event) => {
     }
 
     if (message.type === 'qa') {
+      if (shouldCancel()) return;
       const original = {
         data: new Uint8ClampedArray(message.original.data),
         width: message.width,
@@ -147,10 +164,7 @@ self.onmessage = async (event) => {
         width: message.width,
         height: message.height,
       });
-      if (cancelled.has(requestId)) {
-        cancelled.delete(requestId);
-        return;
-      }
+      if (shouldCancel()) return;
       self.postMessage(
         {
           type: 'quality',
@@ -175,6 +189,7 @@ self.onmessage = async (event) => {
 
     throw new Error(`unknown worker message: ${message.type}`);
   } catch (error) {
+    if (shouldCancel()) return;
     const err = /** @type {Error} */ (error);
     self.postMessage({
       type: 'error',
@@ -182,5 +197,8 @@ self.onmessage = async (event) => {
       code: 'INTERNAL',
       message: err?.message || String(error),
     });
+  } finally {
+    cancelled.delete(requestId);
+    pending.delete(requestId);
   }
-};
+}

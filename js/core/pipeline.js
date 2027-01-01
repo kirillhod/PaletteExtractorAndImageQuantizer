@@ -33,16 +33,33 @@ import { decodePng } from './png/decode.js';
  *   transparentIndex?: number,
  *   sortOrder?: string,
  *   resize?: ResizeParams,
+ *   shouldCancel?: () => boolean,
  * }} PipelineParams
  */
+
+/** @param {PipelineParams} params */
+function assertActive(params) {
+  if (params.shouldCancel?.()) throw new Error('cancelled');
+}
+
+async function yieldToEventLoop() {
+  if (typeof globalThis.scheduler?.yield === 'function') {
+    await globalThis.scheduler.yield();
+    return;
+  }
+  await new Promise((resolve) => setTimeout(resolve, 0));
+}
 
 /**
  * @param {{ image: ImageDataLite, params: PipelineParams, paletteImage?: ImageDataLite }} job
  */
 export async function runPreview(job) {
   const { image, params } = job;
+  assertActive(params);
   const working = applyResize(image, params.resize);
   const paletteImage = job.paletteImage ?? working;
+  await yieldToEventLoop();
+  assertActive(params);
   const t0 = now();
   const hist = buildHistogram(paletteImage);
   const t1 = now();
@@ -51,6 +68,9 @@ export async function runPreview(job) {
   const colors =
     override ??
     (params.mode === 'map' ? (params.palette ?? []) : extractPalette(hist, params));
+  const tExtractEnd = now();
+  await yieldToEventLoop();
+  assertActive(params);
   if (colors.length === 0) {
     return {
       palette: [],
@@ -72,6 +92,7 @@ export async function runPreview(job) {
   }
   const t2 = now();
   const mapper = buildMapper(palette, { space: params.space });
+  assertActive(params);
   const dither = params.dither ?? {};
   const alphaThreshold = params.alphaThreshold ?? 128;
   const transparentIndex = params.transparentIndex ?? -1;
@@ -101,6 +122,7 @@ export async function runPreview(job) {
       alphaSource: working.data,
     });
   }
+  assertActive(params);
   const t3 = now();
 
   return {
@@ -111,18 +133,19 @@ export async function runPreview(job) {
       histogramMs: Math.round(t1 - t0),
       // A palette override or Map mode skips extraction here, so t1..t2 only builds
       // the palette. The near-0 result means "skipped", not a faster extraction.
-      extractMs: Math.round(t2 - t1),
+      extractMs: Math.round(tExtractEnd - t1),
       mapMs: Math.round(t3 - t2),
     },
   };
 }
 
 /**
- * @param {{ palette: Palette, name: string, orientation: 'Nx1'|'1xN', transparentIndex?: number }} job
+ * @param {{ palette: Palette, name: string, orientation: 'Nx1'|'1xN', transparentIndex?: number, shouldCancel?: () => boolean }} job
  * @returns {Promise<{ files: ExportFile[] }>}
  */
 export async function exportStrip(job) {
   const { palette, name, orientation } = job;
+  if (job.shouldCancel?.()) throw new Error('cancelled');
   if (palette.length === 0) throw new Error('palette must not be empty');
   const transparentIndex = job.transparentIndex ?? -1;
   if (
@@ -137,6 +160,7 @@ export async function exportStrip(job) {
     a: index === transparentIndex ? 0 : entry.color.a,
   }));
   const strip = await encodeStripPng(colors, { orientation });
+  if (job.shouldCancel?.()) throw new Error('cancelled');
   const decoded = await decodePng(strip);
   const validation = validateStrip(decoded, palette, orientation, transparentIndex);
   const base = baseName(name);
@@ -162,6 +186,7 @@ export async function exportStrip(job) {
  */
 export async function exportReduced(job) {
   const { image, params, name } = job;
+  assertActive(params);
   const working = applyResize(image, params.resize);
   const override = job.palette?.length
     ? job.palette.map((entry) => ({ ...entry.color }))
@@ -177,11 +202,13 @@ export async function exportReduced(job) {
       transparentIndex: -1,
     },
   });
+  assertActive(params);
   if (result.palette.length === 0) throw new Error('palette must not be empty');
   for (let i = 3; i < result.preview.data.length; i += 4) {
     result.preview.data[i] = working.data[i];
   }
   const png = await encodeRgbaPng(working.width, working.height, result.preview.data);
+  assertActive(params);
   const decoded = await decodePng(png);
   const validation = validateReduced(decoded, result.preview);
   const warning = resizeWarning(image, working);
@@ -208,6 +235,7 @@ export async function exportReduced(job) {
  */
 export async function exportIndexed(job) {
   const { palette, params, name } = job;
+  assertActive(params);
   if (palette.length === 0) throw new Error('palette must not be empty');
   const image = applyResize(job.image, params.resize);
   const alphaThreshold = params.alphaThreshold ?? 128;
@@ -257,6 +285,7 @@ export async function exportIndexed(job) {
       count: reservedPixelCount(image, dithered.indices, transparentIndex, alphaThreshold),
     };
   }
+  assertActive(params);
   const png = await encodeIndexedPng({
     width: image.width,
     height: image.height,
@@ -264,6 +293,7 @@ export async function exportIndexed(job) {
     palette,
     transparentIndex,
   });
+  assertActive(params);
   const decoded = await decodePng(png);
   const expected = indicesToRgba(dithered.indices, image.width, image.height, palette, {
     transparentIndex,
