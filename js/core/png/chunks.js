@@ -157,10 +157,11 @@ async function writeAll(writable, bytes) {
 /**
  * Decode a zlib stream (stored, fixed Huffman, or dynamic Huffman).
  * @param {Uint8Array} bytes
+ * @param {number} [maxOutput]
  * @returns {Promise<Uint8Array>}
  */
-export async function inflateZlib(bytes) {
-  return inflateZlibSync(bytes);
+export async function inflateZlib(bytes, maxOutput = Infinity) {
+  return inflateZlibSync(bytes, maxOutput);
 }
 
 /**

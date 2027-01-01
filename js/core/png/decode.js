@@ -1,6 +1,9 @@
 // @ts-check
 import { concatBytes, inflateZlib, readChunks } from './chunks.js';
 
+export const PNG_MAX_BYTES = 64 * 1024 * 1024;
+export const PNG_MAX_PIXELS = 16_777_216;
+
 /**
  * Decode a non-interlaced 8-bit PNG (grayscale, RGB, indexed, RGBA).
  * Indexed PNGs support bit depths 1/2/4/8. 16-bit and interlaced files are rejected.
@@ -9,6 +12,7 @@ import { concatBytes, inflateZlib, readChunks } from './chunks.js';
  * @returns {Promise<{ width:number, height:number, data:Uint8ClampedArray }>}
  */
 export async function decodePng(bytes) {
+  if (bytes.length > PNG_MAX_BYTES) throw new Error('PNG file is too large');
   const chunks = readChunks(bytes);
   const ihdr = chunks.find((chunk) => chunk.type === 'IHDR');
   if (!ihdr || ihdr.data.length !== 13) throw new Error('PNG is missing a valid IHDR');
@@ -23,6 +27,7 @@ export async function decodePng(bytes) {
   const interlace = ihdr.data[12];
 
   if (width < 1 || height < 1) throw new Error('PNG has invalid dimensions');
+  if (width > Math.floor(PNG_MAX_PIXELS / height)) throw new Error('PNG image is too large');
   if (compression !== 0 || filterMethod !== 0) throw new Error('unsupported PNG compression/filter');
   if (interlace !== 0) throw new Error('interlaced PNG is not supported');
   if (bitDepth === 16) throw new Error('16-bit PNG is not supported');
@@ -44,7 +49,7 @@ export async function decodePng(bytes) {
 
   const idatParts = chunks.filter((chunk) => chunk.type === 'IDAT').map((chunk) => chunk.data);
   if (idatParts.length === 0) throw new Error('PNG has no IDAT data');
-  const raw = await inflateZlib(concatBytes(idatParts));
+  const raw = await inflateZlib(concatBytes(idatParts), expected);
   if (raw.length !== expected) {
     throw new Error(`unexpected PNG data length: ${raw.length}, expected ${expected}`);
   }

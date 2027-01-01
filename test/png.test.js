@@ -6,7 +6,8 @@ import { constants as zlibConstants, deflateSync } from 'node:zlib';
 import { crc32 } from '../js/core/png/crc.js';
 import { PNG_SIGNATURE, concatBytes, makeChunk, readChunks } from '../js/core/png/chunks.js';
 import { encodeIndexedPng, encodeRgbaPng, encodeStripPng } from '../js/core/png/encode.js';
-import { decodePng } from '../js/core/png/decode.js';
+import { PNG_MAX_BYTES, decodePng } from '../js/core/png/decode.js';
+import { inflateZlibSync } from '../js/core/png/inflate.js';
 import { makeImage } from './helpers.js';
 
 /**
@@ -36,6 +37,33 @@ function makeCompressedRgbaPng(image, strategy) {
     makeChunk('IEND', new Uint8Array(0)),
   ]);
 }
+
+test('PNG decode rejects oversized dimensions and files before allocation', async () => {
+  const ihdr = new Uint8Array(13);
+  const view = new DataView(ihdr.buffer);
+  view.setUint32(0, 65_536);
+  view.setUint32(4, 65_536);
+  ihdr[8] = 8;
+  ihdr[9] = 6;
+  const huge = concatBytes([
+    PNG_SIGNATURE,
+    makeChunk('IHDR', ihdr),
+    makeChunk('IEND', new Uint8Array(0)),
+  ]);
+  await assert.rejects(() => decodePng(huge), /too large/);
+
+  const big = new Uint8Array(PNG_MAX_BYTES + 1);
+  await assert.rejects(() => decodePng(big), /too large/);
+});
+
+test('inflate rejects output above the requested limit', () => {
+  const compressed = deflateSync(new Uint8Array(1024));
+  assert.throws(
+    () => inflateZlibSync(new Uint8Array(compressed), 100),
+    /exceeds limit/,
+  );
+  assert.equal(inflateZlibSync(new Uint8Array(compressed), 1024).length, 1024);
+});
 
 test('CRC32 matches the standard known answer', () => {
   const bytes = new TextEncoder().encode('123456789');

@@ -26,9 +26,10 @@ const CL_ORDER = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 
 
 /**
  * @param {Uint8Array} bytes
+ * @param {number} [maxOutput]
  * @returns {Uint8Array}
  */
-export function inflateZlibSync(bytes) {
+export function inflateZlibSync(bytes, maxOutput = Infinity) {
   if (bytes.length < 6) throw new Error('truncated zlib stream');
   const cmf = bytes[0];
   const flg = bytes[1];
@@ -42,18 +43,19 @@ export function inflateZlibSync(bytes) {
     (bytes[bytes.length - 2] << 8) |
     bytes[bytes.length - 1]) >>> 0;
 
-  const data = inflateRaw(bytes.subarray(2, bytes.length - 4));
+  const data = inflateRaw(bytes.subarray(2, bytes.length - 4), maxOutput);
   if (adler32(data) !== expected) throw new Error('zlib Adler-32 mismatch');
   return data;
 }
 
 /**
  * @param {Uint8Array} data
+ * @param {number} maxOutput
  * @returns {Uint8Array}
  */
-function inflateRaw(data) {
+function inflateRaw(data, maxOutput) {
   const reader = createBitReader(data);
-  const out = createOutput();
+  const out = createOutput(maxOutput);
   let final = 0;
 
   while (!final) {
@@ -271,14 +273,19 @@ function createBitReader(data) {
   return { readBit, readBits, align };
 }
 
-function createOutput() {
+/**
+ * @param {number} maxOutput
+ */
+function createOutput(maxOutput) {
   let buffer = new Uint8Array(1 << 16);
   let length = 0;
 
   function ensure(extra) {
+    if (length + extra > maxOutput) throw new Error('DEFLATE output exceeds limit');
     if (length + extra <= buffer.length) return;
     let size = buffer.length * 2;
     while (size < length + extra) size *= 2;
+    if (size > maxOutput) size = maxOutput;
     const next = new Uint8Array(size);
     next.set(buffer.subarray(0, length));
     buffer = next;
