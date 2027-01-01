@@ -56,6 +56,26 @@ test('native JSON export preserves alpha when a color is semi-transparent', asyn
   assert.deepEqual(parsed.colors, alphaColors);
 });
 
+test('palette parsers reject malformed lines and non-integer RGB channels', () => {
+  assert.throws(
+    () => parseGplPalette('GIMP Palette\nName: bad\n12 34\n'),
+    /invalid GPL color/,
+  );
+  assert.throws(() => parseHexPalette('#ff0000\nnot-a-color\n'), /invalid hex color/);
+  assert.throws(
+    () => parsePaletteJson({ entries: [{ rgb: [1.5, 2, 3] }] }),
+    /invalid RGB/,
+  );
+  assert.throws(
+    () => parsePaletteJson({ entries: [{ rgb: ['1', 2, 3] }] }),
+    /invalid RGB/,
+  );
+  assert.throws(
+    () => parsePaletteJson({ entries: [{ rgb: [1, 2, 3], alpha: true }] }),
+    /invalid RGB/,
+  );
+});
+
 test('native JSON parsing rejects an invalid explicit alpha', () => {
   assert.throws(
     () => parsePaletteJson({ entries: [{ hex: '#010203', alpha: 1.5 }] }),

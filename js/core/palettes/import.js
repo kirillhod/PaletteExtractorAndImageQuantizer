@@ -107,7 +107,7 @@ function validateColors(colors) {
   }
   for (const color of colors) {
     for (const channel of [color.r, color.g, color.b, color.a]) {
-      if (!Number.isFinite(channel) || channel < 0 || channel > 255) {
+      if (!Number.isInteger(channel) || channel < 0 || channel > 255) {
         throw new Error('palette contains an invalid color channel');
       }
     }

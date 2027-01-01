@@ -67,11 +67,19 @@ function parseEntry(entry) {
     return { color, name: value.name ?? null };
   }
   if (Array.isArray(value.rgb) && value.rgb.length >= 3) {
-    const r = Number(value.rgb[0]);
-    const g = Number(value.rgb[1]);
-    const b = Number(value.rgb[2]);
-    const a = value.alpha === undefined ? 255 : Number(value.alpha);
-    if (![r, g, b, a].every((channel) => Number.isFinite(channel) && channel >= 0 && channel <= 255)) {
+    const r = value.rgb[0];
+    const g = value.rgb[1];
+    const b = value.rgb[2];
+    const a = value.alpha === undefined ? 255 : value.alpha;
+    if (
+      ![r, g, b, a].every(
+        (channel) =>
+          typeof channel === 'number' &&
+          Number.isInteger(channel) &&
+          channel >= 0 &&
+          channel <= 255,
+      )
+    ) {
       throw new Error('invalid RGB(A) palette entry');
     }
     return { color: { r, g, b, a }, name: value.name ?? null };

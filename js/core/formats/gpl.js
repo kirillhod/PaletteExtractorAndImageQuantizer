@@ -17,15 +17,20 @@ export function parseGplPalette(text) {
     throw new Error('not a GIMP palette (missing "GIMP Palette" header)');
   }
 
-  for (const rawLine of lines.slice(1)) {
-    const line = rawLine.trim();
+  for (let lineIndex = 1; lineIndex < lines.length; lineIndex++) {
+    const line = lines[lineIndex].trim();
     if (!line || line.startsWith('#')) continue;
+    if (/^(Name|Columns|Channels):/i.test(line)) continue;
     const match = line.match(/^(\d{1,3})\s+(\d{1,3})\s+(\d{1,3})\s*(.*)$/);
-    if (!match) continue;
+    if (!match) {
+      throw new Error(`invalid GPL color: line ${lineIndex + 1}: ${line}`);
+    }
     const r = Number(match[1]);
     const g = Number(match[2]);
     const b = Number(match[3]);
-    if (r > 255 || g > 255 || b > 255) throw new Error(`invalid GPL color: ${line}`);
+    if (r > 255 || g > 255 || b > 255) {
+      throw new Error(`invalid GPL color: line ${lineIndex + 1}: ${line}`);
+    }
     colors.push({ r, g, b, a: 255 });
     names.push(match[4].trim() || null);
   }
