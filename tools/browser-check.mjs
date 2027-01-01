@@ -1326,6 +1326,58 @@ async function runViewport(viewportWidth, viewportHeight, full) {
     });
 
     if (full) {
+      await check('forgetting the saved session keeps the loaded image exportable', async () => {
+        const result = await evaluate(
+          session,
+          `(async () => {
+            const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const previous = document.querySelector(
+              '#download-result a[download$="-indexed.png"]',
+            );
+            const previousHref = previous?.href ?? '';
+            document.getElementById('session-clear').click();
+            await sleep(40);
+            const dialog = document.getElementById('session-clear-dialog');
+            const dialogOpen = dialog.open;
+            document.getElementById('session-clear-confirm').click();
+            const start = Date.now();
+            while (Date.now() - start < 5000) {
+              if (
+                !dialog.open &&
+                document.getElementById('session-status')?.textContent?.includes('cleared')
+              ) {
+                break;
+              }
+              await sleep(50);
+            }
+            const status = document.getElementById('session-status')?.textContent ?? '';
+            document.getElementById('export-indexed').click();
+            const deadline = Date.now() + 15000;
+            let current = previous;
+            while (Date.now() < deadline) {
+              current = document.querySelector('#download-result a[download$="-indexed.png"]');
+              if (current && current.href !== previousHref) break;
+              await sleep(100);
+            }
+            return {
+              dialogOpen,
+              cleared: status.includes('cleared'),
+              changed: Boolean(current && current.href !== previousHref),
+              name: current?.download ?? '',
+              error: document.querySelector('.peiq-toast--error')?.textContent ?? '',
+            };
+          })()`,
+        );
+        assert.equal(result.dialogOpen, true, 'forget asks for confirmation');
+        assert.equal(result.cleared, true, 'the footer reports the cleared session');
+        assert.equal(result.changed, true, 'the indexed export decodes the still-loaded file');
+        assert.match(result.name, /-indexed\.png$/);
+        assert.equal(result.error, '', 'no export error is reported');
+        return 'confirm forget -> indexed export still succeeds';
+      });
+    }
+
+    if (full) {
       await check('resized output exports at the target size and warns', async () => {
         await evaluate(
           session,
@@ -1622,6 +1674,305 @@ async function runViewport(viewportWidth, viewportHeight, full) {
         assert.deepEqual(afterReload.stored, [], 'the stage is never persisted');
         return 'max -> Esc, hidden -> Esc, reload normal';
       });
+
+    if (full) {
+      await check('a failed session restore clears the record and leaves the app usable', async () => {
+        await evaluate(
+          session,
+          `(async () => {
+            const openDatabase = () =>
+              new Promise((resolve, reject) => {
+                const request = indexedDB.open('peiq-session', 1);
+                request.onupgradeneeded = () => {
+                  if (!request.result.objectStoreNames.contains('session')) {
+                    request.result.createObjectStore('session');
+                  }
+                };
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+              });
+            const db = await openDatabase();
+            const record = {
+              version: 2,
+              image: {
+                name: 'broken.png',
+                type: 'image/png',
+                size: 8,
+                bytes: new TextEncoder().encode('not a png').buffer,
+              },
+              state: {
+                settings: {
+                  mode: 'extract',
+                  method: 'popularity',
+                  colors: 8,
+                  space: 'srgb',
+                  palette: 'pico-8',
+                  dither: 'none',
+                  strength: 80,
+                  serpentine: true,
+                  edgeStop: 50,
+                  alphaThreshold: 128,
+                  transparentIndex: -1,
+                  sortOrder: 'source',
+                  resize: false,
+                  resizeSide: 'width',
+                  resizeValue: 96,
+                  resizeKernel: 'area',
+                  resizePalette: 'output',
+                },
+                paletteValue: 'pico-8',
+                paletteName: 'PICO-8',
+                palette: [],
+                paletteEdited: false,
+                sortOrder: 'source',
+                selectedId: null,
+                transparentId: null,
+                markers: [],
+                editing: false,
+                history: { past: [], future: [] },
+              },
+            };
+            await new Promise((resolve, reject) => {
+              const tx = db.transaction('session', 'readwrite');
+              tx.objectStore('session').put(record, 'current');
+              tx.oncomplete = resolve;
+              tx.onerror = () => reject(tx.error);
+              tx.onabort = () => reject(tx.error);
+            });
+            db.close();
+            return true;
+          })()`,
+        );
+        await navigate();
+        await waitForExpression(
+          session,
+          "Boolean(document.querySelector('.peiq-toast--error')?.textContent.includes('restored'))",
+          STARTUP_TIMEOUT,
+          'restore failure toast',
+        );
+        const cleared = await evaluate(
+          session,
+          `(async () => {
+            const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const read = () =>
+              new Promise((resolve, reject) => {
+                const request = indexedDB.open('peiq-session', 1);
+                request.onupgradeneeded = () => {
+                  if (!request.result.objectStoreNames.contains('session')) {
+                    request.result.createObjectStore('session');
+                  }
+                };
+                request.onsuccess = () => {
+                  const db = request.result;
+                  const tx = db.transaction('session', 'readonly');
+                  const get = tx.objectStore('session').get('current');
+                  get.onsuccess = () => {
+                    db.close();
+                    resolve(get.result ?? null);
+                  };
+                  get.onerror = () => reject(get.error);
+                };
+                request.onerror = () => reject(request.error);
+              });
+            const start = Date.now();
+            while (Date.now() - start < 3000) {
+              if ((await read()) === null) return true;
+              await sleep(50);
+            }
+            return false;
+          })()`,
+        );
+        assert.equal(cleared, true, 'the unusable saved record is removed');
+        await evaluate(
+          session,
+          `(async () => {
+            const binary = Uint8Array.from(atob(${JSON.stringify(fixtureBase64)}), (c) => c.charCodeAt(0));
+            const file = new File([binary], 'browser-check.png', { type: 'image/png' });
+            const transfer = new DataTransfer();
+            transfer.items.add(file);
+            document.dispatchEvent(new DragEvent('drop', {
+              bubbles: true,
+              cancelable: true,
+              dataTransfer: transfer,
+            }));
+            return true;
+          })()`,
+          true,
+        );
+        await waitForExpression(
+          session,
+          `(() => {
+            const workspace = document.getElementById('workspace');
+            return Boolean(
+              workspace &&
+                !workspace.hidden &&
+                !document.getElementById('export-indexed').disabled,
+            );
+          })()`,
+          CHECK_TIMEOUT,
+          'recovery after failed restore',
+        );
+        return 'failed restore -> record cleared -> new image loads';
+      });
+    }
+
+    if (full) {
+      await check('a legacy session read yields to a newer user drop', async () => {
+        let delayScript = '';
+        try {
+          const added = await session.send('Page.addScriptToEvaluateOnNewDocument', {
+          source: `(() => {
+            const original = Blob.prototype.arrayBuffer;
+            Blob.prototype.arrayBuffer = function () {
+              if (this.size !== 7) return original.call(this);
+              globalThis.__legacyReadStarted = true;
+              return new Promise((resolve) =>
+                setTimeout(async () => {
+                  const bytes = await original.call(this);
+                  globalThis.__legacyReadDone = true;
+                  resolve(bytes);
+                }, 1200),
+              );
+            };
+          })();`,
+        });
+        delayScript = added.identifier;
+        await evaluate(
+          session,
+          `(async () => {
+            const openDatabase = () =>
+              new Promise((resolve, reject) => {
+                const request = indexedDB.open('peiq-session', 1);
+                request.onupgradeneeded = () => {
+                  if (!request.result.objectStoreNames.contains('session')) {
+                    request.result.createObjectStore('session');
+                  }
+                };
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+              });
+            const db = await openDatabase();
+            const record = {
+              version: 1,
+              image: {
+                name: 'legacy.png',
+                type: 'image/png',
+                size: 7,
+                blob: new Blob([new Uint8Array([1, 2, 3, 4, 5, 6, 7])], { type: 'image/png' }),
+              },
+              state: {
+                settings: {
+                  mode: 'extract',
+                  method: 'popularity',
+                  colors: 8,
+                  space: 'srgb',
+                  palette: 'pico-8',
+                  dither: 'none',
+                  strength: 80,
+                  serpentine: true,
+                  edgeStop: 50,
+                  alphaThreshold: 128,
+                  transparentIndex: -1,
+                  sortOrder: 'source',
+                  resize: false,
+                  resizeSide: 'width',
+                  resizeValue: 96,
+                  resizeKernel: 'area',
+                  resizePalette: 'output',
+                },
+                paletteValue: 'pico-8',
+                paletteName: 'PICO-8',
+                palette: [],
+                paletteEdited: false,
+                sortOrder: 'source',
+                selectedId: null,
+                transparentId: null,
+                markers: [],
+                editing: false,
+                history: { past: [], future: [] },
+              },
+            };
+            await new Promise((resolve, reject) => {
+              const tx = db.transaction('session', 'readwrite');
+              tx.objectStore('session').put(record, 'current');
+              tx.oncomplete = resolve;
+              tx.onerror = () => reject(tx.error);
+              tx.onabort = () => reject(tx.error);
+            });
+            db.close();
+            return true;
+          })()`,
+        );
+          await navigate();
+          await waitForExpression(
+            session,
+            'globalThis.__legacyReadStarted === true',
+            STARTUP_TIMEOUT,
+            'legacy blob read start',
+          );
+        await evaluate(
+          session,
+          `(async () => {
+            const binary = Uint8Array.from(atob(${JSON.stringify(fixtureBase64)}), (c) => c.charCodeAt(0));
+            const file = new File([binary], 'browser-check.png', { type: 'image/png' });
+            const transfer = new DataTransfer();
+            transfer.items.add(file);
+            document.dispatchEvent(new DragEvent('drop', {
+              bubbles: true,
+              cancelable: true,
+              dataTransfer: transfer,
+            }));
+            return true;
+          })()`,
+          true,
+        );
+        await waitForExpression(
+          session,
+          `Boolean(
+            !document.getElementById('workspace').hidden &&
+              !document.getElementById('export-indexed').disabled,
+          )`,
+          CHECK_TIMEOUT,
+          'user drop during legacy restore',
+        );
+        await waitForExpression(
+          session,
+          'globalThis.__legacyReadDone === true',
+          STARTUP_TIMEOUT,
+          'legacy blob read completion',
+        );
+        await waitForFrames(session);
+        const state = await evaluate(
+          session,
+          `(() => ({
+            method: document.getElementById('method').value,
+            colors: document.getElementById('colors').value,
+            status: document.getElementById('statusbar').innerText,
+            swatches: document.querySelectorAll('#palette-strip .peiq-swatch').length,
+            error: document.querySelector('.peiq-toast--error')?.textContent ?? '',
+            workspaceVisible: !document.getElementById('workspace').hidden,
+          }))()`,
+        );
+        assert.equal(state.method, 'wu', 'the stale legacy settings are not applied');
+        assert.equal(state.colors, '16');
+        assert.match(
+          state.status,
+          /96×64/,
+          `the user image stays loaded (${state.status})`,
+        );
+        assert.ok(state.swatches >= 2, 'the user image preview stays painted');
+        assert.equal(state.workspaceVisible, true);
+        assert.equal(state.error, '', 'no restore error replaces the user image');
+        return 'legacy blob read -> user drop wins';
+        } finally {
+          if (delayScript) {
+            await session.send('Page.removeScriptToEvaluateOnNewDocument', {
+              identifier: delayScript,
+            });
+          }
+        }
+      });
+    }
 
     await check(`no console errors at ${viewportWidth}px`, async () => {
       assert.deepEqual(pageErrors, []);

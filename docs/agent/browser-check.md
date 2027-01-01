@@ -13,6 +13,8 @@ at 1280 px; shared layout, palette, theme, stage, and overflow checks run at bot
 - canvas painting, worker result, and the palette;
 - saved palette library, palette picker, reset settings, active-mode edit retention, and
   transparent-index sorting;
+- forgetting a saved session, failed session restore recovery, and legacy restore yielding
+  to a newer user image;
 - live resize typing that updates the preview while an intermediate digit cannot move the
   zoomed view, at 1280 px and 360 px;
 - theme painting, persistence, and layout stability;
