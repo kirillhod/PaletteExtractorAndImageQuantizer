@@ -239,12 +239,7 @@ export function createSessionUrl(deps) {
   }
 
   function openForgetDialog() {
-    if (!sessionClearDialog || typeof sessionClearDialog.showModal !== 'function') {
-      // Older browsers still get a confirmation instead of a silent no-op.
-      if (window.confirm(t('session.forgetText'))) forgetSavedSession();
-      return;
-    }
-    if (sessionClearDialog.open) return;
+    if (!sessionClearDialog || sessionClearDialog.open) return;
     sessionClearDialog.returnValue = '';
     sessionClearDialog.showModal();
   }

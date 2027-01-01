@@ -24,30 +24,21 @@ export function initDropzone(handlers) {
   }
 
   /**
-   * Ask before a drop, a pick, or a paste replaces a loaded image. The footer's
-   * confirmation dialog is reused; `window.confirm` covers a browser without
-   * `showModal`, so the guard is never skipped silently.
+   * Ask before a drop, a pick, or a paste replaces a loaded image.
    *
    * @returns {Promise<boolean>}
    */
   function confirmReplace() {
     if (!handlers.hasImage?.()) return Promise.resolve(true);
-    if (!replaceDialog || typeof replaceDialog.showModal !== 'function') {
-      return Promise.resolve(window.confirm(t('replace.text')));
-    }
+    if (!replaceDialog) return Promise.resolve(false);
     return new Promise((resolve) => {
       const onClose = () => {
         replaceDialog.removeEventListener('close', onClose);
         resolve(replaceDialog.returnValue === 'replace');
       };
       replaceDialog.addEventListener('close', onClose);
-      try {
-        replaceDialog.returnValue = '';
-        replaceDialog.showModal();
-      } catch {
-        replaceDialog.removeEventListener('close', onClose);
-        resolve(false);
-      }
+      replaceDialog.returnValue = '';
+      replaceDialog.showModal();
     });
   }
 
