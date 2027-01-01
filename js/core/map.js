@@ -143,6 +143,7 @@ export function buildExactMap(image, palette, options = {}) {
   const { data } = image;
 
   for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] === 0) continue;
     const key = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
     if (!unique.has(key)) {
       unique.set(key, true);

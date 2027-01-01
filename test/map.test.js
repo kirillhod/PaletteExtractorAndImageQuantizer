@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { createPalette } from '../js/core/palette.js';
-import { buildNearestLut, indicesToRgba, mapPixels } from '../js/core/map.js';
+import { buildExactMap, buildNearestLut, indicesToRgba, mapPixels } from '../js/core/map.js';
 import { makeImage } from './helpers.js';
 
 const palette = createPalette([
@@ -91,6 +91,16 @@ test('the reserved index stays transparent even with an alpha source', () => {
     0, 0, 0, 0,
     255, 0, 0, 255,
   ]);
+});
+
+test('exact map ignores fully transparent pixels', () => {
+  const image = makeImage(2, 1, (x) =>
+    x === 0 ? { r: 255, g: 0, b: 0, a: 0 } : { r: 0, g: 0, b: 255, a: 255 },
+  );
+  const exact = buildExactMap(image, palette, { space: 'srgb' });
+  assert.ok(exact);
+  assert.equal(exact.map.has(0xff0000), false);
+  assert.equal(exact.map.has(0x0000ff), true);
 });
 
 test('index map conversion rejects malformed input', () => {

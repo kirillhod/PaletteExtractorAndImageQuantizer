@@ -173,6 +173,28 @@ test('reduced PNG export with dithering validates against the fixed palette', as
   assert.equal(decoded.height, 16);
 });
 
+test('automatic transparent index follows the exact map, not the LUT', async () => {
+  const palette = createPalette([
+    { r: 255, g: 0, b: 0 },
+    { r: 0, g: 255, b: 0 },
+  ]);
+  // In sRGB, (0,1,0) is exactly nearest to green but the 6-bit LUT picks red.
+  const image = makeImage(2, 1, (x) =>
+    x === 0 ? { r: 0, g: 0, b: 0, a: 0 } : { r: 0, g: 1, b: 0, a: 255 },
+  );
+  const result = await exportIndexed({
+    image,
+    palette,
+    params: mapParams({ palette: undefined, space: 'srgb', transparentIndex: -1 }),
+    name: 'exact',
+  });
+  const warning = result.files[0].warnings?.[0];
+  assert.equal(Number(warning?.params?.index), 0, 'red is unused and reserved');
+  assert.equal(Number(warning?.params?.count), 0);
+  const decoded = await decodePng(new Uint8Array(result.files[0].data));
+  assert.deepEqual([decoded.data[3], decoded.data[7]], [0, 255]);
+});
+
 test('reduced RGBA export preserves source alpha with dithering', async () => {
   const alphas = [0, 64, 128, 255];
   const image = makeImage(4, 1, (x) => ({ r: 255, g: 0, b: 0, a: alphas[x] }));

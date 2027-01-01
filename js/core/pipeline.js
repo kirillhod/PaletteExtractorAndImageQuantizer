@@ -2,7 +2,7 @@
 import { buildHistogram } from './histogram.js';
 import { extractPalette } from './quantize/index.js';
 import { createPalette } from './palette.js';
-import { buildMapper, indicesToRgba, mapPixels } from './map.js';
+import { buildExactMap, buildMapper, indicesToRgba, mapPixels } from './map.js';
 import { ditherPixels } from './dither/index.js';
 import { resizeImage, resizeTarget } from './resize.js';
 import { encodeIndexedPng, encodeRgbaPng, encodeStripPng } from './png/encode.js';
@@ -222,7 +222,14 @@ export async function exportIndexed(job) {
     // reserved. Pick the entry that costs the least: the lowest index no opaque pixel
     // uses, otherwise the least-used index (ties go to the lowest index). The export
     // result names the reserved entry instead of silently changing the image.
-    const chosen = leastUsedIndex(image, alphaThreshold, mapper);
+    const dither = params.dither ?? {};
+    const usesExact =
+      (dither.method ?? 'none') === 'none' || (dither.strength ?? 0.8) === 0;
+    const exact =
+      usesExact && palette.length > 1
+        ? buildExactMap(image, palette, { space: params.space })
+        : null;
+    const chosen = leastUsedIndex(image, alphaThreshold, mapper, exact);
     transparentIndex = chosen.index;
     autoTransparent = {
       index: chosen.index,
@@ -415,14 +422,16 @@ function hasTransparency(image, alphaThreshold) {
  * @param {ImageDataLite} image
  * @param {number} alphaThreshold
  * @param {import('./map.js').Mapper} mapper
+ * @param {{ map: Map<number, number> }|null} exact
  * @returns {{ index: number, count: number }}
  */
-function leastUsedIndex(image, alphaThreshold, mapper) {
+function leastUsedIndex(image, alphaThreshold, mapper, exact) {
   const counts = new Uint32Array(mapper.paletteCoords.length);
   const { data } = image;
   for (let i = 0; i < data.length; i += 4) {
     if (data[i + 3] < alphaThreshold) continue;
-    counts[mapper.nearestRgb(data[i], data[i + 1], data[i + 2])]++;
+    const key = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
+    counts[exact?.map.get(key) ?? mapper.nearestRgb(data[i], data[i + 1], data[i + 2])]++;
   }
   let index = 0;
   for (let i = 1; i < counts.length; i++) {
