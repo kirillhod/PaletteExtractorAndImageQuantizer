@@ -185,6 +185,9 @@ export function createPickedMarkers(options) {
     }
 
     const items = layout(entries, markers, selectedId);
+    const focusId = items.some((item) => item.id === selectedId)
+      ? selectedId
+      : items[0]?.id ?? null;
     const seen = new Set();
     for (const item of items) {
       seen.add(item.id);
@@ -203,7 +206,7 @@ export function createPickedMarkers(options) {
       node.style.setProperty('--marker-color', item.entry.hex);
       node.classList.toggle('is-selected', item.id === selectedId);
       node.classList.toggle('is-locked', item.entry.locked);
-      node.tabIndex = item.id === selectedId ? 0 : -1;
+      node.tabIndex = item.id === focusId ? 0 : -1;
       node.setAttribute('aria-pressed', String(item.id === selectedId));
       const label =
         t('palette.markerAria', { hex: item.entry.hex }) +

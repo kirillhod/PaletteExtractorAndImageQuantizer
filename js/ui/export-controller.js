@@ -211,6 +211,10 @@ export function createExportController(deps) {
   }
 
   function copyHex() {
+    if (app.previewBusy) {
+      setStatusMessage('status.processingPreview');
+      return;
+    }
     if (!app.hasResult || app.palette.length === 0 || app.exportBusy) return;
     copyText(paletteHexList(app.palette))
       .then(() =>

@@ -145,6 +145,7 @@ export const EN_MESSAGES = {
   'palette.hintLabel': 'Hint',
   'palette.swatchCopy': 'Copy {hex}',
   'palette.swatchEdit': 'Edit {hex}',
+  'palette.swatchAria': 'Index {index}, {hex}',
   'palette.markerAria': 'Color {hex} sample marker. Drag or use arrow keys to adjust.',
   'palette.lockedSuffix': ' (locked)',
   'palette.status': '{name} · {countLabel}',

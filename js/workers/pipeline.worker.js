@@ -34,7 +34,8 @@ async function handleMessage(message) {
   try {
     if (shouldCancel()) return;
     if (message.type === 'process') {
-      self.postMessage({ type: 'progress', requestId, stage: 'extract', value: 0.15 });
+      const stage = message.params?.mode === 'map' ? 'map' : 'extract';
+      self.postMessage({ type: 'progress', requestId, stage, value: 0.15 });
 
       const image = {
         data: new Uint8ClampedArray(message.image.data),

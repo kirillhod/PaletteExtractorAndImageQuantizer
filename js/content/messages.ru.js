@@ -145,6 +145,7 @@ export const RU_MESSAGES = {
   'palette.hintLabel': 'Подсказка',
   'palette.swatchCopy': 'Скопировать {hex}',
   'palette.swatchEdit': 'Изменить {hex}',
+  'palette.swatchAria': 'Индекс {index}, {hex}',
   'palette.markerAria':
     'Маркер цвета {hex}. Перетащите или используйте стрелки, чтобы изменить.',
   'palette.lockedSuffix': ' (заблокирован)',

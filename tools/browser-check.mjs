@@ -1531,7 +1531,7 @@ async function runViewport(viewportWidth, viewportHeight, full) {
           session,
           "Number(document.getElementById('divider').getAttribute('aria-valuenow'))",
         );
-        assert.ok(after > before, `expected the divider to advance, was ${before} then ${after}`);
+        assert.equal(after, before + 1, `expected +1% step, was ${before} then ${after}`);
         return `${before}% -> ${after}%`;
       });
     }

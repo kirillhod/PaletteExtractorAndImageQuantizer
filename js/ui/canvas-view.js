@@ -436,7 +436,7 @@ export function createCanvasView(options) {
   );
 
   divider.addEventListener('keydown', (event) => {
-    const step = event.shiftKey ? 0.1 : 0.02;
+    const step = event.shiftKey ? 0.1 : 0.01;
     if (event.key === 'ArrowLeft') {
       event.preventDefault();
       setDivider(dividerFraction - step);

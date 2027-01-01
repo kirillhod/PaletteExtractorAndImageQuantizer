@@ -37,6 +37,7 @@ export function renderPalette(palette, host, options = {}) {
       ? t('palette.swatchEdit', { hex: entry.hex })
       : t('palette.swatchCopy', { hex: entry.hex });
     const suffix = locked ? t('palette.lockedSuffix') : '';
+    const label = `${t('palette.swatchAria', { index: entry.index, hex: entry.hex })}${suffix}`;
     const button = el('button', {
       className: [
         'peiq-swatch',
@@ -46,7 +47,7 @@ export function renderPalette(palette, host, options = {}) {
       attrs: {
         type: 'button',
         title: `${action}${suffix}`,
-        'aria-label': `${action}${suffix}`,
+        'aria-label': label,
         'data-entry-id': String(entry.id),
         ...(editMode ? { 'aria-pressed': String(selected) } : {}),
       },
