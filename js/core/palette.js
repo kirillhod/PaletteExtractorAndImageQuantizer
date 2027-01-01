@@ -8,6 +8,7 @@ import {
 } from './color.js';
 import { perceptualOrder } from './palette-order.js';
 import { sha256Hex, stableStringify } from './hash.js';
+import { MAX_PALETTE_COLORS } from './limits.js';
 
 /** @typedef {import('./types.js').RGB8} RGB8 */
 /** @typedef {import('./types.js').Palette} Palette */
@@ -24,7 +25,6 @@ import { sha256Hex, stableStringify } from './hash.js';
  * @property {boolean} achromatic
  */
 
-const MAX_PALETTE_COLORS = 256;
 const EPSILON = 1e-9;
 // A band wider than this is split at its most balanced internal hue gap, biased toward
 // wider gaps. Narrower palettes stay one band, and each resulting band is narrow enough

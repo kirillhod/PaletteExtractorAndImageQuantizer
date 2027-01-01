@@ -1,4 +1,5 @@
 // @ts-check
+import { MAX_RESIZE } from './limits.js';
 
 /** @typedef {'extract'|'map'} UrlMode */
 /** @typedef {'popularity'|'median-cut'|'wu'|'octree'|'kmeans'} UrlMethod */
@@ -82,7 +83,6 @@ const PALETTE_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const RESIZE_SIDES = new Set(['width', 'height']);
 const RESIZE_KERNELS = new Set(['area', 'nearest']);
 const RESIZE_PALETTES = new Set(['output', 'original']);
-const MAX_RESIZE = 16_777_216;
 
 /**
  * Serialize settings for the URL hash. Defaults are omitted; image data is never

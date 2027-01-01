@@ -627,6 +627,7 @@ export const RU_MESSAGES = {
   'error.palettePngCount': 'PNG-палитра должна содержать от 1 до 256 цветов.',
   'error.paletteCount': 'Палитра должна содержать от 1 до 256 цветов.',
   'error.paletteChannel': 'Палитра содержит недопустимый цветовой канал.',
+  'error.paletteFileTooLarge': 'Файл палитры больше 64 МиБ.',
   'error.savedNameEmpty': 'Введите название палитры.',
   'error.savedNameLong': 'Название палитры ограничено 60 символами.',
   'error.savedNameBuiltin': 'Это название уже занято встроенной палитрой.',

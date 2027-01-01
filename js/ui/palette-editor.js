@@ -11,6 +11,7 @@ import {
   updatePaletteEntry,
 } from '../core/palette.js';
 import { pickedMarkersFromArray, pickedMarkersToArray } from '../core/picked-markers.js';
+import { MAX_PALETTE_COLORS } from '../core/limits.js';
 import { copyText } from './dom.js';
 import { countLabel, localizeError, t } from './i18n.js';
 import { renderPalette } from './palette-view.js';
@@ -281,7 +282,7 @@ export function createPaletteEditor(deps) {
     if (palettePick) palettePick.disabled = !active || app.exportBusy;
     if (paletteApply) paletteApply.disabled = !selected || app.exportBusy;
     if (paletteAdd) {
-      paletteAdd.disabled = !active || app.exportBusy || app.palette.length >= 256;
+      paletteAdd.disabled = !active || app.exportBusy || app.palette.length >= MAX_PALETTE_COLORS;
     }
     const position = selected
       ? app.palette.findIndex((entry) => entry.id === selected.id)

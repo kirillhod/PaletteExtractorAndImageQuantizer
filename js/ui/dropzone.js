@@ -1,7 +1,6 @@
 // @ts-check
+import { MAX_FILE_BYTES } from '../core/limits.js';
 import { t } from './i18n.js';
-
-const MAX_FILE_BYTES = 64 * 1024 * 1024;
 
 /**
  * @param {{

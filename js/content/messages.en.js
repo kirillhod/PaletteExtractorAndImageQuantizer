@@ -620,6 +620,7 @@ export const EN_MESSAGES = {
   'error.palettePngCount': 'The palette PNG must contain 1 to 256 colors.',
   'error.paletteCount': 'The palette must contain 1 to 256 colors.',
   'error.paletteChannel': 'The palette contains an invalid color channel.',
+  'error.paletteFileTooLarge': 'The palette file is larger than 64 MiB.',
   'error.savedNameEmpty': 'Enter a name for the palette.',
   'error.savedNameLong': 'The palette name is limited to 60 characters.',
   'error.savedNameBuiltin': 'That name is already used by a built-in palette.',

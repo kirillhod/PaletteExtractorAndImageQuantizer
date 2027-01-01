@@ -1,8 +1,9 @@
 // @ts-check
 import { concatBytes, inflateZlib, readChunks } from './chunks.js';
+import { MAX_FILE_BYTES, MAX_PIXELS } from '../limits.js';
 
-export const PNG_MAX_BYTES = 64 * 1024 * 1024;
-export const PNG_MAX_PIXELS = 16_777_216;
+export const PNG_MAX_BYTES = MAX_FILE_BYTES;
+export const PNG_MAX_PIXELS = MAX_PIXELS;
 
 /**
  * Decode a non-interlaced 8-bit PNG (grayscale, RGB, indexed, RGBA).

@@ -369,6 +369,7 @@ Legend: **S** = signatures/notes, **T** = required tests.
 | Path | Responsibility / API | Tests |
 |---|---|---|
 | `js/core/types.js` | JSDoc typedefs only | — |
+| `js/core/limits.js` | Shared file, pixel, palette, and resize limits | — |
 | `js/core/version.js` | `APP_VERSION`, `ALGORITHM_VERSION` | sync check |
 | `js/core/color.js` | Color math, ΔE, hex, contrast | `color.test.js` |
 | `js/core/rng.js` | `createRng(seed)`, `splitmix64`, `nextFloat` | `rng.test.js` |

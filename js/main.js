@@ -59,13 +59,12 @@ import { refreshStatus, setStatus, setStatusMessage, toast, toastKey, getLastSta
 import { initTheme } from './ui/theme.js';
 import { initTooltips } from './ui/tooltips.js';
 import { clearSession } from './ui/session-store.js';
+import { MAX_FILE_BYTES, MAX_PALETTE_COLORS, MAX_PIXELS } from './core/limits.js';
 import {
   clearSavedPaletteRecord,
   loadSavedPaletteRecord,
   saveSavedPaletteRecord,
 } from './ui/palette-store.js';
-
-const MAX_PIXELS = 16_777_216;
 
 const versionLabel = document.getElementById('app-version');
 if (versionLabel) versionLabel.textContent = `· v${APP_VERSION}`;
@@ -387,6 +386,7 @@ sessionUrl = createSessionUrl({
   getImportedName: () => importedName,
   getPaletteName: () => paletteEditor.getPaletteName(),
   getControlsParams: () => controls.getParams(),
+  setControlsParams: (params) => controls.setParams(params),
   getResizeState: () => getResizeParams(),
   applyResizeState: (resize) => applyResizeState(resize),
   setMode: (next) => setMode(next),
@@ -2036,6 +2036,7 @@ paletteInput?.addEventListener('change', async () => {
   if (!file) return;
 
   try {
+    if (file.size > MAX_FILE_BYTES) throw new Error(t('error.paletteFileTooLarge'));
     const lowerName = file.name.toLowerCase();
     const isBinary = lowerName.endsWith('.png') || lowerName.endsWith('.ase');
     const bytes = isBinary ? new Uint8Array(await file.arrayBuffer()) : undefined;

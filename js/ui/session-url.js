@@ -7,7 +7,7 @@ import {
   sessionPaletteName,
 } from '../core/session-state.js';
 import { pickedMarkersToArray } from '../core/picked-markers.js';
-import { decodeUrlState, encodeUrlState } from '../core/url-state.js';
+import { URL_DEFAULTS, decodeUrlState, encodeUrlState } from '../core/url-state.js';
 import { BUILTIN_PALETTES } from '../core/palettes/builtin.js';
 import { localizeError, t } from './i18n.js';
 import { clearSession, loadSession, saveSession } from './session-store.js';
@@ -39,6 +39,7 @@ import { setStatusMessage, toastKey } from './status.js';
  * @property {() => string} getImportedName
  * @property {() => string} getPaletteName
  * @property {() => any} getControlsParams
+ * @property {(params: any) => void} setControlsParams
  * @property {(next: 'extract'|'map') => void} setMode
  * @property {(file: File, restore?: any) => Promise<void>} loadFile
  * @property {() => void} updateDitherLabels
@@ -93,22 +94,22 @@ export function createSessionUrl(deps) {
   function buildUrlState() {
     const params = deps.getControlsParams();
     const resize = deps.getResizeState();
-    const selectedPalette = paletteSelect?.value ?? 'pico-8';
+    const selectedPalette = paletteSelect?.value ?? URL_DEFAULTS.palette;
     const palette = BUILTIN_PALETTES.some((entry) => entry.id === selectedPalette)
       ? selectedPalette
-      : 'pico-8';
+      : URL_DEFAULTS.palette;
     return {
       mode: deps.getMode(),
       method: params.method,
       colors: params.colors,
       space: params.space,
       palette,
-      dither: ditherMethod?.value || 'none',
-      strength: Number(ditherStrength?.value ?? 80),
-      serpentine: ditherSerpentine?.checked ?? true,
-      edgeStop: Number(edgeStop?.value ?? 50),
-      alphaThreshold: Number(alphaThreshold?.value ?? 128),
-      transparentIndex: Number(transparentIndex?.value ?? -1),
+      dither: ditherMethod?.value || URL_DEFAULTS.dither,
+      strength: Number(ditherStrength?.value ?? URL_DEFAULTS.strength),
+      serpentine: ditherSerpentine?.checked ?? URL_DEFAULTS.serpentine,
+      edgeStop: Number(edgeStop?.value ?? URL_DEFAULTS.edgeStop),
+      alphaThreshold: Number(alphaThreshold?.value ?? URL_DEFAULTS.alphaThreshold),
+      transparentIndex: Number(transparentIndex?.value ?? URL_DEFAULTS.transparentIndex),
       sortOrder: deps.getSortOrder(),
       resize: resize.enabled === true,
       resizeSide: resize.side,
@@ -131,18 +132,11 @@ export function createSessionUrl(deps) {
   function applyUrlState(state) {
     session.applyingUrlState = true;
     try {
-      const method = /** @type {HTMLSelectElement|null} */ (
-        document.getElementById('method')
-      );
-      const colors = /** @type {HTMLInputElement|null} */ (document.getElementById('colors'));
-      const colorsNumber = /** @type {HTMLInputElement|null} */ (
-        document.getElementById('colors-number')
-      );
-      const space = /** @type {HTMLSelectElement|null} */ (document.getElementById('space'));
-      if (method) method.value = state.method;
-      if (colors) colors.value = String(state.colors);
-      if (colorsNumber) colorsNumber.value = String(state.colors);
-      if (space) space.value = state.space;
+      deps.setControlsParams({
+        method: state.method,
+        colors: state.colors,
+        space: state.space,
+      });
       if (ditherMethod) ditherMethod.value = state.dither;
       if (ditherStrength) ditherStrength.value = String(state.strength);
       if (ditherSerpentine) ditherSerpentine.checked = state.serpentine;
