@@ -231,10 +231,11 @@ model differ even when the numbers do not.
 - `.pal`: JASC header only; reject unknown versions.
 - `.json`: validate `format === "peiq/palette"`, version 1, entries.
 - `.ase`: parse color-entry blocks; flatten groups; RGB only; reject CMYK/LAB entries.
-- PNG strip: own decoder; require `width === 1 || height === 1`; 1..256 pixels; dedupe
-  exact duplicates by default (record aliases).
+- PNG strip: own decoder; require `width === 1 || height === 1`; 1..256 pixels.
+- All formats fold exact RGBA duplicates into their first occurrence, keeping the first
+  occurrence's name and source order; aliases are not stored.
 - Max 256 entries; every color validated; errors include a line/offset when possible.
-- Imported palettes keep source order and IDs 1..N.
+- Imported palettes keep source order and IDs 1..N after deduplication.
 - Built-in palettes are plain JS data; no fetch.
 
 ### 13.3 Palette data licensing

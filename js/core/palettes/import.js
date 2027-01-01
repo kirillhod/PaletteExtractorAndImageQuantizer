@@ -36,7 +36,7 @@ export async function parsePaletteFile(input) {
     }
     const decoded = await decodePng(input.bytes);
     const colors = colorsFromStrip(decoded);
-    return { name, colors, names: colors.map(() => null), format: 'png' };
+    return importedPalette(name, colors, colors.map(() => null), 'png');
   }
 
   if (extension === 'ase') {
@@ -48,12 +48,7 @@ export async function parsePaletteFile(input) {
       );
     }
     const parsed = parseAsePalette(input.bytes);
-    return {
-      name: parsed.name || name,
-      colors: validateColors(parsed.colors),
-      names: parsed.names,
-      format: 'ase',
-    };
+    return importedPalette(parsed.name || name, parsed.colors, parsed.names, 'ase');
   }
 
   if (text === undefined) {
@@ -66,24 +61,19 @@ export async function parsePaletteFile(input) {
 
   if (extension === 'hex') {
     const parsed = parseHexPalette(text);
-    return { name, colors: validateColors(parsed.colors), names: parsed.names, format: 'hex' };
+    return importedPalette(name, parsed.colors, parsed.names, 'hex');
   }
   if (extension === 'gpl') {
     const parsed = parseGplPalette(text);
-    return { name, colors: validateColors(parsed.colors), names: parsed.names, format: 'gpl' };
+    return importedPalette(name, parsed.colors, parsed.names, 'gpl');
   }
   if (extension === 'pal') {
     const parsed = parsePalPalette(text);
-    return { name, colors: validateColors(parsed.colors), names: parsed.names, format: 'pal' };
+    return importedPalette(name, parsed.colors, parsed.names, 'pal');
   }
   if (extension === 'json') {
     const parsed = parsePaletteJson(text);
-    return {
-      name: parsed.name || name,
-      colors: validateColors(parsed.colors),
-      names: parsed.names,
-      format: 'json',
-    };
+    return importedPalette(parsed.name || name, parsed.colors, parsed.names, 'json');
   }
 
   const format = extension || 'unknown';
@@ -93,6 +83,35 @@ export async function parsePaletteFile(input) {
     'error.paletteFormatUnsupported',
     { format },
   );
+}
+
+/**
+ * Validate an imported palette, then fold exact RGBA duplicates into their first
+ * occurrence. The first occurrence keeps its name; duplicate names are not retained.
+ * @param {string} name
+ * @param {RGBA8[]} colors
+ * @param {(string|null)[]} names
+ * @param {string} format
+ * @returns {ImportedPalette}
+ */
+function importedPalette(name, colors, names, format) {
+  const validated = validateColors(colors);
+  const sourceNames = Array.isArray(names) ? names : [];
+  /** @type {Set<number>} */
+  const seen = new Set();
+  /** @type {RGBA8[]} */
+  const uniqueColors = [];
+  /** @type {(string|null)[]} */
+  const uniqueNames = [];
+  for (let index = 0; index < validated.length; index++) {
+    const color = validated[index];
+    const key = color.r * 16777216 + color.g * 65536 + color.b * 256 + color.a;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    uniqueColors.push(color);
+    uniqueNames.push(sourceNames[index] ?? null);
+  }
+  return { name, colors: uniqueColors, names: uniqueNames, format };
 }
 
 /**

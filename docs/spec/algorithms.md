@@ -437,8 +437,9 @@ Presets set controls; they do not lock them.
   A direction button maps the three directional families to their `-asc`/`-desc` keys
   and is disabled for fixed-direction orders. URLs, sessions, and exports keep the full
   key, so existing links and saved sessions still load.
-- `dedupePalette` folds exact RGB duplicates into the first entry and records aliases;
-  a “keep duplicates” option is out of scope for v1.
+- Import folds exact RGBA duplicates into the first occurrence and keeps its name;
+  aliases are not stored, and the editor still rejects duplicate colors. A “keep
+  duplicates” option is out of scope for v1.
 - `paletteHash` covers canonical `{order, space, entries:[{index,rgb,alpha}]}`.
 - Locked entries cannot be removed; removing an entry renumbers indices deterministically.
 

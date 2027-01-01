@@ -86,6 +86,48 @@ test('parses native palette JSON', async () => {
   assert.equal(parsed.colors.length, 2);
 });
 
+test('import folds exact duplicates and keeps the first occurrence and name', async () => {
+  const hex = await parsePaletteFile({
+    name: 'dupes.hex',
+    text: ['#ff0000 red', '#00ff00 green', '#ff0000 later red'].join('\n'),
+  });
+  assert.deepEqual(hex.colors, [
+    { r: 255, g: 0, b: 0, a: 255 },
+    { r: 0, g: 255, b: 0, a: 255 },
+  ]);
+  assert.deepEqual(hex.names, ['red', 'green']);
+
+  const png = await encodeStripPng([
+    { r: 10, g: 20, b: 30 },
+    { r: 40, g: 50, b: 60 },
+    { r: 10, g: 20, b: 30 },
+  ]);
+  const strip = await parsePaletteFile({ name: 'dupes.png', bytes: png });
+  assert.deepEqual(strip.colors, [
+    { r: 10, g: 20, b: 30, a: 255 },
+    { r: 40, g: 50, b: 60, a: 255 },
+  ]);
+  assert.deepEqual(strip.names, [null, null]);
+});
+
+test('import keeps colors that differ only by alpha', async () => {
+  const text = JSON.stringify({
+    format: 'peiq/palette',
+    version: 1,
+    entries: [
+      { hex: '#ff0000', alpha: 255, name: 'Opaque' },
+      { hex: '#ff0000', alpha: 128, name: 'Half' },
+      { hex: '#ff0000', alpha: 255, name: 'Duplicate' },
+    ],
+  });
+  const parsed = await parsePaletteFile({ name: 'alpha.json', text });
+  assert.deepEqual(parsed.colors, [
+    { r: 255, g: 0, b: 0, a: 255 },
+    { r: 255, g: 0, b: 0, a: 128 },
+  ]);
+  assert.deepEqual(parsed.names, ['Opaque', 'Half']);
+});
+
 test('imports a horizontal PNG palette strip', async () => {
   const png = await encodeStripPng([
     { r: 10, g: 20, b: 30 },

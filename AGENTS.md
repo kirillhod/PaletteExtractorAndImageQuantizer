@@ -171,8 +171,8 @@ Import direction is one-way: `ui → worker → core`. `content` is static data 
     without updating the spec and decision log.
 15. **Palette identity is not array position.** `PaletteEntry.id` survives reordering;
     `index` is the export position. When palette editing lands post-1.0, locks keep
-    indices during sort. Exact duplicates fold into the first entry with aliases. Removal
-    renumbers deterministically.
+    indices during sort. Import folds exact duplicates into the first occurrence without
+    aliases; the editor rejects duplicate colors. Removal renumbers deterministically.
 16. **Caps are enforced before allocation.** File ≤ 64 MiB, pixels ≤ 16,777,216, palette
     1–256, index map length = `w*h`. Reject decompression bombs and invalid dimensions.
 17. **The learning layer must not get in the way.** Hints and the Help drawer are
