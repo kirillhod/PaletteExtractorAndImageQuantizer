@@ -294,3 +294,29 @@ section numbers below are its original ones.
       compatible. `ALGORITHM_VERSION` stays 5 because no color-assignment rule changed.
 - [x] `APP_VERSION` and `package.json` = `1.10.1`.
 - [x] Annotated tag `v1.10.1` on the version-bump commit.
+
+### v1.10.2
+
+**Changelog**
+
+- Completed the code-audit fixes across imports, palette handling, PNG contracts, worker
+  cancellation, session restore, dialogs, themes, localization, and the browser tooling.
+- Import now accepts `.ase` palettes and rejects malformed palette lines and non-integer
+  channels with line-aware errors; JSON alpha round-trips and indexed PNG tRNS stays binary.
+- Previews, exports, QA, resize, and PNG row loops yield and re-check cancellation every 64
+  rows; worker errors carry structured codes and localized messages instead of relying on
+  English string matching.
+- The canvas marks a running preview with an overlay and `aria-busy`, and session clearing
+  and restore failures keep the loaded image exportable.
+
+- [x] `npm test` 322 passing plus 37 browser checks at 1280x900 and 360x800.
+- [x] Headless browser smoke pass covers canvas, worker result, themes, saved palettes,
+  picker, reset, active-mode edits, transparent-index sorting, clipboard, exports, resize,
+  session recovery, stage layout, keyboard focus, and overflow at 1280 px and 360 px.
+- [x] README screenshots and `assets/og-image.png` stay current: the captured workspace and
+  map scenes have no layout change, and the processing overlay is only visible while a
+  preview is in flight.
+- [x] URL `v=1`, session record v2, palette JSON v1, and export filenames stay compatible.
+  `ALGORITHM_VERSION` stays 5 because no color-assignment rule changed.
+- [x] `APP_VERSION` and `package.json` = `1.10.2`.
+- [x] Annotated tag `v1.10.2` on the version-bump commit.

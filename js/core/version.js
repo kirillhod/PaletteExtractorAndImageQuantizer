@@ -6,7 +6,7 @@
  */
 
 /** @type {string} */
-export const APP_VERSION = '1.10.1';
+export const APP_VERSION = '1.10.2';
 
 /**
  * Bump this when a decision-affecting rule changes (tie-break, ordering, hashing, or
