@@ -433,6 +433,13 @@ function createWorker() {
 }
 
 /** @param {Worker} failed */
+function setPreviewBusy(busy) {
+  app.previewBusy = busy;
+  if (canvasEmpty) canvasEmpty.hidden = !busy;
+  if (busy) frame.setAttribute('aria-busy', 'true');
+  else frame.removeAttribute('aria-busy');
+}
+
 function onWorkerFailure(failed) {
   if (failed !== worker) return;
   const previous = worker;
@@ -440,8 +447,7 @@ function onWorkerFailure(failed) {
   previous.terminate();
   toastKey('toast.workerFailed', {}, 'error');
   setStatusMessage('status.workerError');
-  if (canvasEmpty) canvasEmpty.hidden = true;
-  app.previewBusy = false;
+  setPreviewBusy(false);
   exportController.finishExport();
   qualityPanel.reset({ disable: true });
   updateExportState();
@@ -470,7 +476,7 @@ function onWorkerMessage(event) {
 
   if (message.type === 'result') {
     if (message.requestId !== app.previewRequestId) return;
-    app.previewBusy = false;
+    setPreviewBusy(false);
     if (!app.paletteEdited) app.palette = message.palette;
     app.reduced = {
       data: new Uint8ClampedArray(message.preview.data),
@@ -481,7 +487,6 @@ function onWorkerMessage(event) {
     canvasView.setReduced(app.reduced);
     paletteEditor.renderCurrentPalette();
     updateExportState();
-    if (canvasEmpty) canvasEmpty.hidden = true;
     // Map mode never extracts, so an "extract 0 ms" item would suggest otherwise.
     const statusItems = [
       ...sourceStatusItems(),
@@ -545,13 +550,12 @@ function onWorkerMessage(event) {
     }
     toast(localizeError(message.message || t('toast.processingFailed')), 'error');
     setStatusMessage('status.error');
-    if (canvasEmpty) canvasEmpty.hidden = true;
     if (message.requestId === app.exportRequestId) {
       exportController.finishExport();
     } else if (qualityPanel.matches(message.requestId)) {
       qualityPanel.fail();
     } else {
-      app.previewBusy = false;
+      setPreviewBusy(false);
       if (sessionState.restoringSession) sessionState.restoringSession = false;
       updateExportState();
     }
@@ -705,7 +709,7 @@ function currentResizeSignature() {
  */
 async function buildWorkingImage(signature) {
   if (!app.sourcePreview || !app.originalBitmap) {
-    app.previewBusy = false;
+    setPreviewBusy(false);
     return;
   }
   const enabled = Boolean(resizeEnabled?.checked);
@@ -1485,7 +1489,7 @@ function restorePaletteSelection(restore) {
 
 async function processPreview() {
   if (!app.sourcePreview || !app.preview) return;
-  app.previewBusy = true;
+  setPreviewBusy(true);
   const signature = currentResizeSignature();
   if (signature !== app.workingSignature) {
     if (workingPending === signature) return;
@@ -1493,7 +1497,7 @@ async function processPreview() {
     try {
       await buildWorkingImage(signature);
     } catch (error) {
-      app.previewBusy = false;
+      setPreviewBusy(false);
       toast(localizeError(error), 'error');
       setStatusMessage('toast.processingFailed');
     } finally {
@@ -1502,10 +1506,12 @@ async function processPreview() {
     return;
   }
 
-  app.previewBusy = true;
   qualityPanel.reset({ disable: true });
   if (mode === 'map' && fixedColors.length === 0) {
-    if (!loadTargetPalette(paletteSelect?.value || 'pico-8')) return;
+    if (!loadTargetPalette(paletteSelect?.value || 'pico-8')) {
+      setPreviewBusy(false);
+      return;
+    }
   }
   exportController.cancelExport();
   clearDownloadLinks();
@@ -1555,7 +1561,6 @@ async function processPreview() {
 
   if (!app.hasResult) {
     setExportEnabled(false);
-    if (canvasEmpty) canvasEmpty.hidden = false;
     setStatusMessage('status.processingPreview');
   }
 }

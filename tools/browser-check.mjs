@@ -567,6 +567,45 @@ async function runViewport(viewportWidth, viewportHeight, full) {
       assert.ok(state.palette >= 2, `expected a palette, got ${state.palette}`);
       assert.equal(state.exportEnabled, true, 'the export controls wait for the worker');
       assert.match(state.status, new RegExp(`${fixture.width}`), 'the status line names the source');
+      const busy = await evaluate(
+        session,
+        `(async () => {
+          const frame = document.getElementById('canvas-frame');
+          const empty = document.getElementById('canvas-empty');
+          const events = [];
+          const observer = new MutationObserver(() => {
+            events.push({
+              busy: frame.getAttribute('aria-busy'),
+              hidden: empty.hidden,
+            });
+          });
+          observer.observe(frame, { attributes: true, attributeFilter: ['aria-busy'] });
+          observer.observe(empty, { attributes: true, attributeFilter: ['hidden'] });
+          const sort = document.getElementById('palette-sort');
+          sort.value = 'hue';
+          sort.dispatchEvent(new Event('change', { bubbles: true }));
+          const start = Date.now();
+          while (Date.now() - start < 5000) {
+            const busySeen = events.some(
+              (entry) => entry.busy === 'true' && entry.hidden === false,
+            );
+            if (busySeen && !frame.hasAttribute('aria-busy') && empty.hidden) break;
+            await new Promise((resolve) => setTimeout(resolve, 20));
+          }
+          observer.disconnect();
+          return {
+            busySeen: events.some(
+              (entry) => entry.busy === 'true' && entry.hidden === false,
+            ),
+            settled:
+              !frame.hasAttribute('aria-busy') &&
+              empty.hidden &&
+              !document.getElementById('export-indexed').disabled,
+          };
+        })()`,
+      );
+      assert.equal(busy.busySeen, true, 'a running preview marks the stage busy and shows its overlay');
+      assert.equal(busy.settled, true, 'the busy state clears when the result arrives');
       return `${state.palette} colors`;
     });
 
