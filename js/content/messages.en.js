@@ -669,6 +669,7 @@ export const EN_MESSAGES = {
   'validation.pixelAlphaMismatch':
     'Pixel {index} alpha does not match the index map.',
   'validation.pixelIndexMismatch': 'Pixel {index} does not match the index map.',
+  'validation.pixelReducedMismatch': 'Pixel {index} does not match the reduced output.',
   'validation.decodedSize': 'Decoded {width}×{height}, expected {expectedWidth}×{expectedHeight}.',
   'validation.emptyDecoded': 'The decoded image is empty.',
   'validation.indexedDimensions': 'Indexed PNG dimensions do not match.',

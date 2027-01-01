@@ -92,6 +92,14 @@ test('exportStrip rejects an invalid transparent index', async () => {
   );
 });
 
+test('exportReduced rejects a fully transparent image with no palette', async () => {
+  const image = { data: new Uint8ClampedArray(4 * 2 * 4), width: 4, height: 2 };
+  await assert.rejects(
+    () => exportReduced({ image, params, name: 'blank' }),
+    /palette must not be empty/,
+  );
+});
+
 test('exportStrip validates a horizontal strip', async () => {
   const palette = createPalette([
     { r: 255, g: 0, b: 0 },

@@ -678,6 +678,8 @@ export const RU_MESSAGES = {
     'Альфа пикселя {index} не совпадает с индексной картой.',
   'validation.pixelIndexMismatch':
     'Пиксель {index} не совпадает с индексной картой.',
+  'validation.pixelReducedMismatch':
+    'Пиксель {index} не совпадает с уменьшенным изображением.',
   'validation.decodedSize':
     'Декодировано {width}×{height}, ожидалось {expectedWidth}×{expectedHeight}.',
   'validation.emptyDecoded': 'Декодированное изображение пустое.',

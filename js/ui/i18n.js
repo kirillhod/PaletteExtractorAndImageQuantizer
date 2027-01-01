@@ -259,6 +259,9 @@ export function localizeDetail(detail) {
   match = /^pixel (\d+) does not match the index map$/.exec(text);
   if (match) return t('validation.pixelIndexMismatch', { index: match[1] });
 
+  match = /^pixel (\d+) does not match the reduced output$/.exec(text);
+  if (match) return t('validation.pixelReducedMismatch', { index: match[1] });
+
   match = /^decoded (\d+)×(\d+), expected (\d+)×(\d+)$/.exec(text);
   if (match) {
     return t('validation.decodedSize', {

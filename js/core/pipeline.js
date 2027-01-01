@@ -172,12 +172,13 @@ export async function exportReduced(job) {
       transparentIndex: -1,
     },
   });
+  if (result.palette.length === 0) throw new Error('palette must not be empty');
   for (let i = 3; i < result.preview.data.length; i += 4) {
     result.preview.data[i] = working.data[i];
   }
   const png = await encodeRgbaPng(working.width, working.height, result.preview.data);
   const decoded = await decodePng(png);
-  const validation = validateReduced(decoded, result.palette);
+  const validation = validateReduced(decoded, result.preview);
   const warning = resizeWarning(image, working);
   const base = baseName(name);
 
@@ -310,21 +311,24 @@ function validateStrip(decoded, palette, orientation, transparentIndex) {
 
 /**
  * @param {{ width:number, height:number, data:Uint8ClampedArray }} decoded
- * @param {Palette} palette
+ * @param {{ width:number, height:number, data:Uint8ClampedArray }} expected
  * @returns {{ ok:boolean, detail:string }}
  */
-function validateReduced(decoded, palette) {
-  if (decoded.width < 1 || decoded.height < 1) {
-    return { ok: false, detail: 'decoded image is empty' };
+function validateReduced(decoded, expected) {
+  if (decoded.width !== expected.width || decoded.height !== expected.height) {
+    return {
+      ok: false,
+      detail: `decoded ${decoded.width}×${decoded.height}, expected ${expected.width}×${expected.height}`,
+    };
   }
-  const allowed = new Set(
-    palette.map((entry) => (entry.color.r << 16) | (entry.color.g << 8) | entry.color.b),
-  );
-  for (let i = 0; i < decoded.data.length; i += 4) {
-    if (decoded.data[i + 3] === 0) continue;
-    const key = (decoded.data[i] << 16) | (decoded.data[i + 1] << 8) | decoded.data[i + 2];
-    if (!allowed.has(key)) {
-      return { ok: false, detail: `pixel ${i / 4} is outside the palette` };
+  for (let i = 0; i < expected.data.length; i += 4) {
+    if (
+      decoded.data[i] !== expected.data[i] ||
+      decoded.data[i + 1] !== expected.data[i + 1] ||
+      decoded.data[i + 2] !== expected.data[i + 2] ||
+      decoded.data[i + 3] !== expected.data[i + 3]
+    ) {
+      return { ok: false, detail: `pixel ${i / 4} does not match the reduced output` };
     }
   }
   return { ok: true, detail: `${decoded.width}×${decoded.height} · palette compliant` };
