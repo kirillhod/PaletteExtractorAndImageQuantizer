@@ -77,7 +77,12 @@ export function createQualityPanel(deps) {
     if (!qaRun) return;
     const app = deps.getApp();
     qaRun.disabled =
-      !app.hasResult || !app.reduced || app.palette.length === 0 || busy || app.exportBusy;
+      !app.hasResult ||
+      !app.reduced ||
+      app.palette.length === 0 ||
+      busy ||
+      app.exportBusy ||
+      app.previewBusy;
   }
 
   /**
@@ -109,7 +114,16 @@ export function createQualityPanel(deps) {
 
   function run() {
     const app = deps.getApp();
-    if (!app.preview || !app.reduced || busy || app.palette.length === 0) return;
+    if (
+      !app.preview ||
+      !app.reduced ||
+      busy ||
+      app.palette.length === 0 ||
+      app.previewBusy ||
+      app.exportBusy
+    ) {
+      return;
+    }
     reset();
     const id = deps.nextRequestId();
     requestId = id;
@@ -176,7 +190,7 @@ export function createQualityPanel(deps) {
   function toggleMap() {
     if (!qaErrorToggle) return;
     const app = deps.getApp();
-    if (!app.hasResult) return;
+    if (!app.hasResult || app.previewBusy || app.exportBusy) return;
     const next = !mapOn;
     const section = document.getElementById('qa-section');
     if (section) /** @type {HTMLDetailsElement} */ (section).open = true;

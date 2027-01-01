@@ -417,6 +417,7 @@ const exportController = createExportController({
     palettePicker?.cancelDrag();
     palettePicker?.stop();
     paletteEditor.updatePaletteEditor();
+    updateExportState();
   },
 });
 
