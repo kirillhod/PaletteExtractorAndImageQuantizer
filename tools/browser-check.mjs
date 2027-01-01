@@ -918,6 +918,50 @@ async function runViewport(viewportWidth, viewportHeight, full) {
       return `PICO-8 -> Game Boy DMG -> ${picked.savedName} -> PICO-8`;
     });
 
+    await check('reset settings works while already in Extract mode', async () => {
+      const result = await evaluate(
+        session,
+        `(async () => {
+          const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+          const method = document.getElementById('method');
+          const colors = document.getElementById('colors');
+          method.value = 'popularity';
+          method.dispatchEvent(new Event('change', { bubbles: true }));
+          colors.value = '32';
+          colors.dispatchEvent(new Event('input', { bubbles: true }));
+          await sleep(450);
+          document.getElementById('settings-reset').click();
+          await sleep(50);
+          document.getElementById('settings-reset-confirm').click();
+          const start = Date.now();
+          while (Date.now() - start < 8000) {
+            if (
+              method.value === 'wu' &&
+              colors.value === '16' &&
+              !document.getElementById('export-indexed').disabled
+            ) {
+              break;
+            }
+            await sleep(100);
+          }
+          await sleep(150);
+          return {
+            method: method.value,
+            colors: colors.value,
+            swatches: document.querySelectorAll('#palette-strip .peiq-swatch').length,
+            exportEnabled: !document.getElementById('export-indexed').disabled,
+            mode: document.getElementById('mode-extract').getAttribute('aria-selected'),
+          };
+        })()`,
+      );
+      assert.equal(result.method, 'wu');
+      assert.equal(result.colors, '16');
+      assert.ok(result.swatches >= 2, 'the image is re-extracted');
+      assert.equal(result.exportEnabled, true);
+      assert.equal(result.mode, 'true');
+      return 'popularity/32 -> wu/16 with a fresh palette';
+    });
+
     await check('clicking the active mode keeps palette edits and history', async () => {
       const result = await evaluate(
         session,

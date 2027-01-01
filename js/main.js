@@ -819,9 +819,9 @@ function getProcessParams() {
   };
 }
 
-function setMode(next) {
+function setMode(next, options = {}) {
   if (next !== 'extract' && next !== 'map') return;
-  if (next === mode) return;
+  if (next === mode && !options.force) return;
   paletteEditor.resetPaletteEdits();
   settingsBaseline = null;
   settingsPushed = false;
@@ -1007,7 +1007,7 @@ function resetSettingsToDefaults() {
     paletteEditor.setPaletteStatus(initial.name, initial.colors.length);
     updateCurrentPaletteDisplay();
   }
-  setMode('extract');
+  setMode('extract', { force: true });
   updatePaletteSaveButton();
   updateDitherLabels();
   updateDitherControls();
@@ -2058,7 +2058,7 @@ paletteInput?.addEventListener('change', async () => {
       renderPaletteOptions(saved.id);
       if (paletteSelect) paletteSelect.value = saved.id;
       loadTargetPalette(saved.id);
-      setMode('map');
+      setMode('map', { force: true });
       toastKey(
         existing ? 'toast.paletteLoaded' : 'toast.paletteLoadedSaved',
         {
@@ -2077,7 +2077,7 @@ paletteInput?.addEventListener('change', async () => {
     renderPaletteOptions('imported');
     if (paletteSelect) paletteSelect.value = 'imported';
     loadTargetPalette('imported');
-    setMode('map');
+    setMode('map', { force: true });
     toastKey(
       'toast.paletteLoadedUnsaved',
       {
