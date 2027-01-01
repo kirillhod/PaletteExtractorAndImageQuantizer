@@ -2,17 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { buildHistogram } from '../js/core/histogram.js';
-import { extractPalette } from '../js/core/quantize/index.js';
-import { makeImage, quadrantsImage, solidImage } from './helpers.js';
-
-/**
- * @param {ReturnType<typeof makeImage>} image
- * @param {{ method:'popularity'|'median-cut', colors:number, space:'oklab'|'srgb' }} params
- */
-function extract(image, params) {
-  return extractPalette(buildHistogram(image), params);
-}
+import { extractImagePalette as extract, makeImage, quadrantsImage, solidImage } from './helpers.js';
 
 test('popularity keeps the heaviest colors and is deterministic', () => {
   const image = quadrantsImage(16);

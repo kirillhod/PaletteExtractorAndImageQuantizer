@@ -4,15 +4,7 @@ import assert from 'node:assert/strict';
 
 import { buildHistogram } from '../js/core/histogram.js';
 import { extractPalette } from '../js/core/quantize/index.js';
-import { makeImage, quadrantsImage, solidImage } from './helpers.js';
-
-/**
- * @param {ReturnType<typeof makeImage>} image
- * @param {any} params
- */
-function extract(image, params) {
-  return extractPalette(buildHistogram(image), params);
-}
+import { extractImagePalette as extract, makeImage, quadrantsImage, solidImage } from './helpers.js';
 
 const methods = /** @type {const} */ (['wu', 'octree', 'kmeans']);
 

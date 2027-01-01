@@ -1,4 +1,7 @@
 // @ts-check
+import { buildHistogram } from '../js/core/histogram.js';
+import { extractPalette } from '../js/core/quantize/index.js';
+
 /** @typedef {{ r:number, g:number, b:number, a?:number }} TestColor */
 
 /**
@@ -29,6 +32,15 @@ export function makeImage(width, height, pixel) {
  */
 export function solidImage(width, height, color) {
   return makeImage(width, height, () => color);
+}
+
+/**
+ * Run extraction against a generated test image.
+ * @param {{ data: Uint8ClampedArray, width: number, height: number }} image
+ * @param {any} params
+ */
+export function extractImagePalette(image, params) {
+  return extractPalette(buildHistogram(image), params);
 }
 
 /**
