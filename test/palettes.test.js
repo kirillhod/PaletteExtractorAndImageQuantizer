@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import { parseHex } from '../js/core/color.js';
 import { BUILTIN_PALETTES } from '../js/core/palettes/builtin.js';
 import { parsePaletteFile } from '../js/core/palettes/import.js';
-import { encodeStripPng } from '../js/core/png/encode.js';
+import { encodeRgbaPng, encodeStripPng } from '../js/core/png/encode.js';
 import { formatAsePalette } from '../js/core/formats/ase.js';
 
 test('built-in palettes have the documented counts and valid hex values', () => {
@@ -135,9 +135,14 @@ test('imports an Adobe .ase palette with its group and color names', async () =>
 
 test('rejects non-strip PNGs and unsupported formats', async () => {
   const png = await encodeStripPng([{ r: 1, g: 2, b: 3 }]);
+  const square = await encodeRgbaPng(2, 2, new Uint8ClampedArray(16).fill(255));
   await assert.rejects(
-    () => parsePaletteFile({ name: 'not-a-strip.png', bytes: new Uint8Array([1, 2, 3]) }),
-    /PNG|not a PNG/,
+    () => parsePaletteFile({ name: 'not-a-strip.png', bytes: square }),
+    /exactly 1 pixel/,
+  );
+  await assert.rejects(
+    () => parsePaletteFile({ name: 'bad.png', bytes: new Uint8Array([1, 2, 3]) }),
+    /not a PNG/,
   );
   await assert.rejects(
     () => parsePaletteFile({ name: 'palette.txt', text: 'x' }),

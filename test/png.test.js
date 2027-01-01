@@ -125,6 +125,98 @@ test('strip with alpha keeps the alpha channel', async () => {
   assert.deepEqual([...decoded.data], [10, 20, 30, 128, 40, 50, 60, 255]);
 });
 
+test('decoder reconstructs all five PNG row filters', async () => {
+  const width = 3;
+  const height = 4;
+  const image = makeImage(width, height, (x, y) => ({
+    r: 10 + x * 70 + y * 5,
+    g: 20 + y * 50,
+    b: 30 + x * 40 + y * 20,
+    a: 255 - x * 30,
+  }));
+  const bpp = 4;
+  const rowBytes = width * bpp;
+  const raw = new Uint8Array((rowBytes + 1) * height);
+  const paeth = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ c) => {
+    const p = a + b - c;
+    const pa = Math.abs(p - a);
+    const pb = Math.abs(p - b);
+    const pc = Math.abs(p - c);
+    return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+  };
+  for (let y = 0; y < height; y++) {
+    const filter = y + 1;
+    const start = y * (rowBytes + 1);
+    raw[start] = filter;
+    for (let x = 0; x < rowBytes; x++) {
+      const value = image.data[y * rowBytes + x];
+      const left = x >= bpp ? image.data[y * rowBytes + x - bpp] : 0;
+      const up = y > 0 ? image.data[(y - 1) * rowBytes + x] : 0;
+      const upLeft = y > 0 && x >= bpp ? image.data[(y - 1) * rowBytes + x - bpp] : 0;
+      const predictor =
+        filter === 1
+          ? left
+          : filter === 2
+            ? up
+            : filter === 3
+              ? (left + up) >> 1
+              : paeth(left, up, upLeft);
+      raw[start + 1 + x] = (value - predictor) & 0xff;
+    }
+  }
+  const ihdr = new Uint8Array(13);
+  const view = new DataView(ihdr.buffer);
+  view.setUint32(0, width);
+  view.setUint32(4, height);
+  ihdr[8] = 8;
+  ihdr[9] = 6;
+  const png = concatBytes([
+    PNG_SIGNATURE,
+    makeChunk('IHDR', ihdr),
+    makeChunk('IDAT', new Uint8Array(deflateSync(raw))),
+    makeChunk('IEND', new Uint8Array(0)),
+  ]);
+  const decoded = await decodePng(png);
+  assert.deepEqual([...decoded.data], [...image.data]);
+});
+
+test('indexed PNG writes minimal chunks, bit depth, filter 0, and MSB-first packing', async () => {
+  for (const [count, depth] of [[2, 1], [4, 2], [16, 4], [17, 8]]) {
+    const palette = Array.from({ length: count }, (_, index) => ({
+      color: { r: index * 10, g: 255 - index * 10, b: 77, a: 255 },
+    }));
+    const indices = new Uint8Array(
+      [count - 1, 0, 1, count - 1, 2, 3, 0, 1, 2, count - 1].map((value) => value % count),
+    );
+    const width = 5;
+    const height = 2;
+    const png = await encodeIndexedPng({ width, height, indices, palette });
+    const chunks = readChunks(png);
+    assert.deepEqual(chunks.map((chunk) => chunk.type), ['IHDR', 'PLTE', 'IDAT', 'IEND']);
+    const ihdr = chunks[0].data;
+    assert.equal(ihdr[8], depth, `${count} colors use ${depth}-bit indices`);
+    assert.equal(ihdr[9], 3);
+    assert.equal(ihdr[12], 0);
+    const raw = inflateZlibSync(
+      concatBytes(chunks.filter((chunk) => chunk.type === 'IDAT').map((chunk) => chunk.data)),
+    );
+    const rowBytes = Math.ceil((width * depth) / 8);
+    for (let y = 0; y < height; y++) {
+      assert.equal(raw[y * (rowBytes + 1)], 0, 'filter 0 on every row');
+    }
+    // First byte of row 0 packs the first indices MSB-first.
+    const indicesPerByte = 8 / depth;
+    let expectedByte = 0;
+    for (let i = 0; i < indicesPerByte; i++) {
+      expectedByte = (expectedByte << depth) | (i < width ? indices[i] : 0);
+    }
+    assert.equal(raw[1], expectedByte, `${depth}-bit MSB packing`);
+    const decoded = await decodePng(png);
+    assert.equal(decoded.width, width);
+    assert.equal(decoded.height, height);
+  }
+});
+
 test('decoder rejects a non-PNG signature', async () => {
   await assert.rejects(() => decodePng(new Uint8Array([1, 2, 3, 4])), /not a PNG/);
 });

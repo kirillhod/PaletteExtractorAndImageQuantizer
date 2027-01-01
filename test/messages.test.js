@@ -83,22 +83,19 @@ test('every static data-i18n annotation has both translations', () => {
 });
 
 test('every literal message key used by the UI has both translations', () => {
-  const files = [
-    'js/main.js',
-    'js/core/preview-bg.js',
-    'js/ui/i18n.js',
-    'js/ui/rail.js',
-    'js/ui/theme.js',
-    'js/ui/learn-view.js',
-    'js/ui/palette-view.js',
-    'js/ui/palette-preview.js',
-    'js/ui/color-picker.js',
-    'js/ui/status.js',
-    'js/ui/export-view.js',
-    'js/ui/dropzone.js',
-  ];
+  /** @param {string} dir @returns {string[]} */
+  function walk(dir) {
+    const files = [];
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) files.push(...walk(full));
+      else if (entry.name.endsWith('.js')) files.push(full);
+    }
+    return files;
+  }
   const keys = new Set();
-  for (const file of files) {
+  for (const file of walk('js')) {
+    if (file.includes('/content/messages.')) continue;
     const text = read(file);
     for (const match of text.matchAll(/'([a-zA-Z][a-zA-Z0-9]*(?:\.[a-zA-Z0-9-]+)+)'/g)) {
       const key = match[1];
@@ -109,6 +106,18 @@ test('every literal message key used by the UI has both translations', () => {
   }
   assert.ok(keys.size > 80, 'expected the dynamic UI to use the catalog');
   assertCovered(keys);
+});
+
+test('English and Russian messages use the same placeholders', () => {
+  const placeholders = (/** @type {string} */ text) =>
+    [...text.matchAll(/\{([a-zA-Z0-9_]+)\}/g)].map((match) => match[1]).sort();
+  const mismatches = [];
+  for (const key of Object.keys(MESSAGES.en)) {
+    const en = placeholders(MESSAGES.en[key]);
+    const ru = placeholders(MESSAGES.ru[key] ?? '');
+    if (JSON.stringify(en) !== JSON.stringify(ru)) mismatches.push(key);
+  }
+  assert.deepEqual(mismatches, [], `placeholder mismatches: ${mismatches.join(', ')}`);
 });
 
 test('dynamic locale, theme, reference, and credit keys are complete', () => {

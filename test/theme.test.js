@@ -87,6 +87,28 @@ test('every required theme token is declared in both themes', () => {
     assert.ok(dark.has(token), `${token} missing from :root`);
     assert.ok(light.has(token), `${token} missing from [data-theme="light"]`);
   }
+  assert.deepEqual(
+    [...light].filter((token) => !dark.has(token)),
+    [],
+    'a light-theme token must also have a dark declaration',
+  );
+});
+
+test('every token referenced by component CSS is declared in :root', () => {
+  const dark = tokensInBlock(':root');
+  const dynamic = new Set(['--peiq-preview-bg', '--peiq-preview-label']);
+  const cssDir = new URL('../css/', import.meta.url);
+  const missing = new Set();
+  for (const name of fs.readdirSync(cssDir)) {
+    if (!name.endsWith('.css') || name === 'tokens.css') continue;
+    const css = fs.readFileSync(new URL(name, cssDir), 'utf8');
+    for (const match of css.matchAll(/var\((--peiq-[a-z0-9-]+)/g)) {
+      if (!dark.has(match[1]) && !dynamic.has(match[1])) {
+        missing.add(`${name}: ${match[1]}`);
+      }
+    }
+  }
+  assert.deepEqual([...missing], [], 'undeclared CSS tokens');
 });
 
 test('component CSS never overrides tokens per theme', () => {
