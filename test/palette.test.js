@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { deltaE00, oklabToRgb8, parseHex, rgb8ToLab, rgb8ToOklab } from '../js/core/color.js';
+import { oklabToRgb8, parseHex, rgb8ToOklab } from '../js/core/color.js';
 import {
   addPaletteEntry,
   createPalette,
@@ -18,6 +18,7 @@ import {
   sortPalette,
   updatePaletteEntry,
 } from '../js/core/palette.js';
+import { adjacentPaletteCost } from './helpers.js';
 
 /**
  * @param {string} hex
@@ -25,28 +26,6 @@ import {
 function lightness(hex) {
   const { r, g, b } = parseHex(hex);
   return rgb8ToOklab(r, g, b).L;
-}
-
-/**
- * @param {import('../js/core/types.js').Palette} ordered
- */
-function adjacentCost(ordered) {
-  let sum = 0;
-  for (let index = 0; index + 1 < ordered.length; index++) {
-    sum += deltaE00(
-      rgb8ToLab(
-        ordered[index].color.r,
-        ordered[index].color.g,
-        ordered[index].color.b,
-      ),
-      rgb8ToLab(
-        ordered[index + 1].color.r,
-        ordered[index + 1].color.g,
-        ordered[index + 1].color.b,
-      ),
-    );
-  }
-  return sum;
 }
 
 /**
@@ -178,7 +157,7 @@ test('perceptual hue order smooths a band without changing its color set', () =>
   );
   const plain = sortPalette(blues, 'hue-asc');
   const smooth = sortPalette(blues, 'hue-perceptual-asc');
-  assert.ok(adjacentCost(smooth) < adjacentCost(plain));
+  assert.ok(adjacentPaletteCost(smooth) < adjacentPaletteCost(plain));
   assert.deepEqual(
     smooth.map((entry) => entry.hex).sort(),
     plain.map((entry) => entry.hex).sort(),

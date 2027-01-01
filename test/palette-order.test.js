@@ -2,12 +2,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { deltaE00, rgb8ToLab, rgb8ToOklab } from '../js/core/color.js';
+import { rgb8ToOklab } from '../js/core/color.js';
 import {
   createPalette,
   setPaletteLock,
   sortPalette,
 } from '../js/core/palette.js';
+import { adjacentPaletteCost, paletteDistance } from './helpers.js';
 
 const colors = [
   { r: 10, g: 10, b: 10 },
@@ -28,28 +29,6 @@ const modes = /** @type {const} */ ([
   'perceptual-path',
   'perceptual-flow',
 ]);
-
-/**
- * @param {import('../js/core/types.js').PaletteEntry} a
- * @param {import('../js/core/types.js').PaletteEntry} b
- */
-function distance(a, b) {
-  return deltaE00(
-    rgb8ToLab(a.color.r, a.color.g, a.color.b),
-    rgb8ToLab(b.color.r, b.color.g, b.color.b),
-  );
-}
-
-/**
- * @param {import('../js/core/types.js').Palette} ordered
- */
-function adjacentCost(ordered) {
-  let sum = 0;
-  for (let index = 0; index + 1 < ordered.length; index++) {
-    sum += distance(ordered[index], ordered[index + 1]);
-  }
-  return sum;
-}
 
 /**
  * @param {import('../js/core/types.js').Palette} ordered
@@ -93,18 +72,18 @@ test('perceptual-flow orients the cut path from dark to light', () => {
 });
 
 test('perceptual modes reduce the adjacent CIEDE2000 cost of the lightness order', () => {
-  const baseline = adjacentCost(sortPalette(palette, 'lightness-asc'));
+  const baseline = adjacentPaletteCost(sortPalette(palette, 'lightness-asc'));
   for (const mode of modes) {
-    const cost = adjacentCost(sortPalette(palette, mode));
+    const cost = adjacentPaletteCost(sortPalette(palette, mode));
     assert.ok(cost <= baseline + 1e-9, `${mode}: ${cost} > ${baseline}`);
   }
 });
 
 test('perceptual-flow cuts the largest edge of its cycle', () => {
   const ordered = sortPalette(palette, 'perceptual-flow');
-  const cut = distance(ordered[ordered.length - 1], ordered[0]);
+  const cut = paletteDistance(ordered[ordered.length - 1], ordered[0]);
   for (let index = 0; index + 1 < ordered.length; index++) {
-    assert.ok(cut >= distance(ordered[index], ordered[index + 1]) - 1e-9);
+    assert.ok(cut >= paletteDistance(ordered[index], ordered[index + 1]) - 1e-9);
   }
 });
 

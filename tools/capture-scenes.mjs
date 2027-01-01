@@ -12,7 +12,6 @@
  * `assets/screenshots`; use a temporary directory while reviewing a visual change.
  */
 import { execFileSync, spawn } from 'node:child_process';
-import { createServer } from 'node:net';
 import {
   copyFileSync,
   existsSync,
@@ -27,18 +26,13 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import { delay, findChrome, freePort, waitForUrl } from './cdp.mjs';
+
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const scenes = {
   workspace: path.join(repoRoot, 'tools', 'scenes', 'workspace.js'),
   map: path.join(repoRoot, 'tools', 'scenes', 'map.js'),
 };
-
-/**
- * @param {number} ms
- */
-function delay(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
 
 /**
  * @param {string} text
@@ -49,102 +43,6 @@ function usage(text = '') {
     'Usage: node tools/capture-scenes.mjs --source <hydrangea.png> [--out <dir>]',
   );
   process.exit(1);
-}
-
-/**
- * @returns {Promise<number>}
- */
-function freePort() {
-  return new Promise((resolve, reject) => {
-    const probe = createServer();
-    probe.once('error', reject);
-    probe.listen(0, '127.0.0.1', () => {
-      const address = probe.address();
-      if (!address || typeof address === 'string') {
-        probe.close();
-        reject(new Error('could not reserve a port'));
-        return;
-      }
-      const port = address.port;
-      probe.close(() => resolve(port));
-    });
-  });
-}
-
-/**
- * @param {string} url
- * @param {number} timeoutMs
- */
-async function waitForUrl(url, timeoutMs) {
-  const start = Date.now();
-  while (Date.now() - start < timeoutMs) {
-    try {
-      const response = await fetch(url);
-      if (response.ok) return;
-    } catch {
-      // The server or browser is still starting.
-    }
-    await delay(150);
-  }
-  throw new Error(`timed out waiting for ${url}`);
-}
-
-/** @returns {string} */
-function findChrome() {
-  const configured = process.env.CHROME_PATH;
-  if (configured) {
-    if (!existsSync(configured)) {
-      throw new Error(`CHROME_PATH points at a missing file: ${configured}`);
-    }
-    return configured;
-  }
-
-  /** @type {string[]} */
-  const absolute = [];
-  if (process.platform === 'win32') {
-    const programFiles = process.env.PROGRAMFILES ?? 'C:\\Program Files';
-    const programFilesX86 = process.env['PROGRAMFILES(X86)'] ?? 'C:\\Program Files (x86)';
-    const localAppData = process.env.LOCALAPPDATA ?? '';
-    absolute.push(
-      path.join(programFiles, 'Google', 'Chrome', 'Application', 'chrome.exe'),
-      path.join(programFilesX86, 'Google', 'Chrome', 'Application', 'chrome.exe'),
-      path.join(localAppData, 'Google', 'Chrome', 'Application', 'chrome.exe'),
-      path.join(programFiles, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
-      path.join(programFilesX86, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
-    );
-  } else if (process.platform === 'darwin') {
-    absolute.push(
-      '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-      '/Applications/Chromium.app/Contents/MacOS/Chromium',
-      '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
-    );
-  } else {
-    absolute.push(
-      '/usr/bin/google-chrome',
-      '/usr/bin/google-chrome-stable',
-      '/usr/bin/chromium',
-      '/usr/bin/chromium-browser',
-      '/snap/bin/chromium',
-      '/opt/google/chrome/chrome',
-      '/usr/bin/microsoft-edge',
-    );
-  }
-  for (const file of absolute) {
-    if (existsSync(file)) return file;
-  }
-
-  const names =
-    process.platform === 'win32'
-      ? ['chrome.exe', 'msedge.exe']
-      : ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge'];
-  for (const directory of (process.env.PATH ?? '').split(path.delimiter)) {
-    if (!directory) continue;
-    for (const name of names) {
-      const file = path.join(directory, name);
-      if (existsSync(file)) return file;
-    }
-  }
-  throw new Error('Chrome or Edge was not found. Install one or set CHROME_PATH.');
 }
 
 /**
@@ -185,6 +83,30 @@ function cdp(args) {
         : '';
     throw new Error(`cdp ${args[0]} failed${detail ? `: ${detail.trim()}` : ''}`);
   }
+}
+
+/**
+ * Wait for the app to mount after navigation instead of sleeping a fixed interval.
+ * @param {number} debugPort
+ * @param {number} [timeoutMs]
+ */
+async function waitForApp(debugPort, timeoutMs = 15000) {
+  const expression =
+    "document.readyState === 'complete' && Boolean(document.getElementById('app-version')?.textContent.trim())";
+  const params = JSON.stringify({ expression, returnByValue: true });
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const result = JSON.parse(
+        cdp(['call', 'Runtime.evaluate', params, `--port=${debugPort}`]),
+      );
+      if (result?.result?.value) return;
+    } catch {
+      // The page or browser is still starting.
+    }
+    await delay(100);
+  }
+  throw new Error(`timed out waiting for the app after ${timeoutMs} ms`);
 }
 
 async function main() {
@@ -244,7 +166,7 @@ async function main() {
     await waitForUrl(`${origin}/`, 15000);
 
     const debugPort = await freePort();
-    const chromePath = findChrome();
+    const chromePath = await findChrome();
     const extraFlags = (process.env.PEIQ_CHROME_FLAGS ?? '')
       .split(/\s+/)
       .filter(Boolean);
@@ -271,7 +193,7 @@ async function main() {
       'utf8',
     );
     cdp(['call', 'Page.navigate', `@${navFile}`, `--port=${debugPort}`]);
-    await delay(800);
+    await waitForApp(debugPort);
 
     const workspace = JSON.parse(
       cdp([

@@ -1,8 +1,34 @@
 // @ts-check
+import { deltaE00, rgb8ToLab } from '../js/core/color.js';
 import { buildHistogram } from '../js/core/histogram.js';
 import { extractPalette } from '../js/core/quantize/index.js';
 
 /** @typedef {{ r:number, g:number, b:number, a?:number }} TestColor */
+/** @typedef {import('../js/core/types.js').PaletteEntry} PaletteEntry */
+
+/**
+ * CIEDE2000 distance between two palette entries.
+ * @param {PaletteEntry} a
+ * @param {PaletteEntry} b
+ */
+export function paletteDistance(a, b) {
+  return deltaE00(
+    rgb8ToLab(a.color.r, a.color.g, a.color.b),
+    rgb8ToLab(b.color.r, b.color.g, b.color.b),
+  );
+}
+
+/**
+ * Sum of adjacent CIEDE2000 distances in an ordered palette.
+ * @param {import('../js/core/types.js').Palette} ordered
+ */
+export function adjacentPaletteCost(ordered) {
+  let sum = 0;
+  for (let index = 0; index + 1 < ordered.length; index++) {
+    sum += paletteDistance(ordered[index], ordered[index + 1]);
+  }
+  return sum;
+}
 
 /**
  * @param {number} width

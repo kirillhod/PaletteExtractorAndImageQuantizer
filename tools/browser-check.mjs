@@ -18,14 +18,14 @@
  */
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { access, mkdtemp, rm } from 'node:fs/promises';
-import { createServer } from 'node:net';
+import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 import { encodeIndexedPng } from '../js/core/png/encode.js';
+import { connect, findChrome, freePort } from './cdp.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const HOST = '127.0.0.1';
@@ -82,157 +82,6 @@ async function waitFor(predicate, timeout = STARTUP_TIMEOUT, label = 'condition'
   }
 }
 
-/** @param {string} file */
-async function exists(file) {
-  try {
-    await access(file);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** @returns {Promise<number>} */
-function freePort() {
-  return new Promise((resolve, reject) => {
-    const server = createServer();
-    server.unref();
-    server.on('error', reject);
-    server.listen(0, HOST, () => {
-      const address = server.address();
-      if (!address || typeof address === 'string') {
-        reject(new Error('could not allocate a port'));
-        return;
-      }
-      const { port } = address;
-      server.close(() => resolve(port));
-    });
-  });
-}
-
-/** @returns {Promise<string>} */
-async function findChrome() {
-  const configured = process.env.CHROME_PATH;
-  if (configured) {
-    if (await exists(configured)) return configured;
-    throw new Error(`CHROME_PATH points at a missing file: ${configured}`);
-  }
-
-  /** @type {string[]} */
-  const absolute = [];
-  if (process.platform === 'win32') {
-    const programFiles = process.env.PROGRAMFILES ?? 'C:\\Program Files';
-    const programFilesX86 = process.env['PROGRAMFILES(X86)'] ?? 'C:\\Program Files (x86)';
-    const localAppData = process.env.LOCALAPPDATA ?? '';
-    absolute.push(
-      path.join(programFiles, 'Google', 'Chrome', 'Application', 'chrome.exe'),
-      path.join(programFilesX86, 'Google', 'Chrome', 'Application', 'chrome.exe'),
-      path.join(localAppData, 'Google', 'Chrome', 'Application', 'chrome.exe'),
-      path.join(programFiles, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
-      path.join(programFilesX86, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
-    );
-  } else if (process.platform === 'darwin') {
-    absolute.push(
-      '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-      '/Applications/Chromium.app/Contents/MacOS/Chromium',
-      '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
-    );
-  } else {
-    absolute.push(
-      '/usr/bin/google-chrome',
-      '/usr/bin/google-chrome-stable',
-      '/usr/bin/chromium',
-      '/usr/bin/chromium-browser',
-      '/snap/bin/chromium',
-      '/opt/google/chrome/chrome',
-      '/usr/bin/microsoft-edge',
-    );
-  }
-  for (const file of absolute) {
-    if (await exists(file)) return file;
-  }
-
-  const names =
-    process.platform === 'win32'
-      ? ['chrome.exe', 'msedge.exe']
-      : ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge'];
-  for (const directory of (process.env.PATH ?? '').split(path.delimiter)) {
-    if (!directory) continue;
-    for (const name of names) {
-      const file = path.join(directory, name);
-      if (await exists(file)) return file;
-    }
-  }
-  throw new Error(
-    'Chrome or Edge was not found. Install one or set CHROME_PATH to the executable.',
-  );
-}
-
-/**
- * Minimal Chrome DevTools Protocol client. The browser suite talks to one page target;
- * this is deliberately the same shape as tools/cdp.mjs, without the command-line layer.
- *
- * @param {string} url
- */
-async function connect(url) {
-  const socket = new WebSocket(url);
-  await new Promise((resolve, reject) => {
-    socket.addEventListener('open', resolve, { once: true });
-    socket.addEventListener('error', () => reject(new Error('CDP socket failed')), {
-      once: true,
-    });
-  });
-
-  let nextId = 0;
-  /** @type {Map<number, { resolve:(value:any)=>void, reject:(error:Error)=>void }>} */
-  const pending = new Map();
-  /** @type {Map<string, ((params:any)=>void)[]>} */
-  const listeners = new Map();
-
-  socket.addEventListener('message', (event) => {
-    const message = JSON.parse(String(event.data));
-    if (message.id) {
-      const entry = pending.get(message.id);
-      if (!entry) return;
-      pending.delete(message.id);
-      if (message.error) entry.reject(new Error(`${message.error.message} (${message.method ?? ''})`));
-      else entry.resolve(message.result);
-      return;
-    }
-    const handlers = listeners.get(message.method);
-    if (handlers) for (const handler of handlers) handler(message.params);
-  });
-  socket.addEventListener('close', () => {
-    for (const entry of pending.values()) entry.reject(new Error('CDP socket closed'));
-    pending.clear();
-  });
-
-  /**
-   * @param {string} method
-   * @param {Record<string, unknown>} [params]
-   * @returns {Promise<any>}
-   */
-  function send(method, params = {}) {
-    const id = ++nextId;
-    return new Promise((resolve, reject) => {
-      pending.set(id, { resolve, reject });
-      socket.send(JSON.stringify({ id, method, params }));
-    });
-  }
-
-  /**
-   * @param {string} method
-   * @param {(params:any)=>void} handler
-   */
-  function on(method, handler) {
-    const handlers = listeners.get(method) ?? [];
-    handlers.push(handler);
-    listeners.set(method, handlers);
-  }
-
-  return { send, on, close: () => socket.close() };
-}
-
 /** @typedef {Awaited<ReturnType<typeof connect>>} Session */
 
 /**
@@ -278,6 +127,45 @@ async function evaluate(session, expression, userGesture = false) {
  */
 async function waitForExpression(session, expression, timeout = STARTUP_TIMEOUT, label = expression) {
   await waitFor(async () => Boolean(await evaluate(session, expression)), timeout, label);
+}
+
+/** @param {Session} session */
+async function waitForFrames(session) {
+  await evaluate(
+    session,
+    'new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))',
+  );
+}
+
+/**
+ * Run a page-side trigger, wait for the preview busy marker to appear and clear, then
+ * wait for two animation frames so the canvas paints the settled result.
+ * @param {Session} session
+ * @param {string} trigger
+ */
+async function settlePreview(session, trigger) {
+  await evaluate(
+    session,
+    `(async () => {
+      const frame = document.getElementById('canvas-frame');
+      ${trigger}
+      const deadline = Date.now() + ${CHECK_TIMEOUT};
+      let seenBusy = false;
+      for (;;) {
+        const busy = frame.getAttribute('aria-busy') === 'true';
+        if (busy) seenBusy = true;
+        if (seenBusy && !busy) {
+          await new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve)),
+          );
+          return true;
+        }
+        if (Date.now() > deadline) throw new Error('preview did not settle');
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+    })()`,
+    true,
+  );
 }
 
 /**
@@ -1379,42 +1267,38 @@ async function runViewport(viewportWidth, viewportHeight, full) {
         })()`,
         true,
       );
-      await sleep(600);
+      await waitForFrames(session);
       const before = await coverage();
       assert.equal(before.opaque, before.width, 'the zoomed image covers the middle row');
 
-      await evaluate(session, "document.getElementById('resize-enabled').click()", true);
-      await sleep(800);
+      await settlePreview(
+        session,
+        "document.getElementById('resize-enabled').click();",
+      );
 
-      await evaluate(
+      await settlePreview(
         session,
         `(() => {
           const width = document.getElementById('resize-width');
           width.value = '4';
           width.dispatchEvent(new Event('input', { bubbles: true }));
-          return true;
-        })()`,
-        true,
+        })();`,
       );
-      await sleep(600);
       const midway = await coverage();
       assert.ok(
         midway.opaque < midway.width,
         'the intermediate digit rebuilds the working image and updates the preview',
       );
 
-      await evaluate(
+      await settlePreview(
         session,
         `(() => {
           const width = document.getElementById('resize-width');
           width.value = '48';
           width.dispatchEvent(new Event('input', { bubbles: true }));
           width.dispatchEvent(new Event('change', { bubbles: true }));
-          return true;
-        })()`,
-        true,
+        })();`,
       );
-      await sleep(1200);
       const after = await coverage();
       assert.equal(
         after.opaque,
@@ -1437,7 +1321,7 @@ async function runViewport(viewportWidth, viewportHeight, full) {
         true,
       );
       assert.equal(restored, '64', 'the source size is back for the checks that follow');
-      await sleep(600);
+      await settlePreview(session, 'document.getElementById("fit-view").click();');
       return `${before.opaque}/${before.width} -> ${midway.opaque}/${midway.width} (live) -> ${after.opaque}/${after.width} opaque`;
     });
 
