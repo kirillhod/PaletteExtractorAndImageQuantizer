@@ -260,6 +260,7 @@ export function createExportController(deps) {
           order: deps.getSortOrder(),
           space: deps.getColorSpace(),
         });
+        if (!app.exportBusy || app.exportRequestId !== id) return;
         parsed = parsePaletteJson(text).colors;
         bytes = new TextEncoder().encode(text);
       } else {
@@ -268,6 +269,7 @@ export function createExportController(deps) {
         bytes = new TextEncoder().encode(text);
       }
     } catch (error) {
+      if (app.exportRequestId !== id) return;
       finishExport();
       toastKey('toast.paletteBuildFailed', { detail: localizeError(error) }, 'error');
       return;
