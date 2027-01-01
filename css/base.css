@@ -96,10 +96,6 @@ video {
   border: 0 !important;
 }
 
-.peiq-muted {
-  color: var(--peiq-text-secondary);
-}
-
 .peiq-hint {
   margin: 0;
   color: var(--peiq-text-tertiary);

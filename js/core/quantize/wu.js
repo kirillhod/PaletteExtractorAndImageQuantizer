@@ -43,9 +43,6 @@ export function extractWu(hist, params) {
   const sLL = new Float64Array(SIZE);
   const saa = new Float64Array(SIZE);
   const sbb = new Float64Array(SIZE);
-  const sLa = new Float64Array(SIZE);
-  const sLb = new Float64Array(SIZE);
-  const sab = new Float64Array(SIZE);
   // Occupancy per grid cell. Inclusion–exclusion over the weight prefix can leave a
   // tiny positive residual for an empty box; a count prefix identifies empty boxes
   // exactly, so they never contribute a mean or block the split loop.
@@ -64,9 +61,6 @@ export function extractWu(hist, params) {
     sLL[i] += weight * a * a;
     saa[i] += weight * b * b;
     sbb[i] += weight * c * c;
-    sLa[i] += weight * a * b;
-    sLb[i] += weight * a * c;
-    sab[i] += weight * b * c;
   }
 
   prefix(w);
@@ -76,12 +70,9 @@ export function extractWu(hist, params) {
   prefix(sLL);
   prefix(saa);
   prefix(sbb);
-  prefix(sLa);
-  prefix(sLb);
-  prefix(sab);
   prefix(cells);
 
-  const moments = { w, sL, sa, sb, sLL, saa, sbb, sLa, sLb, sab, cells };
+  const moments = { w, sL, sa, sb, sLL, saa, sbb, cells };
 
   /**
    * @typedef {{ id:number, x0:number, y0:number, z0:number, x1:number, y1:number, z1:number, splittable:boolean }} WuBox
@@ -240,9 +231,6 @@ function boxMoments(box, m) {
   const sLL = boxSum(m.sLL, box);
   const saa = boxSum(m.saa, box);
   const sbb = boxSum(m.sbb, box);
-  const sLa = boxSum(m.sLa, box);
-  const sLb = boxSum(m.sLb, box);
-  const sab = boxSum(m.sab, box);
 
   const mL = sL / weight;
   const ma = sa / weight;
@@ -251,12 +239,6 @@ function boxMoments(box, m) {
     sLL - (sL * sL) / weight +
     saa - (sa * sa) / weight +
     sbb - (sb * sb) / weight;
-
-  // Keep the unused cross terms referenced so the moment set stays explicit and
-  // documents the full 3D covariance structure used by Wu's method.
-  void sLa;
-  void sLb;
-  void sab;
 
   return { weight, L: mL, a: ma, b: mb, variance: Math.max(0, variance) };
 }

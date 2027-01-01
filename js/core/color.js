@@ -152,15 +152,6 @@ export function oklabDistanceSq(x, y) {
 }
 
 /**
- * @param {Oklab} x
- * @param {Oklab} y
- * @returns {number}
- */
-export function oklabDistance(x, y) {
-  return Math.sqrt(oklabDistanceSq(x, y));
-}
-
-/**
  * @param {number} t
  * @returns {number}
  */

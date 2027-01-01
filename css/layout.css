@@ -86,14 +86,6 @@
   line-height: 1.33;
 }
 
-.peiq-hero__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--peiq-space-3);
-}
-
 .peiq-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

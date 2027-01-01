@@ -40,16 +40,6 @@ function browserLanguages() {
   return navigator.language ? [navigator.language] : [];
 }
 
-/** @returns {import('../core/i18n.js').Locale} */
-export function getLocale() {
-  return locale;
-}
-
-/** @returns {import('../core/i18n.js').LocaleMode} */
-export function getLocaleMode() {
-  return mode;
-}
-
 /**
  * @param {string} key
  * @param {Record<string, unknown>} [params]

@@ -1,25 +1,5 @@
 // @ts-check
 /**
- * @template {Element} T
- * @param {string} selector
- * @param {ParentNode} [root]
- * @returns {T|null}
- */
-export function $(selector, root = document) {
-  return /** @type {T|null} */ (root.querySelector(selector));
-}
-
-/**
- * @template {Element} T
- * @param {string} selector
- * @param {ParentNode} [root]
- * @returns {T[]}
- */
-export function $$(selector, root = document) {
-  return /** @type {T[]} */ ([...root.querySelectorAll(selector)]);
-}
-
-/**
  * @template {(...args: any[]) => any} F
  * @param {F} fn
  * @param {number} delay

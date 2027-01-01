@@ -116,10 +116,3 @@ export const BUILTIN_PALETTES = [
   },
 ];
 
-/**
- * @param {string} id
- * @returns {BuiltinPalette|undefined}
- */
-export function getBuiltinPalette(id) {
-  return BUILTIN_PALETTES.find((palette) => palette.id === id);
-}

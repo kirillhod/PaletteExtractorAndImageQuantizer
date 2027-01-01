@@ -3,7 +3,6 @@
  * Locale resolution and message formatting. DOM-free so it runs under `node --test`.
  */
 
-export const SUPPORTED_LOCALES = /** @type {const} */ (['en', 'ru']);
 export const LOCALE_MODES = /** @type {const} */ (['auto', 'en', 'ru']);
 export const DEFAULT_LOCALE = 'en';
 

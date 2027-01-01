@@ -5,16 +5,6 @@ import { inflateZlibSync } from './inflate.js';
 export const PNG_SIGNATURE = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
 
 /**
- * @param {Uint8Array} bytes
- * @returns {number}
- */
-export function u32be(bytes) {
-  return (
-    ((bytes[0] << 24) | (bytes[1] << 16) | (bytes[2] << 8) | bytes[3]) >>> 0
-  );
-}
-
-/**
  * @param {Uint8Array[]} parts
  * @returns {Uint8Array}
  */

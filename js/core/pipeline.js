@@ -84,7 +84,7 @@ export async function runPreview(job) {
     };
   }
 
-  let palette = createPalette(colors, { space: params.space });
+  let palette = createPalette(colors);
   // Edited palettes arrive in their displayed order; otherwise sort here so the
   // preview mapper and transparent index use the same order as the UI and export.
   if (!override && params.sortOrder) {

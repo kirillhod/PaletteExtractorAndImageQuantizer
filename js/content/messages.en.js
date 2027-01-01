@@ -240,9 +240,6 @@ export const EN_MESSAGES = {
   'resize.paletteOriginal': 'Original image',
   'resize.maxHint': 'Up to {width}×{height}.',
   'resize.paletteLocked': 'Palette source is fixed while you edit palette colors.',
-  'resize.hint':
-    'Extraction, mapping, the canvas, and QA use the resized image. Export re-decodes the original at full resolution and resizes it again.',
-
   'targetPalette.label': 'Target palette',
   'targetPalette.tooltip':
     'Open the palette picker to choose a built-in palette or one of your saved palettes. Load palette file adds your own .hex, .gpl, .pal, .ase, .json, or indexed PNG strip and saves it here.',

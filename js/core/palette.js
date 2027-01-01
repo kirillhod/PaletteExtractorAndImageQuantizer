@@ -35,10 +35,9 @@ const HUE_SPLIT_GAP_WEIGHT = 2;
 /**
  * Turn extraction colors into a palette with stable ids and export indices.
  * @param {RGB8[]} colors
- * @param {{ space?: 'oklab'|'srgb' }} [options]
  * @returns {Palette}
  */
-export function createPalette(colors, options = {}) {
+export function createPalette(colors) {
   return colors.map((color, index) => ({
     id: index + 1,
     index,
