@@ -320,3 +320,27 @@ section numbers below are its original ones.
   `ALGORITHM_VERSION` stays 5 because no color-assignment rule changed.
 - [x] `APP_VERSION` and `package.json` = `1.10.2`.
 - [x] Annotated tag `v1.10.2` on the version-bump commit.
+
+### v1.10.3
+
+**Changelog**
+
+- Exact duplicate colors in imported palettes now fold into the first occurrence in every
+  format, keeping the first name and source order; aliases are no longer stored.
+- Cooperative cancellation checkpoints now cover the mapper LUT, histogram, all five
+  extractors, refinement, index-to-RGBA conversion, PNG inflate/decode, validation loops,
+  transparency scans, and main-thread resize in addition to the earlier mapping, dithering,
+  resize, quality, and PNG encode paths.
+- Screenshot scene scripts wait on locale, theme, preview, palette, and selection state
+  instead of fixed sleeps.
+
+- [x] `npm test` 328 passing plus 37 browser checks at 1280x900 and 360x800.
+- [x] Headless browser smoke pass covers canvas, worker result, themes, saved palettes,
+  picker, reset, active-mode edits, transparent-index sorting, clipboard, exports, resize,
+  session recovery, stage layout, keyboard focus, and overflow at 1280 px and 360 px.
+- [x] README screenshots and `assets/og-image.png` stay current: the captured workspace and
+  map scenes have no layout change.
+- [x] URL `v=1`, session record v2, palette JSON v1, and export filenames stay compatible.
+  `ALGORITHM_VERSION` stays 5 because no color-assignment rule changed.
+- [x] `APP_VERSION` and `package.json` = `1.10.3`.
+- [x] Annotated tag `v1.10.3` on the version-bump commit.
