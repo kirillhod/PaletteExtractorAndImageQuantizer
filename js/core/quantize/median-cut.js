@@ -1,6 +1,7 @@
 // @ts-check
 import { histogramBins } from '../histogram.js';
 import { oklabToRgb8 } from '../color.js';
+import { binCoords, clampByte, normalizeLimit } from './shared.js';
 
 /** @typedef {import('../types.js').Histogram} Histogram */
 /** @typedef {import('../types.js').HistogramBin} HistogramBin */
@@ -80,7 +81,7 @@ function makeBox(id, bins, space) {
   let mz = 0;
 
   for (const bin of bins) {
-    const coords = coordsOf(bin, space);
+    const coords = binCoords(bin, space);
     const w = bin.weight;
     weight += w;
     mx += coords[0] * w;
@@ -98,7 +99,7 @@ function makeBox(id, bins, space) {
   let sy = 0;
   let sz = 0;
   for (const bin of bins) {
-    const coords = coordsOf(bin, space);
+    const coords = binCoords(bin, space);
     const w = bin.weight;
     const dx = coords[0] - mx;
     const dy = coords[1] - my;
@@ -149,7 +150,7 @@ function splitBox(box, space, nextId) {
   for (const axis of axes) {
     const sorted = box.bins
       .slice()
-      .sort((a, b) => coordsOf(a, space)[axis] - coordsOf(b, space)[axis] || a.bin - b.bin);
+      .sort((a, b) => binCoords(a, space)[axis] - binCoords(b, space)[axis] || a.bin - b.bin);
 
     const total = box.weight;
     let cumulative = 0;
@@ -192,17 +193,6 @@ function uniqueColors(boxes, space) {
 }
 
 /**
- * @param {HistogramBin} bin
- * @param {'oklab'|'srgb'} space
- * @returns {[number, number, number]}
- */
-function coordsOf(bin, space) {
-  return space === 'oklab'
-    ? [bin.oklab.L, bin.oklab.a, bin.oklab.b]
-    : [bin.r, bin.g, bin.b];
-}
-
-/**
  * @param {[number, number, number]} mean
  * @param {'oklab'|'srgb'} space
  * @returns {{ r:number, g:number, b:number }}
@@ -218,20 +208,3 @@ function meanToRgb(mean, space) {
   };
 }
 
-/**
- * @param {number} value
- */
-function clampByte(value) {
-  const rounded = Math.round(value);
-  return rounded < 0 ? 0 : rounded > 255 ? 255 : rounded;
-}
-
-/**
- * @param {number} value
- */
-function normalizeLimit(value) {
-  if (!Number.isInteger(value) || value < 1 || value > 256) {
-    throw new RangeError('colors must be an integer in 1..256');
-  }
-  return value;
-}

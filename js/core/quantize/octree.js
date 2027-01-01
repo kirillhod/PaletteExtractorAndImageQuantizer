@@ -1,5 +1,6 @@
 // @ts-check
 import { histogramBins } from '../histogram.js';
+import { clampByte, normalizeLimit } from './shared.js';
 
 /** @typedef {import('../types.js').Histogram} Histogram */
 
@@ -205,20 +206,3 @@ class MinHeap {
   }
 }
 
-/**
- * @param {number} value
- */
-function clampByte(value) {
-  const rounded = Math.round(value);
-  return rounded < 0 ? 0 : rounded > 255 ? 255 : rounded;
-}
-
-/**
- * @param {number} value
- */
-function normalizeLimit(value) {
-  if (!Number.isInteger(value) || value < 1 || value > 256) {
-    throw new RangeError('colors must be an integer in 1..256');
-  }
-  return value;
-}

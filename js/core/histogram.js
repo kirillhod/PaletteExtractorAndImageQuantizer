@@ -1,5 +1,6 @@
 // @ts-check
 import { rgb8ToOklab } from './color.js';
+import { clampByte } from './quantize/shared.js';
 
 /** @typedef {import('./types.js').Histogram} Histogram */
 /** @typedef {import('./types.js').HistogramBin} HistogramBin */
@@ -90,11 +91,3 @@ export function histogramBins(hist) {
   return bins;
 }
 
-/**
- * @param {number} value
- * @returns {number}
- */
-function clampByte(value) {
-  const rounded = Math.round(value);
-  return rounded < 0 ? 0 : rounded > 255 ? 255 : rounded;
-}

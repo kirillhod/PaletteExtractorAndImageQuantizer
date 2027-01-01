@@ -85,12 +85,14 @@ export function addPaletteEntry(palette, hex) {
  *
  * @param {Palette} palette
  * @param {string|{ r:number,g:number,b:number,a:number }} value
+ * @param {number|null} [skipId]
  * @returns {PaletteEntry|null}
  */
-export function findPaletteEntryByColor(palette, value) {
+export function findPaletteEntryByColor(palette, value, skipId = null) {
   const color = typeof value === 'string' ? parseHex(value) : value;
   const match = palette.find(
     (entry) =>
+      entry.id !== skipId &&
       entry.color.r === color.r &&
       entry.color.g === color.g &&
       entry.color.b === color.b &&

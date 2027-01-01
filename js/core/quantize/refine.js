@@ -2,6 +2,7 @@
 import { histogramBins } from '../histogram.js';
 import { coordsOf } from '../map.js';
 import { oklabToRgb8 } from '../color.js';
+import { clampByte } from './shared.js';
 
 /** @typedef {import('../types.js').Histogram} Histogram */
 /** @typedef {import('../types.js').RGBA8} RGBA8 */
@@ -107,10 +108,3 @@ function distanceSq(a, b) {
   return dL * dL + da * da + db * db;
 }
 
-/**
- * @param {number} value
- */
-function clampByte(value) {
-  const rounded = Math.round(value);
-  return rounded < 0 ? 0 : rounded > 255 ? 255 : rounded;
-}

@@ -2,6 +2,7 @@
 import { histogramBins } from '../histogram.js';
 import { createRng } from '../rng.js';
 import { oklabToRgb8 } from '../color.js';
+import { binCoords, clampByte, normalizeLimit } from './shared.js';
 
 /** @typedef {import('../types.js').Histogram} Histogram */
 
@@ -19,7 +20,7 @@ export function extractKMeans(hist, params) {
     return bins.map((bin) => ({ r: bin.r, g: bin.g, b: bin.b, weight: bin.weight }));
   }
 
-  const coords = bins.map((bin) => coordsOf(bin, space));
+  const coords = bins.map((bin) => binCoords(bin, space));
   const weights = bins.map((bin) => bin.weight);
   const rng = createRng(params.seed ?? 0);
 
@@ -203,17 +204,6 @@ function distanceSq(a, b) {
 }
 
 /**
- * @param {{ oklab: { L:number,a:number,b:number }, r:number,g:number,b:number }} bin
- * @param {'oklab'|'srgb'} space
- * @returns {[number,number,number]}
- */
-function coordsOf(bin, space) {
-  return space === 'oklab'
-    ? [bin.oklab.L, bin.oklab.a, bin.oklab.b]
-    : [bin.r, bin.g, bin.b];
-}
-
-/**
  * @param {[number,number,number]} coords
  * @param {'oklab'|'srgb'} space
  */
@@ -227,20 +217,3 @@ function toRgb(coords, space) {
       };
 }
 
-/**
- * @param {number} value
- */
-function clampByte(value) {
-  const rounded = Math.round(value);
-  return rounded < 0 ? 0 : rounded > 255 ? 255 : rounded;
-}
-
-/**
- * @param {number} value
- */
-function normalizeLimit(value) {
-  if (!Number.isInteger(value) || value < 1 || value > 256) {
-    throw new RangeError('colors must be an integer in 1..256');
-  }
-  return value;
-}

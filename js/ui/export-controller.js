@@ -4,6 +4,7 @@ import { formatAsePalette, parseAsePalette } from '../core/formats/ase.js';
 import { formatGplPalette, parseGplPalette } from '../core/formats/gpl.js';
 import { formatHexPalette, parseHexPalette } from '../core/formats/hex.js';
 import { formatPaletteJson, parsePaletteJson } from '../core/formats/json.js';
+import { baseName } from '../core/pipeline.js';
 import { formatPalPalette, parsePalPalette } from '../core/formats/pal.js';
 import { copyText } from './dom.js';
 import {
@@ -363,12 +364,3 @@ function validatePaletteColors(parsed, expected, compareAlpha, format) {
   };
 }
 
-/** @param {string} name */
-function baseName(name) {
-  const base = String(name ?? '')
-    .toLowerCase()
-    .replace(/\.[a-z0-9]+$/i, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return base || 'image';
-}

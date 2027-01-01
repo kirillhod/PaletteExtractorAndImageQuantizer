@@ -378,6 +378,7 @@ Legend: **S** = signatures/notes, **T** = required tests.
 | `js/core/rail-state.js` | `normalizeRailState`, `nextRailState`; no DOM | `rail-state.test.js` |
 | `js/core/histogram.js` | `buildHistogram(pixels, opts)` | `histogram.test.js` |
 | `js/core/quantize/index.js` | `extractPalette(hist, params)`, dispatch, refinement | `quantize.test.js`, `quantize-advanced.test.js` |
+| `js/core/quantize/shared.js` | Shared `clampByte`, `normalizeLimit`, `binCoords` helpers | `quantize.test.js` |
 | `js/core/quantize/popularity.js` | `extractPopularity` | `quantize.test.js` |
 | `js/core/quantize/median-cut.js` | `extractMedianCut` | `quantize.test.js` |
 | `js/core/quantize/wu.js` | `extractWu` | `quantize-advanced.test.js` |

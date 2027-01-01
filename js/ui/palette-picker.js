@@ -1,6 +1,6 @@
 // @ts-check
 import { formatHex } from '../core/color.js';
-import { updatePaletteEntry } from '../core/palette.js';
+import { findPaletteEntryByColor, updatePaletteEntry } from '../core/palette.js';
 import { localizeError } from './i18n.js';
 import { createPickedMarkers } from './picked-markers.js';
 import { toast, toastKey } from './status.js';
@@ -237,27 +237,6 @@ export function createPalettePicker(deps) {
     }
   }
 
-  /**
-   * The other entry that already holds this color, or null. The caller needs the entry
-   * itself so a refused drag can point at it instead of only reporting the refusal.
-   *
-   * @param {number} id
-   * @param {{ r:number,g:number,b:number,a:number }} color
-   * @returns {{ id:number }|null}
-   */
-  function findDuplicatePaletteEntry(id, color) {
-    return (
-      app.palette.find(
-        (entry) =>
-          entry.id !== id &&
-          entry.color.r === color.r &&
-          entry.color.g === color.g &&
-          entry.color.b === color.b &&
-          entry.color.a === color.a,
-      ) ?? null
-    );
-  }
-
   /** Remove markers for entries that no longer exist or became transparent. */
   function prunePickedMarkers() {
     const ids = new Set(app.palette.map((entry) => entry.id));
@@ -346,7 +325,7 @@ export function createPalettePicker(deps) {
       );
       return;
     }
-    const duplicate = findDuplicatePaletteEntry(id, sample.color);
+    const duplicate = findPaletteEntryByColor(app.palette, sample.color, id);
     if (duplicate) {
       paletteEditor.restorePaletteSnapshot(transaction.before);
       paletteEditor.revealPaletteEntry(duplicate.id);

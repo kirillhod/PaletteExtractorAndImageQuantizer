@@ -495,8 +495,9 @@ function reservedPixelCount(image, indices, reservedIndex, alphaThreshold) {
 
 /**
  * @param {string} name
+ * @returns {string}
  */
-function baseName(name) {
+export function baseName(name) {
   const base = String(name ?? '')
     .toLowerCase()
     .replace(/\.[a-z0-9]+$/i, '')

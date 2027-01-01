@@ -1,5 +1,6 @@
 // @ts-check
 import { histogramBins } from '../histogram.js';
+import { normalizeLimit } from './shared.js';
 
 /** @typedef {import('../types.js').Histogram} Histogram */
 /** @typedef {import('../types.js').HistogramBin} HistogramBin */
@@ -27,12 +28,3 @@ export function extractPopularity(hist, params) {
   return out;
 }
 
-/**
- * @param {number} value
- */
-function normalizeLimit(value) {
-  if (!Number.isInteger(value) || value < 1 || value > 256) {
-    throw new RangeError('colors must be an integer in 1..256');
-  }
-  return value;
-}
