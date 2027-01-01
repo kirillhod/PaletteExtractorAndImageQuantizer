@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Generate a deterministic 64×64 void-and-cluster blue-noise mask.
  *
@@ -133,19 +134,21 @@ fs.writeFileSync(
 const checksum = createHash('sha256').update(mask).digest('hex');
 console.log(`blue-noise-64.bin: ${mask.length} bytes, sha256 ${checksum}`);
 
-// Optional visual check (not committed).
-const preview = new Uint8ClampedArray(SIZE * 8 * SIZE * 8 * 4);
-for (let y = 0; y < SIZE * 8; y++) {
-  for (let x = 0; x < SIZE * 8; x++) {
-    const value = mask[((y / 8) | 0) * SIZE + ((x / 8) | 0)];
-    const offset = (y * SIZE * 8 + x) * 4;
-    preview[offset] = value;
-    preview[offset + 1] = value;
-    preview[offset + 2] = value;
-    preview[offset + 3] = 255;
+// Optional visual check (not committed); pass --preview to write it.
+if (process.argv.includes('--preview')) {
+  const preview = new Uint8ClampedArray(SIZE * 8 * SIZE * 8 * 4);
+  for (let y = 0; y < SIZE * 8; y++) {
+    for (let x = 0; x < SIZE * 8; x++) {
+      const value = mask[((y / 8) | 0) * SIZE + ((x / 8) | 0)];
+      const offset = (y * SIZE * 8 + x) * 4;
+      preview[offset] = value;
+      preview[offset + 1] = value;
+      preview[offset + 2] = value;
+      preview[offset + 3] = 255;
+    }
   }
+  const png = await encodeRgbaPng(SIZE * 8, SIZE * 8, preview);
+  const previewPath = join(tmpdir(), 'peiq-blue-noise-preview.png');
+  fs.writeFileSync(previewPath, png);
+  console.log(`preview: ${previewPath}`);
 }
-const png = await encodeRgbaPng(SIZE * 8, SIZE * 8, preview);
-const previewPath = join(tmpdir(), 'peiq-blue-noise-preview.png');
-fs.writeFileSync(previewPath, png);
-console.log(`preview: ${previewPath}`);
