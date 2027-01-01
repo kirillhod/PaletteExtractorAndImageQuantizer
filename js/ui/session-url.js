@@ -252,7 +252,6 @@ export function createSessionUrl(deps) {
   async function forgetSavedSession() {
     try {
       await clearSession();
-      deps.setLastFile(null);
       session.persistence = false;
       session.statusKey = 'session.cleared';
       renderStatus();
@@ -303,7 +302,6 @@ export function createSessionUrl(deps) {
     const sessionSettings = record.state.settings;
     const hashMatches =
       !location.hash || encodeUrlState(hashState) === encodeUrlState(sessionSettings);
-    applyUrlState(hashMatches ? sessionSettings : hashState);
     session.restoringSession = true;
     let bytes = null;
     if (record.version === SESSION_VERSION) {
@@ -314,6 +312,12 @@ export function createSessionUrl(deps) {
       } catch {
         bytes = null;
       }
+    }
+    // Dropping an image during the legacy blob read is a newer user action; do not
+    // apply the restored settings or replace it.
+    if (deps.getLoadRequestId() !== restoreGuard) {
+      session.restoringSession = false;
+      return;
     }
     if (!(bytes instanceof ArrayBuffer) || bytes.byteLength === 0) {
       session.restoringSession = false;
@@ -329,6 +333,7 @@ export function createSessionUrl(deps) {
       setStatusMessage('status.sessionRestoreFailed');
       return;
     }
+    applyUrlState(hashMatches ? sessionSettings : hashState);
     const file = new File([bytes], record.image.name, {
       type: record.image.type || 'application/octet-stream',
     });

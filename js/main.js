@@ -1664,8 +1664,8 @@ async function loadFile(file, restore = null) {
     processPreview();
   } catch (error) {
     if (requestId !== loadRequestId) return;
+    sessionState.restoringSession = false;
     if (restore) {
-      sessionState.restoringSession = false;
       sessionState.persistence = false;
       clearSession().catch(() => {
         setStatusMessage('status.savedSessionCouldNotClear');
