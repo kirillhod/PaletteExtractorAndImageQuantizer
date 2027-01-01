@@ -146,9 +146,16 @@ test('invalid stored values fall back to auto', () => {
 /**
  * Run the classic pre-paint script against a fake browser.
  *
- * @param {{ stored?: string|null, rail?: string|null, prefersLight?: boolean, failStorage?: boolean }} options
+ * @param {{ stored?: string|null, rail?: string|null, prefersLight?: boolean, failStorage?: boolean, languages?: string[], noMatchMedia?: boolean }} options
  */
-function runThemeInit({ stored = null, rail = null, prefersLight = false, failStorage = false }) {
+function runThemeInit({
+  stored = null,
+  rail = null,
+  prefersLight = false,
+  failStorage = false,
+  languages = ['en-US'],
+  noMatchMedia = false,
+}) {
   /** @type {Record<string, string>} */
   const root = {};
   /** @type {Record<string, string>} */
@@ -177,11 +184,13 @@ function runThemeInit({ stored = null, rail = null, prefersLight = false, failSt
         return null;
       },
     },
-    matchMedia() {
-      return { matches: prefersLight };
-    },
+    matchMedia: noMatchMedia
+      ? undefined
+      : (/** @type {string} */ query) => ({
+          matches: query.includes('dark') ? !prefersLight : prefersLight,
+        }),
   };
-  const navigator = { languages: ['en-US'], language: 'en-US' };
+  const navigator = { languages, language: languages[0] ?? 'en-US' };
 
   vm.runInNewContext(themeInit, { window, document, navigator });
   return { root, meta };
@@ -201,8 +210,20 @@ test('theme-init treats a corrupt or blocked store as auto', () => {
 
   const blocked = runThemeInit({ failStorage: true });
   assert.equal(blocked.root['data-theme-mode'], 'auto');
-  assert.equal(blocked.root['data-theme'], 'dark');
+  assert.equal(blocked.root['data-theme'], 'dark', 'system dark preference still applies');
   assert.equal(blocked.root.lang, 'en');
+
+  const noMedia = runThemeInit({ failStorage: true, noMatchMedia: true });
+  assert.equal(noMedia.root['data-theme'], 'light', 'no matchMedia matches theme.js fallback');
+
+  const blockedRussian = runThemeInit({
+    failStorage: true,
+    prefersLight: false,
+    languages: ['ru-RU'],
+  });
+  assert.equal(blockedRussian.root.lang, 'ru', 'storage failure keeps browser language');
+  assert.equal(blockedRussian.root['data-locale-mode'], 'auto');
+  assert.equal(blockedRussian.root['data-theme'], 'dark', 'system preference still applies');
 });
 
 test('theme-init updates the theme-color meta tag', () => {
