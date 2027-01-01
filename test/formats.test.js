@@ -48,6 +48,25 @@ test('native JSON export round-trips colors and includes a hash', async () => {
   assert.equal(parsed.name, 'fixture');
 });
 
+test('native JSON export preserves alpha when a color is semi-transparent', async () => {
+  const alphaColors = [...colors.slice(0, 2), { r: 1, g: 2, b: 3, a: 128 }];
+  const palette = createPalette(alphaColors);
+  const text = await formatPaletteJson(palette, { name: 'alpha', order: 'source', space: 'oklab' });
+  const parsed = parsePaletteJson(text);
+  assert.deepEqual(parsed.colors, alphaColors);
+});
+
+test('native JSON parsing rejects an invalid explicit alpha', () => {
+  assert.throws(
+    () => parsePaletteJson({ entries: [{ hex: '#010203', alpha: 1.5 }] }),
+    /invalid RGB/,
+  );
+  assert.throws(
+    () => parsePaletteJson({ entries: [{ hex: '#010203', alpha: 300 }] }),
+    /invalid RGB/,
+  );
+});
+
 test('HEX export preserves alpha when a color is semi-transparent', () => {
   const alphaColors = [...colors.slice(0, 2), { r: 1, g: 2, b: 3, a: 128 }];
   const text = formatHexPalette(alphaColors);

@@ -56,7 +56,15 @@ function parseEntry(entry) {
   /** @type {any} */
   const value = entry;
   if (typeof value.hex === 'string') {
-    return { color: parseHex(value.hex), name: value.name ?? null };
+    const color = parseHex(value.hex);
+    if (value.alpha !== undefined) {
+      const alpha = Number(value.alpha);
+      if (!Number.isInteger(alpha) || alpha < 0 || alpha > 255) {
+        throw new Error('invalid RGB(A) palette entry');
+      }
+      color.a = alpha;
+    }
+    return { color, name: value.name ?? null };
   }
   if (Array.isArray(value.rgb) && value.rgb.length >= 3) {
     const r = Number(value.rgb[0]);
