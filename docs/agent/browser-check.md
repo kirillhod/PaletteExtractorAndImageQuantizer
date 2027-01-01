@@ -7,9 +7,12 @@ Do this before claiming a UI change is done. The dev server stays on port 5173; 
 
 `npm test` runs `tools/browser-check.mjs` after the Node suite. It starts its own static
 server on a free port, launches headless Chrome or Edge with a throwaway profile, and
-checks at 1280x900 and 360x800:
+checks at 1280x900 and 360x800 (clipboard, export, resize-export, and keyboard checks run
+at 1280 px; shared layout, palette, theme, stage, and overflow checks run at both):
 
 - canvas painting, worker result, and the palette;
+- saved palette library, palette picker, reset settings, active-mode edit retention, and
+  transparent-index sorting;
 - live resize typing that updates the preview while an intermediate digit cannot move the
   zoomed view, at 1280 px and 360 px;
 - theme painting, persistence, and layout stability;
@@ -18,7 +21,7 @@ checks at 1280x900 and 360x800:
 - full screen and hidden canvas, the aligned and growing palette, `Esc`, and no persisted
   stage state;
 - horizontal overflow and 44 px touch targets;
-- a validated indexed export that decodes and is smaller than its raw scanlines.
+- validated indexed, PAL/ASE, and resized exports that decode and validate.
 
 `npm run test:browser` runs only that half. It is a smoke suite, not a visual review: it
 does not compare colors against `DESIGN.md`, run Firefox or Safari, exercise touch
@@ -102,9 +105,16 @@ An `eval` file is one expression. Use an async IIFE and return only the fields y
 
 ```js
 (async () => {
-  const response = await fetch('/assets/sample.png');
-  const bytes = await response.arrayBuffer();
-  const file = new File([bytes], 'sample.png', { type: 'image/png' });
+  const canvas = document.createElement('canvas');
+  canvas.width = 16;
+  canvas.height = 16;
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#ff004d';
+  context.fillRect(0, 0, 8, 16);
+  context.fillStyle = '#29adff';
+  context.fillRect(8, 0, 8, 16);
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+  const file = new File([blob], 'sample.png', { type: 'image/png' });
   const transfer = new DataTransfer();
   transfer.items.add(file);
   document.dispatchEvent(new DragEvent('drop', {

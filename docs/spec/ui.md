@@ -462,7 +462,7 @@ site. Learning is opt-in, contextual, and dismissible.
 - Help content: How it works, extraction, output resize, mapping and saved palettes,
   ordering and preview, picked colors, quality, shareable settings, saved session
   (including Reset settings), shortcuts, references, and credits. There is no long-form
-  Guide, topic tabs, or deep-link routing as of v1.9.0.
+  Guide, topic tabs, or deep-link routing as of v1.10.1.
 - **Forget saved session** is not in the drawer. It sits in the footer next to the
   privacy statement, so it is visible without scrolling; the button opens a native
   confirmation dialog with Cancel focused by default and clears IndexedDB only after the
@@ -490,8 +490,8 @@ site. Learning is opt-in, contextual, and dismissible.
 - Content is static and bundled; zero runtime fetches.
 - Drawer semantics: `role="dialog"`, `aria-modal="false"`, labelled by its heading;
   focus moves in on open and returns on close.
-- Not implemented; tracked as R-4: `js/content/learn.js`, `#help=<topic>` deep links,
-  Guide/Shortcuts tabs.
+- Not implemented; tracked as R-4: `#help=<topic>` deep links and separate Guide
+  and Shortcuts tabs.
 - Non-goals: first-run tour, modal onboarding, permanent explanatory paragraphs,
   documentation site, comments/community.
 

@@ -22,10 +22,13 @@ Sections: §10, §12.
 - Tests import `core/**` directly; no DOM.
 - `npm test` runs the Node suite and then `tools/browser-check.mjs`, a zero-dependency
   smoke suite in headless Chrome or Edge: canvas painting, worker wiring, theme painting
-  and persistence, keyboard focus order, the stage overlay and hidden-canvas geometry,
-  editor and preview clipboard copy, layout overflow at 1280 and 360 px, and a compressed
-  indexed export. Visual review, Firefox and Safari, touch, and the rest of 10.6 stay
-  manual.
+  and persistence, saved palettes, palette picker, reset settings in both modes, active-mode
+  edit retention, transparent-index sorting, keyboard focus order, the stage overlay and
+  hidden-canvas geometry, editor and preview clipboard copy, layout overflow, PAL/ASE
+  export, resize typing and resized export, and compressed indexed export. Interactive
+  clipboard, export, resize, and keyboard checks run at 1280 px; both viewports cover the
+  shared layout, palette, theme, stage, and overflow checks. Visual review, Firefox and
+  Safari, touch, and the rest of 10.6 stay manual.
 - Test helpers in `test/helpers.js` generate images programmatically (no binary fixtures).
 
 ### 10.2 Test map
@@ -55,15 +58,25 @@ Sections: §10, §12.
 | `golden.test.js` | synthetic fixture → reviewed hashes |
 | `theme.test.js` | dark/light token parity, auto resolution, 3-state cycle, invalid storage, rail restore |
 | `rail-state.test.js` | rail state normalization and toggle |
-| `controls.test.js` | extractor select normalization |
+| `controls.test.js` | extractor select normalization, accepted color-count typing |
+| `help.test.js` | Help drawer structure, references, dialogs |
 | `i18n.test.js` | locale detection, message formatting, plurals |
-| `messages.test.js` | EN/RU key parity, placeholders, referenced keys |
+| `messages.test.js` | EN/RU key parity, placeholder parity, referenced keys across all JS |
+| `pipeline-resize.test.js` | resized preview and export validation |
+| `preview-bg.test.js` | preview background normalization and presets |
+| `preview-layout.test.js` | preview layout geometry |
+| `preview-size.test.js` | preview pixel budget including thin sources |
+| `resize.test.js` | resize target, kernels, alpha weighting, downscale-only |
+| `shortcuts.test.js` | keyboard shortcut mapping |
+| `stage-view.test.js` | stage view-state normalization |
+| `view-offsets.test.js` | center-preserving view offsets |
+| `zoom.test.js` | zoom limits and stepping |
 | `references.test.js` | reference and credit records |
 | `seo.test.js` | title, description, canonical, JSON-LD |
 | `session-state.test.js` | session clone, validation, picked markers |
 | `url-state.test.js` | versioned URL settings round-trip |
 | `docs.test.js` | plan split integrity: every part exists, relative links resolve, section numbers unique |
-| `tools/browser-check.mjs` | headless smoke: canvas, worker, themes, focus order, stage overlay, overflow, compressed export, saved palette save/list/remove, picker tabs and selection, and reset settings at 1280 and 360 |
+| `tools/browser-check.mjs` | headless smoke: canvas, worker, themes, saved palette, picker, reset, active-mode edits, transparent sorting, focus order, stage overlay, overflow, compressed export, PAL/ASE export, resize, at 1280 and 360 |
 
 ### 10.3 Required known-answer tests
 
@@ -88,11 +101,11 @@ Sections: §10, §12.
 
 ### 10.5 Golden fixtures
 
-- Generate once: 128×128 gradient + flat regions + alpha corner + a 16-color sprite-like
-  block.
-- Params: Wu, K=16, Oklab, no dither; and median cut, K=8, sRGB, Bayer 4.
-- Store SHA-256 of canonical palette JSON and index map in `test/golden.json`.
-- Intentional algorithm changes update the goldens with a decision-log entry.
+- `test/golden.test.js` uses the deterministic 16×16 quadrants helper fixture with
+  median cut, K=4, Oklab, no dither.
+- It pins inline SHA-256 values for the palette hex list and the preview RGBA buffer,
+  plus a second run that must match them.
+- Intentional algorithm changes update the inline goldens with a decision-log entry.
 
 ### 10.6 Manual browser checklist (release)
 
@@ -109,9 +122,9 @@ Sections: §10, §12.
 11. Large image rejection; 1×1; fully transparent; single color.
 12. `prefers-reduced-motion`; keyboard-only pass.
 13. Open every info popover with mouse and keyboard; `Esc` closes; focus returns;
-    “Read more” opens the matching guide topic.
-14. Help drawer at 1280 px and 360 px: tabs work, canvas does not relayout, no network
-    requests, external links open only on click.
+    reference links open the matching source only on click.
+14. Help drawer at 1280 px and 360 px: sections and shortcut anchors work, canvas does not
+    relayout, no network requests, external links open only on click.
 15. Visual review: dark shell + Guide, blue accent contrast, orange brand, focus rings,
     reduced motion, no layout shift, no copied Blender assets; check against `DESIGN.md`.
 16. Both themes: auto follows the OS, toggle cycles auto/light/dark, preference persists
