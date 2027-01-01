@@ -94,6 +94,13 @@ test('invalid dimensions are rejected', () => {
     [Number.NaN, 10],
     [Number.POSITIVE_INFINITY, 10],
   ]) {
-    assert.throws(() => previewSize(width, height), RangeError, `${width}x${height}`);
+    assert.throws(
+      () => previewSize(width, height),
+      (error) =>
+        error instanceof Error &&
+        /** @type {any} */ (error).code === 'INVALID_PARAMS' &&
+        /positive integer/.test(error.message),
+      `${width}x${height}`,
+    );
   }
 });

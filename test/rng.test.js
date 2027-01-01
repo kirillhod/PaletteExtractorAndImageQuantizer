@@ -29,6 +29,8 @@ test('nextInt stays in range and rejects invalid bounds', () => {
     const value = rng.nextInt(16);
     assert.ok(Number.isInteger(value) && value >= 0 && value < 16);
   }
-  assert.throws(() => rng.nextInt(0), RangeError);
-  assert.throws(() => rng.nextInt(1.5), RangeError);
+  const invalidParams = (error) =>
+    error instanceof Error && /** @type {any} */ (error).code === 'INVALID_PARAMS';
+  assert.throws(() => rng.nextInt(0), invalidParams);
+  assert.throws(() => rng.nextInt(1.5), invalidParams);
 });

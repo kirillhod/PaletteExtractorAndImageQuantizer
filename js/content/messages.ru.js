@@ -666,6 +666,23 @@ export const RU_MESSAGES = {
   'error.pngCrc': 'Несовпадение CRC в блоке PNG {type}.',
   'error.pngPlte': 'В индексированном PNG отсутствует PLTE.',
   'error.pngIndex': 'Индекс палитры PNG вне диапазона.',
+  'error.paletteFormatUnsupported':
+    'Неподдерживаемый формат палитры: {format}. Используйте .hex, .gpl, .pal, .ase, .json или PNG-полосу.',
+  'error.aseFormat': 'Это не поддерживаемая палитра ASE.',
+  'error.aseMalformed': 'Файл палитры ASE повреждён или обрезан.',
+  'error.aseColor': 'Палитры ASE должны содержать RGB-цвета в диапазоне 0..1.',
+  'error.aseEmpty': 'В палитре ASE нет цветов.',
+  'error.code.DECODE_FAILED': 'Не удалось декодировать данные.',
+  'error.code.UNSUPPORTED_FORMAT': 'Этот формат не поддерживается.',
+  'error.code.IMAGE_TOO_LARGE': 'Изображение слишком большое.',
+  'error.code.FILE_TOO_LARGE': 'Файл слишком большой.',
+  'error.code.INVALID_PARAMS': 'Выбранные параметры недопустимы.',
+  'error.code.PALETTE_EMPTY': 'Палитра не должна быть пустой.',
+  'error.code.PALETTE_TOO_LARGE': 'Палитра ограничена 256 цветами.',
+  'error.code.EXPORT_FAILED': 'Не удалось выполнить экспорт.',
+  'error.code.CANCELLED': 'Операция отменена.',
+  'error.code.INTERNAL': 'Что-то пошло не так. Попробуйте ещё раз.',
+
   'error.unknown': 'Неизвестная ошибка.',
 
   'validation.exact': 'точно',

@@ -79,6 +79,30 @@ test('preview and exports honor a cancellation check between stages', async () =
   );
 });
 
+test('preview cancellation is observed inside the mapping row checkpoint', async () => {
+  const image = makeImage(8, 130, (x, y) => ({
+    r: (x * 37) & 255,
+    g: (y * 5) & 255,
+    b: 120,
+  }));
+  let checks = 0;
+  await assert.rejects(
+    () =>
+      runPreview({
+        image,
+        params: {
+          ...params,
+          shouldCancel: () => {
+            checks++;
+            return checks >= 5;
+          },
+        },
+      }),
+    /cancelled/,
+  );
+  assert.equal(checks, 5, 'the fifth check is the row checkpoint inside mapping');
+});
+
 test('preview palette order matches the selected sort order', async () => {
   const image = quadrantsImage(8);
   const raw = await runPreview({ image, params: { ...params, colors: 4 } });

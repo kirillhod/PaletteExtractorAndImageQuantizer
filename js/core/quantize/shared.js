@@ -1,4 +1,6 @@
 // @ts-check
+import { ERROR_CODES, appError } from '../errors.js';
+
 /**
  * Shared helpers for the quantization modules.
  */
@@ -20,7 +22,7 @@ export function clampByte(value) {
  */
 export function normalizeLimit(value) {
   if (!Number.isInteger(value) || value < 1 || value > 256) {
-    throw new RangeError('colors must be an integer in 1..256');
+    throw appError(ERROR_CODES.INVALID_PARAMS, 'colors must be an integer in 1..256');
   }
   return value;
 }

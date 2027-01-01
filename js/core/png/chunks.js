@@ -1,4 +1,5 @@
 // @ts-check
+import { ERROR_CODES, appError, translatedError } from '../errors.js';
 import { adler32, crc32 } from './crc.js';
 import { inflateZlibSync } from './inflate.js';
 
@@ -26,7 +27,9 @@ export function concatBytes(parts) {
  * @returns {Uint8Array}
  */
 export function makeChunk(type, data) {
-  if (type.length !== 4) throw new Error('PNG chunk type must be 4 ASCII characters');
+  if (type.length !== 4) {
+    throw appError(ERROR_CODES.INVALID_PARAMS, 'PNG chunk type must be 4 ASCII characters');
+  }
   const typeBytes = new TextEncoder().encode(type);
   const out = new Uint8Array(12 + data.length);
   const view = new DataView(out.buffer);
@@ -42,9 +45,21 @@ export function makeChunk(type, data) {
  * @returns {{ type: string, data: Uint8Array }[]}
  */
 export function readChunks(bytes) {
-  if (bytes.length < PNG_SIGNATURE.length) throw new Error('not a PNG: too short');
+  if (bytes.length < PNG_SIGNATURE.length) {
+    throw translatedError(
+      ERROR_CODES.UNSUPPORTED_FORMAT,
+      'not a PNG: too short',
+      'error.pngSignatureShort',
+    );
+  }
   for (let i = 0; i < PNG_SIGNATURE.length; i++) {
-    if (bytes[i] !== PNG_SIGNATURE[i]) throw new Error('not a PNG: bad signature');
+    if (bytes[i] !== PNG_SIGNATURE[i]) {
+      throw translatedError(
+        ERROR_CODES.UNSUPPORTED_FORMAT,
+        'not a PNG: bad signature',
+        'error.pngSignature',
+      );
+    }
   }
 
   const chunks = [];
@@ -52,7 +67,9 @@ export function readChunks(bytes) {
   while (offset + 12 <= bytes.length) {
     const view = new DataView(bytes.buffer, bytes.byteOffset + offset, 8);
     const length = view.getUint32(0);
-    if (offset + 12 + length > bytes.length) throw new Error('truncated PNG chunk');
+    if (offset + 12 + length > bytes.length) {
+      throw translatedError(ERROR_CODES.DECODE_FAILED, 'truncated PNG chunk', 'error.pngTruncated');
+    }
     const type = ascii(bytes, offset + 4, 4);
     const data = bytes.subarray(offset + 8, offset + 8 + length);
     const expected = crc32(bytes, offset + 4, offset + 8 + length);
@@ -61,7 +78,14 @@ export function readChunks(bytes) {
       bytes.byteOffset + offset + 8 + length,
       4,
     ).getUint32(0);
-    if (stored !== expected) throw new Error(`PNG CRC mismatch in ${type}`);
+    if (stored !== expected) {
+      throw translatedError(
+        ERROR_CODES.DECODE_FAILED,
+        `PNG CRC mismatch in ${type}`,
+        'error.pngCrc',
+        { type },
+      );
+    }
     chunks.push({ type, data });
     offset += 12 + length;
     if (type === 'IEND') break;

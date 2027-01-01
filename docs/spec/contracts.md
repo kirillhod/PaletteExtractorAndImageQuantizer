@@ -46,14 +46,15 @@ Sections: §10, §12.
 | `palette-order.test.js` | perceptual determinism, endpoints, CIEDE2000 cost, DCCW cut, locks, 256 colors |
 | `picked-markers.test.js` | marker round-trip, clamping, invalid records, clone independence |
 | `clipboard-image.test.js` | image clipboard feature detection, PNG blob type and bytes |
-| `map.test.js` | exact/LUT modes, tie-break, alpha, compliance |
-| `dither.test.js` | kernels, serpentine, strength, edge stop, Bayer, blue noise, compliance |
+| `errors.test.js` | error codes, localized keys, worker payload round-trip |
+| `map.test.js` | exact/LUT modes, tie-break, alpha, compliance, async row checkpoints |
+| `dither.test.js` | kernels, serpentine, strength, edge stop, Bayer, blue noise, compliance, async parity |
 | `png.test.js` | encode/decode, filters 0–4, bit depths, tRNS, packing, round-trip, native compression and stored fallback |
 | `formats.test.js` | .hex/.gpl/.pal/.ase/.json round-trips |
 | `palettes.test.js` | built-in counts/values, import parsers |
 | `palette-library.test.js` | saved palette validation, color identity, names, ids, CRUD, localStorage adapter |
-| `metrics.test.js` | ΔE stats, p95, worst pixels, compliance |
-| `pipeline.test.js` | stage composition, preview vs final params |
+| `metrics.test.js` | async row checkpoints, ΔE stats, p95, worst pixels, compliance |
+| `pipeline.test.js` | stage composition, preview vs final params, mid-map cancellation |
 | `pipeline-m2.test.js` | indexed export, automatic transparent index, alpha compliance |
 | `golden.test.js` | synthetic fixture → reviewed hashes |
 | `theme.test.js` | dark/light token parity, auto resolution, 3-state cycle, invalid storage, rail restore |
@@ -66,7 +67,7 @@ Sections: §10, §12.
 | `preview-bg.test.js` | preview background normalization and presets |
 | `preview-layout.test.js` | preview layout geometry |
 | `preview-size.test.js` | preview pixel budget including thin sources |
-| `resize.test.js` | resize target, kernels, alpha weighting, downscale-only |
+| `resize.test.js` | resize target, kernels, alpha weighting, downscale-only, async parity |
 | `shortcuts.test.js` | keyboard shortcut mapping |
 | `stage-view.test.js` | stage view-state normalization |
 | `view-offsets.test.js` | center-preserving view offsets |

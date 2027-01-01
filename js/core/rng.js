@@ -1,4 +1,5 @@
 // @ts-check
+import { ERROR_CODES, appError } from './errors.js';
 /**
  * Deterministic splitmix64 PRNG. Never use Math.random in this project.
  */
@@ -12,7 +13,7 @@ const MUL2 = 0x94d049bb133111ebn;
  * @param {number} seed
  */
 export function createRng(seed) {
-  if (!Number.isFinite(seed)) throw new TypeError('seed must be a finite number');
+  if (!Number.isFinite(seed)) throw appError(ERROR_CODES.INVALID_PARAMS, 'seed must be a finite number');
   let state = BigInt(Math.trunc(seed)) & MASK64;
 
   /** @returns {bigint} */
@@ -35,7 +36,7 @@ export function createRng(seed) {
    */
   function nextInt(maxExclusive) {
     if (!Number.isInteger(maxExclusive) || maxExclusive <= 0) {
-      throw new RangeError('maxExclusive must be a positive integer');
+      throw appError(ERROR_CODES.INVALID_PARAMS, 'maxExclusive must be a positive integer');
     }
     return Number(nextU64() % BigInt(maxExclusive));
   }

@@ -10,6 +10,7 @@
  *   - Alpha in RGBA8 is 0..255 (255 = opaque).
  *   - Oklab / CIELAB use L in 0..1 (Oklab) or 0..100 (Lab), a/b unbounded.
  */
+import { ERROR_CODES, appError, translatedError } from './errors.js';
 
 /** @typedef {{ r: number, g: number, b: number, a: number }} RGBA8 */
 /** @typedef {{ h: number, s: number, v: number }} HSV */
@@ -296,7 +297,9 @@ export function deltaE00(lab1, lab2, kL = 1, kC = 1, kH = 1) {
  * @returns {RGBA8}
  */
 export function parseHex(hex) {
-  if (typeof hex !== 'string') throw new TypeError('hex must be a string');
+  if (typeof hex !== 'string') {
+    throw appError(ERROR_CODES.INVALID_PARAMS, 'hex must be a string');
+  }
   let s = hex.trim().replace(/^#/, '');
 
   if (s.length === 3 || s.length === 4) {
@@ -307,7 +310,12 @@ export function parseHex(hex) {
   }
 
   if (!/^[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(s)) {
-    throw new Error(`invalid hex color: ${hex}`);
+    throw translatedError(
+      ERROR_CODES.INVALID_PARAMS,
+      `invalid hex color: ${hex}`,
+      'error.hexInvalid',
+      { hex },
+    );
   }
 
   return {

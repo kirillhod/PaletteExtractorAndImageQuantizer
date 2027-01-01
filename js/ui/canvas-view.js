@@ -1,4 +1,5 @@
 // @ts-check
+import { ERROR_CODES, translatedError } from '../core/errors.js';
 import { mapViewToImage, recenterOffsets } from '../core/view-offsets.js';
 import { clampCanvasZoom } from '../core/zoom.js';
 
@@ -35,12 +36,20 @@ import { clampCanvasZoom } from '../core/zoom.js';
 export function createCanvasView(options) {
   const { canvas, frame, divider, onRender } = options;
   const context = canvas.getContext('2d');
-  if (!context) throw new Error('Canvas 2D is unavailable');
+  if (!context) throw translatedError(
+      ERROR_CODES.INTERNAL,
+      'Canvas 2D is unavailable',
+      'error.canvasUnavailable',
+    );
   // Reading a few pixels out of an ImageBitmap needs a canvas: drawImage copies the exact
   // source pixels, so picking and the loupe stay full-resolution.
   const readCanvas = document.createElement('canvas');
   const readContext = readCanvas.getContext('2d', { willReadFrequently: true });
-  if (!readContext) throw new Error('Canvas 2D is unavailable');
+  if (!readContext) throw translatedError(
+      ERROR_CODES.INTERNAL,
+      'Canvas 2D is unavailable',
+      'error.canvasUnavailable',
+    );
 
   const handle = /** @type {HTMLElement|null} */ (divider.querySelector('.peiq-divider__handle'));
 
@@ -103,7 +112,11 @@ export function createCanvasView(options) {
     buffer.width = image.width;
     buffer.height = image.height;
     const ctx = buffer.getContext('2d');
-    if (!ctx) throw new Error('Canvas 2D is unavailable');
+    if (!ctx) throw translatedError(
+      ERROR_CODES.INTERNAL,
+      'Canvas 2D is unavailable',
+      'error.canvasUnavailable',
+    );
     ctx.putImageData(new ImageData(image.data, image.width, image.height), 0, 0);
     return buffer;
   }

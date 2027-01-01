@@ -2,7 +2,8 @@
 /// <reference lib="webworker" />
 
 import { runPreview, exportStrip, exportReduced, exportIndexed } from '../core/pipeline.js';
-import { computeQuality } from '../core/metrics/index.js';
+import { computeQualityAsync } from '../core/metrics/index.js';
+import { ERROR_CODES, appError, errorPayload } from '../core/errors.js';
 
 /** @type {Set<number>} */
 const cancelled = new Set();
@@ -159,11 +160,15 @@ async function handleMessage(message) {
         width: message.width,
         height: message.height,
       };
-      const result = computeQuality({
+      const result = await computeQualityAsync({
         original,
         mapped,
         width: message.width,
         height: message.height,
+        checkpoint: async () => {
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          if (shouldCancel()) throw new Error('cancelled');
+        },
       });
       if (shouldCancel()) return;
       self.postMessage(
@@ -188,15 +193,16 @@ async function handleMessage(message) {
       return;
     }
 
-    throw new Error(`unknown worker message: ${message.type}`);
+    throw appError(
+      ERROR_CODES.INVALID_PARAMS,
+      `unknown worker message: ${message.type}`,
+    );
   } catch (error) {
     if (shouldCancel()) return;
-    const err = /** @type {Error} */ (error);
     self.postMessage({
       type: 'error',
       requestId,
-      code: 'INTERNAL',
-      message: err?.message || String(error),
+      ...errorPayload(error),
     });
   } finally {
     cancelled.delete(requestId);

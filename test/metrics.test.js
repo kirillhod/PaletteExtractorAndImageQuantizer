@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { deltaE00, rgb8ToLab } from '../js/core/color.js';
-import { computeQuality } from '../js/core/metrics/index.js';
+import { computeQuality, computeQualityAsync } from '../js/core/metrics/index.js';
 import { makeImage, solidImage } from './helpers.js';
 
 const RED = { r: 255, g: 0, b: 0 };
@@ -50,6 +50,50 @@ test('worst pixels keep 20 entries with a (y, x) tie-break', () => {
     [result.worstPixels[19].x, result.worstPixels[19].y],
     [4, 3],
   );
+});
+
+test('async quality matches sync and yields every 64 rows', async () => {
+  const width = 10;
+  const height = 70;
+  const original = makeImage(width, height, (x, y) => ({
+    r: (x * 25) & 255,
+    g: (y * 3) & 255,
+    b: 80,
+  }));
+  const mapped = makeImage(width, height, (x, y) => ({
+    r: (x * 25 + y) & 255,
+    g: (y * 3) & 255,
+    b: 90,
+  }));
+  let checkpoints = 0;
+  const sync = computeQuality({ original, mapped, width, height });
+  const asyncResult = await computeQualityAsync({
+    original,
+    mapped,
+    width,
+    height,
+    checkpoint: () => {
+      checkpoints++;
+    },
+  });
+  assert.deepEqual(
+    {
+      mean: asyncResult.deltaE00Mean,
+      p95: asyncResult.deltaE00P95,
+      max: asyncResult.deltaE00Max,
+      pixels: asyncResult.pixels,
+      worst: asyncResult.worstPixels,
+    },
+    {
+      mean: sync.deltaE00Mean,
+      p95: sync.deltaE00P95,
+      max: sync.deltaE00Max,
+      pixels: sync.pixels,
+      worst: sync.worstPixels,
+    },
+  );
+  assert.deepEqual([...asyncResult.errorMap.data], [...sync.errorMap.data]);
+  assert.equal(checkpoints, 1);
 });
 
 test('an exact match has zero error', () => {

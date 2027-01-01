@@ -1,4 +1,6 @@
 // @ts-check
+import { ERROR_CODES, appError } from '../core/errors.js';
+
 /**
  * @template {(...args: any[]) => any} F
  * @param {F} fn
@@ -31,7 +33,7 @@ export async function copyText(text) {
     textarea.select();
     const ok = document.execCommand('copy');
     textarea.remove();
-    if (!ok) throw new Error('Clipboard is unavailable');
+    if (!ok) throw appError(ERROR_CODES.INTERNAL, 'Clipboard is unavailable');
   }
 }
 

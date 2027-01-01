@@ -5,6 +5,7 @@ import { parseGplPalette } from '../formats/gpl.js';
 import { parsePalPalette } from '../formats/pal.js';
 import { parsePaletteJson } from '../formats/json.js';
 import { parseAsePalette } from '../formats/ase.js';
+import { ERROR_CODES, translatedError } from '../errors.js';
 
 /** @typedef {import('../types.js').RGBA8} RGBA8 */
 
@@ -26,14 +27,26 @@ export async function parsePaletteFile(input) {
   const text = input.text;
 
   if (extension === 'png') {
-    if (!input.bytes) throw new Error('PNG palette file is missing bytes');
+    if (!input.bytes) {
+      throw translatedError(
+        ERROR_CODES.DECODE_FAILED,
+        'PNG palette file is missing bytes',
+        'error.palettePngBytes',
+      );
+    }
     const decoded = await decodePng(input.bytes);
     const colors = colorsFromStrip(decoded);
     return { name, colors, names: colors.map(() => null), format: 'png' };
   }
 
   if (extension === 'ase') {
-    if (!input.bytes) throw new Error('palette file is missing bytes');
+    if (!input.bytes) {
+      throw translatedError(
+        ERROR_CODES.DECODE_FAILED,
+        'palette file is missing bytes',
+        'error.paletteTextMissing',
+      );
+    }
     const parsed = parseAsePalette(input.bytes);
     return {
       name: parsed.name || name,
@@ -43,7 +56,13 @@ export async function parsePaletteFile(input) {
     };
   }
 
-  if (text === undefined) throw new Error('palette file is missing text');
+  if (text === undefined) {
+    throw translatedError(
+      ERROR_CODES.DECODE_FAILED,
+      'palette file is missing text',
+      'error.paletteTextMissing',
+    );
+  }
 
   if (extension === 'hex') {
     const parsed = parseHexPalette(text);
@@ -67,8 +86,12 @@ export async function parsePaletteFile(input) {
     };
   }
 
-  throw new Error(
-    `unsupported palette format "${extension || 'unknown'}"; use .hex, .gpl, .pal, .ase, .json or a PNG strip`,
+  const format = extension || 'unknown';
+  throw translatedError(
+    ERROR_CODES.UNSUPPORTED_FORMAT,
+    `unsupported palette format "${format}"; use .hex, .gpl, .pal, .ase, .json or a PNG strip`,
+    'error.paletteFormatUnsupported',
+    { format },
   );
 }
 
@@ -78,10 +101,20 @@ export async function parsePaletteFile(input) {
  */
 function colorsFromStrip(decoded) {
   if (decoded.width !== 1 && decoded.height !== 1) {
-    throw new Error('palette PNG must be exactly 1 pixel tall or 1 pixel wide');
+    throw translatedError(
+      ERROR_CODES.DECODE_FAILED,
+      'palette PNG must be exactly 1 pixel tall or 1 pixel wide',
+      'error.palettePngShape',
+    );
   }
   const count = Math.max(decoded.width, decoded.height);
-  if (count < 1 || count > 256) throw new Error('palette PNG must contain 1..256 colors');
+  if (count < 1 || count > 256) {
+    throw translatedError(
+      ERROR_CODES.PALETTE_TOO_LARGE,
+      'palette PNG must contain 1..256 colors',
+      'error.palettePngCount',
+    );
+  }
 
   /** @type {RGBA8[]} */
   const colors = [];
@@ -103,12 +136,20 @@ function colorsFromStrip(decoded) {
  */
 function validateColors(colors) {
   if (!Array.isArray(colors) || colors.length < 1 || colors.length > 256) {
-    throw new Error('palette must contain 1..256 colors');
+    throw translatedError(
+      ERROR_CODES.PALETTE_TOO_LARGE,
+      'palette must contain 1..256 colors',
+      'error.paletteCount',
+    );
   }
   for (const color of colors) {
     for (const channel of [color.r, color.g, color.b, color.a]) {
       if (!Number.isInteger(channel) || channel < 0 || channel > 255) {
-        throw new Error('palette contains an invalid color channel');
+        throw translatedError(
+          ERROR_CODES.INVALID_PARAMS,
+          'palette contains an invalid color channel',
+          'error.paletteChannel',
+        );
       }
     }
   }

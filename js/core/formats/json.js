@@ -1,5 +1,6 @@
 // @ts-check
 import { parseHex } from '../color.js';
+import { ERROR_CODES, translatedError } from '../errors.js';
 import { paletteHash } from '../palette.js';
 import { ALGORITHM_VERSION, APP_VERSION } from '../version.js';
 
@@ -13,7 +14,18 @@ import { ALGORITHM_VERSION, APP_VERSION } from '../version.js';
  * @returns {{ colors: RGBA8[], names: (string|null)[], name: string|null }}
  */
 export function parsePaletteJson(input) {
-  const data = typeof input === 'string' ? JSON.parse(input) : input;
+  let data = input;
+  if (typeof input === 'string') {
+    try {
+      data = JSON.parse(input);
+    } catch {
+      throw translatedError(
+        ERROR_CODES.DECODE_FAILED,
+        'invalid palette JSON',
+        'error.jsonInvalid',
+      );
+    }
+  }
   if (Array.isArray(data)) {
     return {
       colors: data.map((entry) => parseEntry(entry).color),
@@ -21,17 +33,35 @@ export function parsePaletteJson(input) {
       name: null,
     };
   }
-  if (!data || typeof data !== 'object') throw new Error('invalid palette JSON');
+  if (!data || typeof data !== 'object') {
+    throw translatedError(ERROR_CODES.DECODE_FAILED, 'invalid palette JSON', 'error.jsonInvalid');
+  }
 
   /** @type {any} */
   const root = data;
   if (root.format !== undefined && root.format !== 'peiq/palette') {
-    throw new Error(`unsupported palette JSON format: ${String(root.format)}`);
+    throw translatedError(
+      ERROR_CODES.UNSUPPORTED_FORMAT,
+      `unsupported palette JSON format: ${String(root.format)}`,
+      'error.jsonFormat',
+      { format: String(root.format) },
+    );
   }
   if (root.version !== undefined && root.version !== 1) {
-    throw new Error(`unsupported palette JSON version: ${String(root.version)}`);
+    throw translatedError(
+      ERROR_CODES.UNSUPPORTED_FORMAT,
+      `unsupported palette JSON version: ${String(root.version)}`,
+      'error.jsonVersion',
+      { version: String(root.version) },
+    );
   }
-  if (!Array.isArray(root.entries)) throw new Error('palette JSON is missing entries');
+  if (!Array.isArray(root.entries)) {
+    throw translatedError(
+      ERROR_CODES.DECODE_FAILED,
+      'palette JSON is missing entries',
+      'error.jsonEntries',
+    );
+  }
 
   const parsed = root.entries.map((entry) => parseEntry(entry));
   const colors = parsed.map((entry) => entry.color);
@@ -51,7 +81,9 @@ function parseEntry(entry) {
   if (typeof entry === 'string') {
     return { color: parseHex(entry), name: null };
   }
-  if (!entry || typeof entry !== 'object') throw new Error('invalid palette entry');
+  if (!entry || typeof entry !== 'object') {
+    throw translatedError(ERROR_CODES.DECODE_FAILED, 'invalid palette entry', 'error.jsonEntry');
+  }
 
   /** @type {any} */
   const value = entry;
@@ -60,7 +92,11 @@ function parseEntry(entry) {
     if (value.alpha !== undefined) {
       const alpha = Number(value.alpha);
       if (!Number.isInteger(alpha) || alpha < 0 || alpha > 255) {
-        throw new Error('invalid RGB(A) palette entry');
+        throw translatedError(
+          ERROR_CODES.DECODE_FAILED,
+          'invalid RGB(A) palette entry',
+          'error.jsonRgb',
+        );
       }
       color.a = alpha;
     }
@@ -80,11 +116,19 @@ function parseEntry(entry) {
           channel <= 255,
       )
     ) {
-      throw new Error('invalid RGB(A) palette entry');
+      throw translatedError(
+        ERROR_CODES.DECODE_FAILED,
+        'invalid RGB(A) palette entry',
+        'error.jsonRgb',
+      );
     }
     return { color: { r, g, b, a }, name: value.name ?? null };
   }
-  throw new Error('palette entry needs hex or rgb');
+  throw translatedError(
+    ERROR_CODES.DECODE_FAILED,
+    'palette entry needs hex or rgb',
+    'error.jsonColor',
+  );
 }
 
 /**

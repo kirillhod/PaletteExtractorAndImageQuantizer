@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { resizeImage, resizeTarget } from '../js/core/resize.js';
+import { resizeImage, resizeImageAsync, resizeTarget } from '../js/core/resize.js';
 
 /** @param {number[]} values */
 function image(width, height, values) {
@@ -18,6 +18,28 @@ test('resizeTarget derives the other side and never upscales', () => {
   assert.deepEqual(resizeTarget(source, 'width', 0), { width: 100, height: 50 });
   assert.deepEqual(resizeTarget(source, 'width', 0.4), { width: 1, height: 1 });
   assert.deepEqual(resizeTarget({ width: 3, height: 7 }, 'width', 2), { width: 2, height: 5 });
+});
+
+test('async resize matches sync and yields every 64 rows', async () => {
+  const source = {
+    width: 12,
+    height: 130,
+    data: new Uint8ClampedArray(12 * 130 * 4).map((_, index) => (index * 7) & 255),
+  };
+  for (const kernel of /** @type {const} */ (['area', 'nearest'])) {
+    let checkpoints = 0;
+    const asyncResult = await resizeImageAsync(
+      source,
+      { width: 6, height: 65 },
+      kernel,
+      () => {
+        checkpoints++;
+      },
+    );
+    const syncResult = resizeImage(source, { width: 6, height: 65 }, kernel);
+    assert.deepEqual([...asyncResult.data], [...syncResult.data], kernel);
+    assert.equal(checkpoints, 1, `${kernel} yields after row 64`);
+  }
 });
 
 test('area resize averages a 2x2 block exactly', () => {

@@ -658,6 +658,23 @@ export const EN_MESSAGES = {
   'error.pngCrc': 'PNG CRC mismatch in {type}.',
   'error.pngPlte': 'Indexed PNG is missing PLTE.',
   'error.pngIndex': 'PNG palette index out of range.',
+  'error.paletteFormatUnsupported':
+    'Unsupported palette format: {format}. Use .hex, .gpl, .pal, .ase, .json, or a PNG strip.',
+  'error.aseFormat': 'Not a supported ASE palette.',
+  'error.aseMalformed': 'The ASE palette file is truncated or malformed.',
+  'error.aseColor': 'ASE palettes must use RGB colors in the 0..1 range.',
+  'error.aseEmpty': 'The ASE palette has no color entries.',
+  'error.code.DECODE_FAILED': 'The data could not be decoded.',
+  'error.code.UNSUPPORTED_FORMAT': 'This format is not supported.',
+  'error.code.IMAGE_TOO_LARGE': 'The image is too large.',
+  'error.code.FILE_TOO_LARGE': 'The file is too large.',
+  'error.code.INVALID_PARAMS': 'The selected settings are not valid.',
+  'error.code.PALETTE_EMPTY': 'The palette must not be empty.',
+  'error.code.PALETTE_TOO_LARGE': 'The palette is limited to 256 colors.',
+  'error.code.EXPORT_FAILED': 'The export could not be completed.',
+  'error.code.CANCELLED': 'The operation was cancelled.',
+  'error.code.INTERNAL': 'Something went wrong. Try again.',
+
   'error.unknown': 'Unknown error.',
 
   'validation.exact': 'exact',

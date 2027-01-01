@@ -1,4 +1,6 @@
 // @ts-check
+import { ERROR_CODES, appError, translatedError } from '../errors.js';
+
 /** @typedef {import('../types.js').RGBA8} RGBA8 */
 
 // Adobe Swatch Exchange 1.0. Blocks are big-endian: the file header is the four-byte
@@ -39,13 +41,25 @@ function writeName(view, offset, name) {
  * @returns {{ name:string, next:number }}
  */
 function readName(view, offset) {
-  if (offset + 2 > view.byteLength) throw new Error('truncated ASE name length');
+  if (offset + 2 > view.byteLength) {
+    throw translatedError(ERROR_CODES.DECODE_FAILED, 'truncated ASE name length', 'error.aseMalformed');
+  }
   const units = view.getUint16(offset, false);
-  if (units < 1) throw new Error('invalid ASE name length');
+  if (units < 1) {
+    throw translatedError(ERROR_CODES.DECODE_FAILED, 'invalid ASE name length', 'error.aseMalformed');
+  }
   const start = offset + 2;
   const end = start + units * 2;
-  if (end > view.byteLength) throw new Error('truncated ASE name');
-  if (view.getUint16(end - 2, false) !== 0) throw new Error('ASE name is not terminated');
+  if (end > view.byteLength) {
+    throw translatedError(ERROR_CODES.DECODE_FAILED, 'truncated ASE name', 'error.aseMalformed');
+  }
+  if (view.getUint16(end - 2, false) !== 0) {
+    throw translatedError(
+      ERROR_CODES.DECODE_FAILED,
+      'ASE name is not terminated',
+      'error.aseMalformed',
+    );
+  }
   let name = '';
   for (let cursor = start; cursor < end - 2; cursor += 2) {
     name += String.fromCharCode(view.getUint16(cursor, false));
@@ -62,7 +76,7 @@ function readName(view, offset) {
  */
 export function formatAsePalette(colors, name = 'Palette', names = []) {
   if (!Array.isArray(colors) || colors.length < 1 || colors.length > 256) {
-    throw new Error('ASE export needs 1-256 colors');
+    throw appError(ERROR_CODES.INVALID_PARAMS, 'ASE export needs 1-256 colors');
   }
   const blocks = colors.length + 2;
   let size = 12;
@@ -115,16 +129,28 @@ export function formatAsePalette(colors, name = 'Palette', names = []) {
  */
 export function parseAsePalette(bytes) {
   if (!(bytes instanceof Uint8Array) || bytes.byteLength < 12) {
-    throw new Error('not an ASE palette (file is too short)');
+    throw translatedError(
+      ERROR_CODES.UNSUPPORTED_FORMAT,
+      'not an ASE palette (file is too short)',
+      'error.aseFormat',
+    );
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   if (view.getUint32(0, false) !== SIGNATURE) {
-    throw new Error('not an ASE palette (missing ASEF signature)');
+    throw translatedError(
+      ERROR_CODES.UNSUPPORTED_FORMAT,
+      'not an ASE palette (missing ASEF signature)',
+      'error.aseFormat',
+    );
   }
   const major = view.getUint16(4, false);
   const minor = view.getUint16(6, false);
   if (major !== VERSION_MAJOR || minor !== VERSION_MINOR) {
-    throw new Error(`unsupported ASE version: ${major}.${minor}`);
+    throw translatedError(
+      ERROR_CODES.UNSUPPORTED_FORMAT,
+      `unsupported ASE version: ${major}.${minor}`,
+      'error.aseFormat',
+    );
   }
   const blockCount = view.getUint32(8, false);
   let offset = 12;
@@ -136,30 +162,70 @@ export function parseAsePalette(bytes) {
   const names = [];
 
   for (let block = 0; block < blockCount; block++) {
-    if (offset + 6 > view.byteLength) throw new Error(`truncated ASE block ${block + 1}`);
+    if (offset + 6 > view.byteLength) {
+      throw translatedError(
+        ERROR_CODES.DECODE_FAILED,
+        `truncated ASE block ${block + 1}`,
+        'error.aseMalformed',
+      );
+    }
     const type = view.getUint16(offset, false);
     const length = view.getUint32(offset + 2, false);
     const start = offset + 6;
     const end = start + length;
-    if (end > view.byteLength) throw new Error(`truncated ASE block ${block + 1}`);
+    if (end > view.byteLength) {
+      throw translatedError(
+        ERROR_CODES.DECODE_FAILED,
+        `truncated ASE block ${block + 1}`,
+        'error.aseMalformed',
+      );
+    }
     offset = end;
 
     if (type === BLOCK_GROUP_START) {
-      if (length < 2) throw new Error('invalid ASE group block');
+      if (length < 2) {
+        throw translatedError(
+          ERROR_CODES.DECODE_FAILED,
+          'invalid ASE group block',
+          'error.aseMalformed',
+        );
+      }
       const group = readName(view, start);
       if (!paletteName) paletteName = group.name;
     } else if (type === BLOCK_GROUP_END) {
-      if (length !== 0) throw new Error('invalid ASE group end block');
+      if (length !== 0) {
+        throw translatedError(
+          ERROR_CODES.DECODE_FAILED,
+          'invalid ASE group end block',
+          'error.aseMalformed',
+        );
+      }
     } else if (type === BLOCK_COLOR) {
       const named = readName(view, start);
       const modelOffset = named.next;
-      if (modelOffset + 4 + 12 + 2 > end) throw new Error('truncated ASE color block');
+      if (modelOffset + 4 + 12 + 2 > end) {
+        throw translatedError(
+          ERROR_CODES.DECODE_FAILED,
+          'truncated ASE color block',
+          'error.aseMalformed',
+        );
+      }
       const model = view.getUint32(modelOffset, false);
-      if (model !== MODEL_RGB) throw new Error('ASE color model is not RGB');
+      if (model !== MODEL_RGB) {
+        throw translatedError(
+          ERROR_CODES.UNSUPPORTED_FORMAT,
+          'ASE color model is not RGB',
+          'error.aseColor',
+        );
+      }
       const channels = [0, 1, 2].map((index) => view.getFloat32(modelOffset + 4 + index * 4, false));
       for (const channel of channels) {
         if (!Number.isFinite(channel) || channel < 0 || channel > 1) {
-          throw new Error('ASE RGB channel is outside 0..1');
+          throw translatedError(
+            ERROR_CODES.DECODE_FAILED,
+            'ASE RGB channel is outside 0..1',
+            'error.aseColor',
+          );
         }
       }
       colors.push({
@@ -170,10 +236,20 @@ export function parseAsePalette(bytes) {
       });
       names.push(named.name || null);
     } else {
-      throw new Error(`unsupported ASE block type 0x${type.toString(16)}`);
+      throw translatedError(
+        ERROR_CODES.UNSUPPORTED_FORMAT,
+        `unsupported ASE block type 0x${type.toString(16)}`,
+        'error.aseFormat',
+      );
     }
   }
 
-  if (colors.length < 1) throw new Error('ASE palette has no color entries');
+  if (colors.length < 1) {
+    throw translatedError(
+      ERROR_CODES.DECODE_FAILED,
+      'ASE palette has no color entries',
+      'error.aseEmpty',
+    );
+  }
   return { colors, names, name: paletteName };
 }

@@ -1,4 +1,5 @@
 // @ts-check
+import { ERROR_CODES, appError } from '../errors.js';
 import { extractMedianCut } from './median-cut.js';
 import { extractPopularity } from './popularity.js';
 import { extractWu } from './wu.js';
@@ -17,7 +18,7 @@ import { refinePalette } from './refine.js';
 export function extractPalette(hist, params) {
   const colors = params.colors;
   if (!Number.isInteger(colors) || colors < 1 || colors > 256) {
-    throw new RangeError('colors must be an integer in 1..256');
+    throw appError(ERROR_CODES.INVALID_PARAMS, 'colors must be an integer in 1..256');
   }
   const space = params.space === 'srgb' ? 'srgb' : 'oklab';
 
@@ -44,7 +45,7 @@ export function extractPalette(hist, params) {
       });
       break;
     default:
-      throw new Error(`unsupported extraction method: ${String(params.method)}`);
+      throw appError(ERROR_CODES.INVALID_PARAMS, `unsupported extraction method: ${String(params.method)}`);
   }
 
   const refineAllowed = params.method !== 'popularity' && params.method !== 'octree';

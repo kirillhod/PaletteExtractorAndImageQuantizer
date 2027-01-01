@@ -2,11 +2,12 @@
 import { buildHistogram } from './histogram.js';
 import { extractPalette } from './quantize/index.js';
 import { createPalette, sortPalette } from './palette.js';
-import { buildExactMap, buildMapper, indicesToRgba, mapPixels } from './map.js';
-import { ditherPixels } from './dither/index.js';
-import { resizeImage, resizeTarget } from './resize.js';
+import { buildExactMap, buildMapper, indicesToRgba, mapPixelsAsync } from './map.js';
+import { ditherPixelsAsync } from './dither/index.js';
+import { resizeImageAsync, resizeTarget } from './resize.js';
 import { encodeIndexedPng, encodeRgbaPng, encodeStripPng } from './png/encode.js';
 import { decodePng } from './png/decode.js';
+import { ERROR_CODES, appError, translatedError } from './errors.js';
 
 /** @typedef {import('./types.js').ImageDataLite} ImageDataLite */
 /** @typedef {import('./types.js').ExtractParams} ExtractParams */
@@ -39,7 +40,7 @@ import { decodePng } from './png/decode.js';
 
 /** @param {PipelineParams} params */
 function assertActive(params) {
-  if (params.shouldCancel?.()) throw new Error('cancelled');
+  if (params.shouldCancel?.()) throw appError(ERROR_CODES.CANCELLED, 'cancelled');
 }
 
 async function yieldToEventLoop() {
@@ -50,13 +51,22 @@ async function yieldToEventLoop() {
   await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
+/** @param {PipelineParams} params */
+function rowCheckpoint(params) {
+  return async () => {
+    await yieldToEventLoop();
+    assertActive(params);
+  };
+}
+
 /**
  * @param {{ image: ImageDataLite, params: PipelineParams, paletteImage?: ImageDataLite }} job
  */
 export async function runPreview(job) {
   const { image, params } = job;
   assertActive(params);
-  const working = applyResize(image, params.resize);
+  const checkpoint = rowCheckpoint(params);
+  const working = await applyResize(image, params.resize, checkpoint);
   const paletteImage = job.paletteImage ?? working;
   await yieldToEventLoop();
   assertActive(params);
@@ -99,20 +109,22 @@ export async function runPreview(job) {
 
   let preview;
   if ((dither.method ?? 'none') === 'none') {
-    const mapped = mapPixels(working, palette, {
+    const mapped = await mapPixelsAsync(working, palette, {
       space: params.space,
       alphaThreshold,
       transparentIndex,
       mapper,
+      checkpoint,
     });
     preview = { data: mapped.data, width: working.width, height: working.height };
   } else {
-    const dithered = ditherPixels(working, palette, {
+    const dithered = await ditherPixelsAsync(working, palette, {
       ...dither,
       space: params.space,
       alphaThreshold,
       transparentIndex,
       mapper,
+      checkpoint,
     });
     // The index map carries no alpha. Reuse the source coverage so dithering does not
     // paint fully transparent pixels with palette[0] (a real color when no transparent
@@ -145,22 +157,28 @@ export async function runPreview(job) {
  */
 export async function exportStrip(job) {
   const { palette, name, orientation } = job;
-  if (job.shouldCancel?.()) throw new Error('cancelled');
-  if (palette.length === 0) throw new Error('palette must not be empty');
+  if (job.shouldCancel?.()) throw appError(ERROR_CODES.CANCELLED, 'cancelled');
+  if (palette.length === 0) {
+    throw translatedError(
+      ERROR_CODES.PALETTE_EMPTY,
+      'palette must not be empty',
+      'error.paletteEmpty',
+    );
+  }
   const transparentIndex = job.transparentIndex ?? -1;
   if (
     !Number.isInteger(transparentIndex) ||
     transparentIndex < -1 ||
     transparentIndex >= palette.length
   ) {
-    throw new RangeError('transparent index is out of range');
+    throw appError(ERROR_CODES.INVALID_PARAMS, 'transparent index is out of range');
   }
   const colors = palette.map((entry, index) => ({
     ...entry.color,
     a: index === transparentIndex ? 0 : entry.color.a,
   }));
   const strip = await encodeStripPng(colors, { orientation });
-  if (job.shouldCancel?.()) throw new Error('cancelled');
+  if (job.shouldCancel?.()) throw appError(ERROR_CODES.CANCELLED, 'cancelled');
   const decoded = await decodePng(strip);
   const validation = validateStrip(decoded, palette, orientation, transparentIndex);
   const base = baseName(name);
@@ -187,7 +205,7 @@ export async function exportStrip(job) {
 export async function exportReduced(job) {
   const { image, params, name } = job;
   assertActive(params);
-  const working = applyResize(image, params.resize);
+  const working = await applyResize(image, params.resize, rowCheckpoint(params));
   const override = job.palette?.length
     ? job.palette.map((entry) => ({ ...entry.color }))
     : params.paletteOverride;
@@ -203,13 +221,24 @@ export async function exportReduced(job) {
     },
   });
   assertActive(params);
-  if (result.palette.length === 0) throw new Error('palette must not be empty');
+  if (result.palette.length === 0) {
+    throw translatedError(
+      ERROR_CODES.PALETTE_EMPTY,
+      'palette must not be empty',
+      'error.paletteEmpty',
+    );
+  }
   for (let i = 3; i < result.preview.data.length; i += 4) {
     result.preview.data[i] = working.data[i];
   }
-  const png = await encodeRgbaPng(working.width, working.height, result.preview.data);
+  const png = await encodeRgbaPng(
+    working.width,
+    working.height,
+    result.preview.data,
+    { checkpoint: rowCheckpoint(params) },
+  );
   assertActive(params);
-  const decoded = await decodePng(png);
+  const decoded = await decodePng(png, { checkpoint: rowCheckpoint(params) });
   const validation = validateReduced(decoded, result.preview);
   const warning = resizeWarning(image, working);
   const base = baseName(name);
@@ -236,8 +265,14 @@ export async function exportReduced(job) {
 export async function exportIndexed(job) {
   const { palette, params, name } = job;
   assertActive(params);
-  if (palette.length === 0) throw new Error('palette must not be empty');
-  const image = applyResize(job.image, params.resize);
+  if (palette.length === 0) {
+    throw translatedError(
+      ERROR_CODES.PALETTE_EMPTY,
+      'palette must not be empty',
+      'error.paletteEmpty',
+    );
+  }
+  const image = await applyResize(job.image, params.resize, rowCheckpoint(params));
   const alphaThreshold = params.alphaThreshold ?? 128;
   let transparentIndex = params.transparentIndex ?? -1;
   if (
@@ -245,7 +280,7 @@ export async function exportIndexed(job) {
     transparentIndex < -1 ||
     transparentIndex >= palette.length
   ) {
-    throw new RangeError('transparent index is out of range');
+    throw appError(ERROR_CODES.INVALID_PARAMS, 'transparent index is out of range');
   }
 
   const mapper = buildMapper(palette, { space: params.space });
@@ -270,12 +305,13 @@ export async function exportIndexed(job) {
       count: chosen.count,
     };
   }
-  const dithered = ditherPixels(image, palette, {
+  const dithered = await ditherPixelsAsync(image, palette, {
     ...(params.dither ?? {}),
     space: params.space,
     alphaThreshold,
     transparentIndex,
     mapper,
+    checkpoint: rowCheckpoint(params),
   });
   if (autoTransparent) {
     // Dithering can move a pixel onto the reserved entry even when the nearest-color
@@ -292,9 +328,10 @@ export async function exportIndexed(job) {
     indices: dithered.indices,
     palette,
     transparentIndex,
+    checkpoint: rowCheckpoint(params),
   });
   assertActive(params);
-  const decoded = await decodePng(png);
+  const decoded = await decodePng(png, { checkpoint: rowCheckpoint(params) });
   const expected = indicesToRgba(dithered.indices, image.width, image.height, palette, {
     transparentIndex,
   });
@@ -408,16 +445,17 @@ function validateIndexed(decoded, expected, paletteSize) {
 /**
  * @param {ImageDataLite} image
  * @param {ResizeParams} [resize]
- * @returns {ImageDataLite}
+ * @param {() => Promise<void>} [checkpoint]
+ * @returns {Promise<ImageDataLite>}
  */
-function applyResize(image, resize) {
+async function applyResize(image, resize, checkpoint) {
   if (!resize?.enabled) return image;
   const target = resizeTarget(
     image,
     resize.side === 'height' ? 'height' : 'width',
     resize.value ?? 0,
   );
-  return resizeImage(image, target, resize.kernel ?? 'area');
+  return resizeImageAsync(image, target, resize.kernel ?? 'area', checkpoint);
 }
 
 /**

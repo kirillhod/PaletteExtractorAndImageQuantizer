@@ -189,7 +189,10 @@ Rules:
 `INVALID_PARAMS`, `PALETTE_EMPTY`, `PALETTE_TOO_LARGE`, `EXPORT_FAILED`, `CANCELLED`,
 `INTERNAL`.
 
-Errors carry a human-readable `message` and optional `details`. No silent catch.
+Errors carry a human-readable `message` and optional `details`. Core and worker code throw
+an `AppError` from `js/core/errors.js`; the worker forwards `{ code, message, details }`,
+and the UI localizes by `details.key`/`details.params` or by `code`, never by matching the
+English message text. No silent catch.
 
 ---
 

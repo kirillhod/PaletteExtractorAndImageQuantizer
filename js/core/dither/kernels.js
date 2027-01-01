@@ -1,4 +1,5 @@
 // @ts-check
+import { ERROR_CODES, appError } from '../errors.js';
 /**
  * Error-diffusion kernels and Bayer matrix generation. Weights are fractions of the
  * quantization error; the denominator is included so tests can verify the sums.
@@ -109,7 +110,7 @@ export function getErrorDiffusionKernel(method) {
  */
 export function bayerMatrix(size) {
   if (size !== 2 && size !== 4 && size !== 8) {
-    throw new RangeError('Bayer size must be 2, 4 or 8');
+    throw appError(ERROR_CODES.INVALID_PARAMS, 'Bayer size must be 2, 4 or 8');
   }
   /** @type {number[][]} */
   let matrix = [[0]];

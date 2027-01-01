@@ -1,5 +1,6 @@
 // @ts-check
-import { buildMapper, mapIndices } from '../map.js';
+import { ERROR_CODES, appError } from '../errors.js';
+import { buildMapper, mapIndices, mapIndicesAsync } from '../map.js';
 import { rgb8ToOklab } from '../color.js';
 import { getErrorDiffusionKernel } from './kernels.js';
 
@@ -129,7 +130,7 @@ function workingDomain(space) {
  *   mapper?: Mapper,
  * }} [options]
  */
-export function ditherErrorDiffusion(image, palette, options = {}) {
+function diffusionOptions(image, palette, options) {
   const space = options.space ?? 'oklab';
   const method = options.method ?? 'floyd-steinberg';
   const strength = options.strength ?? 0.8;
@@ -139,21 +140,31 @@ export function ditherErrorDiffusion(image, palette, options = {}) {
   const transparentIndex = options.transparentIndex ?? -1;
   const mapper = options.mapper ?? buildMapper(palette, { space });
   const kernel = getErrorDiffusionKernel(method);
-  if (!kernel) throw new Error(`unsupported error-diffusion kernel: ${method}`);
+  if (!kernel) throw appError(ERROR_CODES.INVALID_PARAMS, `unsupported error-diffusion kernel: ${method}`);
+  return {
+    space,
+    method,
+    strength,
+    serpentine,
+    edgeStop,
+    alphaThreshold,
+    transparentIndex,
+    mapper,
+    kernel,
+  };
+}
 
-  // Zero strength means "nearest color only": no error ever leaves a pixel, so answer with
-  // the same mapping the plain preview uses. Omitting `exact: false` keeps the exact map
-  // for small unique-color images, where the 6-bit LUT can answer a few pixels differently.
-  if (strength === 0) {
-    const mapped = mapIndices(image, palette, {
-      space,
-      alphaThreshold,
-      transparentIndex,
-      mapper,
-    });
-    return { indices: mapped.indices, width: image.width, height: image.height, mapper };
-  }
-
+function diffusionState(image, settings) {
+  const {
+    space,
+    strength,
+    serpentine,
+    edgeStop,
+    alphaThreshold,
+    transparentIndex,
+    mapper,
+    kernel,
+  } = settings;
   const domain = workingDomain(space);
   const source = sourceGrid(space);
   const cellLevels = domain.cellLevels;
@@ -174,140 +185,294 @@ export function ditherErrorDiffusion(image, palette, options = {}) {
 
   const { data, width, height } = image;
   const indices = new Uint8Array(width * height);
-  let rowA = new Float32Array(width * 3);
-  let rowB = new Float32Array(width * 3);
-  let rowC = new Float32Array(width * 3);
+  const rowA = new Float32Array(width * 3);
+  const rowB = new Float32Array(width * 3);
+  const rowC = new Float32Array(width * 3);
   const { max0, min1, max1, span0, span1, maxError } = domain;
-  const maxErrorSq = maxError * maxError;
-  const checkEdges = edgeStop > 0;
+  return {
+    data,
+    width,
+    height,
+    indices,
+    mapper,
+    coords,
+    dx,
+    dy,
+    weights,
+    tapCount,
+    strength,
+    serpentine,
+    edgeStop,
+    alphaThreshold,
+    transparentIndex,
+    maxError,
+    maxErrorSq: maxError * maxError,
+    checkEdges: edgeStop > 0,
+    max0,
+    min1,
+    max1,
+    span0,
+    span1,
+    cellLevels,
+    cellMask,
+    source,
+    cells,
+    rowA,
+    rowB,
+    rowC,
+  };
+}
 
-  for (let y = 0; y < height; y++) {
-    const current = rowA;
-    const next1 = rowB;
-    const next2 = rowC;
-    const direction = serpentine && (y & 1) === 1 ? -1 : 1;
-    const startX = direction === 1 ? 0 : width - 1;
-    const rowOffset = y * width;
+function diffusionRow(state, y) {
+  const {
+    data,
+    width,
+    height,
+    indices,
+    coords,
+    dx,
+    dy,
+    weights,
+    tapCount,
+    strength,
+    serpentine,
+    edgeStop,
+    alphaThreshold,
+    transparentIndex,
+    maxError,
+    maxErrorSq,
+    checkEdges,
+    max0,
+    min1,
+    max1,
+    span0,
+    span1,
+    cellLevels,
+    cellMask,
+    source,
+    cells,
+  } = state;
+  const current = state.rowA;
+  const next1 = state.rowB;
+  const next2 = state.rowC;
+  const direction = serpentine && (y & 1) === 1 ? -1 : 1;
+  const startX = direction === 1 ? 0 : width - 1;
+  const rowOffset = y * width;
 
-    for (let stepX = 0; stepX < width; stepX++) {
-      const x = startX + stepX * direction;
-      const p = rowOffset + x;
-      const i = p << 2;
-      const alpha = data[i + 3];
-      if (alpha === 0) {
-        indices[p] = transparentIndex >= 0 ? transparentIndex : 0;
-        continue;
-      }
-      if (alpha < alphaThreshold && transparentIndex >= 0) {
-        indices[p] = transparentIndex;
-        continue;
-      }
-
-      const sourceAt =
-        ((((data[i] >> SOURCE_SHIFT) & SOURCE_MASK) * SOURCE_LEVELS +
-          ((data[i + 1] >> SOURCE_SHIFT) & SOURCE_MASK)) *
-          SOURCE_LEVELS +
-          ((data[i + 2] >> SOURCE_SHIFT) & SOURCE_MASK)) *
-        3;
-      const o = x * 3;
-      let L = source[sourceAt] + current[o];
-      let a = source[sourceAt + 1] + current[o + 1];
-      let b = source[sourceAt + 2] + current[o + 2];
-
-      if (L < 0) L = 0;
-      else if (L > max0) L = max0;
-      if (a < min1) a = min1;
-      else if (a > max1) a = max1;
-      if (b < min1) b = min1;
-      else if (b > max1) b = max1;
-
-      let cellL = ((L / span0) * cellLevels) | 0;
-      let cellA = (((a - min1) / span1) * cellLevels) | 0;
-      let cellB = (((b - min1) / span1) * cellLevels) | 0;
-      if (cellL > cellMask) cellL = cellMask;
-      if (cellA > cellMask) cellA = cellMask;
-      if (cellB > cellMask) cellB = cellMask;
-      const cell = (cellL * cellLevels + cellA) * cellLevels + cellB;
-
-      let stored = cells[cell];
-      if (stored === 0) {
-        const centerL = ((cellL + 0.5) / cellLevels) * span0;
-        const centerA = min1 + ((cellA + 0.5) / cellLevels) * span1;
-        const centerB = min1 + ((cellB + 0.5) / cellLevels) * span1;
-        let best = 0;
-        let bestDistance = Infinity;
-        for (let k = 0; k < coords.length; k++) {
-          const point = coords[k];
-          const dL = centerL - point.L;
-          const da = centerA - point.a;
-          const db = centerB - point.b;
-          const distance = dL * dL + da * da + db * db;
-          if (distance < bestDistance) {
-            bestDistance = distance;
-            best = k;
-          }
-        }
-        stored = best + 1;
-        cells[cell] = stored;
-      }
-      const index = stored - 1;
-      indices[p] = index;
-
-      const paletteColor = coords[index];
-      let er = L - paletteColor.L;
-      let ea = a - paletteColor.a;
-      let eb = b - paletteColor.b;
-
-      if (checkEdges) {
-        const right = (rowOffset + (x + 1 < width ? x + 1 : x)) << 2;
-        const down = ((y + 1 < height ? y + 1 : y) * width + x) << 2;
-        let gradient = Math.abs(data[i] - data[right]);
-        let value = Math.abs(data[i] - data[down]);
-        if (value > gradient) gradient = value;
-        value = Math.abs(data[i + 1] - data[right + 1]);
-        if (value > gradient) gradient = value;
-        value = Math.abs(data[i + 1] - data[down + 1]);
-        if (value > gradient) gradient = value;
-        value = Math.abs(data[i + 2] - data[right + 2]);
-        if (value > gradient) gradient = value;
-        value = Math.abs(data[i + 2] - data[down + 2]);
-        if (value > gradient) gradient = value;
-        const factor = 1 - edgeStop * Math.min(1, gradient / 255 / 0.08);
-        er *= strength * factor;
-        ea *= strength * factor;
-        eb *= strength * factor;
-      } else {
-        er *= strength;
-        ea *= strength;
-        eb *= strength;
-      }
-
-      const magnitudeSq = er * er + ea * ea + eb * eb;
-      if (magnitudeSq > maxErrorSq) {
-        const scale = maxError / Math.sqrt(magnitudeSq);
-        er *= scale;
-        ea *= scale;
-        eb *= scale;
-      }
-
-      for (let t = 0; t < tapCount; t++) {
-        const nx = x + dx[t] * direction;
-        const ny = y + dy[t];
-        if (nx < 0 || nx >= width || ny >= height) continue;
-        const target = dy[t] === 0 ? current : dy[t] === 1 ? next1 : next2;
-        const offset = nx * 3;
-        const w = weights[t];
-        target[offset] += er * w;
-        target[offset + 1] += ea * w;
-        target[offset + 2] += eb * w;
-      }
+  for (let stepX = 0; stepX < width; stepX++) {
+    const x = startX + stepX * direction;
+    const p = rowOffset + x;
+    const i = p << 2;
+    const alpha = data[i + 3];
+    if (alpha === 0) {
+      indices[p] = transparentIndex >= 0 ? transparentIndex : 0;
+      continue;
+    }
+    if (alpha < alphaThreshold && transparentIndex >= 0) {
+      indices[p] = transparentIndex;
+      continue;
     }
 
-    current.fill(0);
-    rowA = next1;
-    rowB = next2;
-    rowC = current;
+    const sourceAt =
+      ((((data[i] >> SOURCE_SHIFT) & SOURCE_MASK) * SOURCE_LEVELS +
+        ((data[i + 1] >> SOURCE_SHIFT) & SOURCE_MASK)) *
+        SOURCE_LEVELS +
+        ((data[i + 2] >> SOURCE_SHIFT) & SOURCE_MASK)) *
+      3;
+    const o = x * 3;
+    let L = source[sourceAt] + current[o];
+    let a = source[sourceAt + 1] + current[o + 1];
+    let b = source[sourceAt + 2] + current[o + 2];
+
+    if (L < 0) L = 0;
+    else if (L > max0) L = max0;
+    if (a < min1) a = min1;
+    else if (a > max1) a = max1;
+    if (b < min1) b = min1;
+    else if (b > max1) b = max1;
+
+    let cellL = ((L / span0) * cellLevels) | 0;
+    let cellA = (((a - min1) / span1) * cellLevels) | 0;
+    let cellB = (((b - min1) / span1) * cellLevels) | 0;
+    if (cellL > cellMask) cellL = cellMask;
+    if (cellA > cellMask) cellA = cellMask;
+    if (cellB > cellMask) cellB = cellMask;
+    const cell = (cellL * cellLevels + cellA) * cellLevels + cellB;
+
+    let stored = cells[cell];
+    if (stored === 0) {
+      const centerL = ((cellL + 0.5) / cellLevels) * span0;
+      const centerA = min1 + ((cellA + 0.5) / cellLevels) * span1;
+      const centerB = min1 + ((cellB + 0.5) / cellLevels) * span1;
+      let best = 0;
+      let bestDistance = Infinity;
+      for (let k = 0; k < coords.length; k++) {
+        const point = coords[k];
+        const dL = centerL - point.L;
+        const da = centerA - point.a;
+        const db = centerB - point.b;
+        const distance = dL * dL + da * da + db * db;
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          best = k;
+        }
+      }
+      stored = best + 1;
+      cells[cell] = stored;
+    }
+    const index = stored - 1;
+    indices[p] = index;
+
+    const paletteColor = coords[index];
+    let er = L - paletteColor.L;
+    let ea = a - paletteColor.a;
+    let eb = b - paletteColor.b;
+
+    if (checkEdges) {
+      const right = (rowOffset + (x + 1 < width ? x + 1 : x)) << 2;
+      const down = ((y + 1 < height ? y + 1 : y) * width + x) << 2;
+      let gradient = Math.abs(data[i] - data[right]);
+      let value = Math.abs(data[i] - data[down]);
+      if (value > gradient) gradient = value;
+      value = Math.abs(data[i + 1] - data[right + 1]);
+      if (value > gradient) gradient = value;
+      value = Math.abs(data[i + 1] - data[down + 1]);
+      if (value > gradient) gradient = value;
+      value = Math.abs(data[i + 2] - data[right + 2]);
+      if (value > gradient) gradient = value;
+      value = Math.abs(data[i + 2] - data[down + 2]);
+      if (value > gradient) gradient = value;
+      const factor = 1 - edgeStop * Math.min(1, gradient / 255 / 0.08);
+      er *= strength * factor;
+      ea *= strength * factor;
+      eb *= strength * factor;
+    } else {
+      er *= strength;
+      ea *= strength;
+      eb *= strength;
+    }
+
+    const magnitudeSq = er * er + ea * ea + eb * eb;
+    if (magnitudeSq > maxErrorSq) {
+      const scale = maxError / Math.sqrt(magnitudeSq);
+      er *= scale;
+      ea *= scale;
+      eb *= scale;
+    }
+
+    for (let t = 0; t < tapCount; t++) {
+      const nx = x + dx[t] * direction;
+      const ny = y + dy[t];
+      if (nx < 0 || nx >= width || ny >= height) continue;
+      const target = dy[t] === 0 ? current : dy[t] === 1 ? next1 : next2;
+      const offset = nx * 3;
+      const w = weights[t];
+      target[offset] += er * w;
+      target[offset + 1] += ea * w;
+      target[offset + 2] += eb * w;
+    }
   }
 
-  return { indices, width, height, mapper };
+  current.fill(0);
+  state.rowA = next1;
+  state.rowB = next2;
+  state.rowC = current;
+}
+
+/**
+ * Error-diffusion dithering.
+ *
+ * Decisions come from a nearest-color cell grid over the working space instead of a
+ * per-pixel conversion plus the 6-bit sRGB lookup: a cell is 1/128 of each axis, finer
+ * than the 4 sRGB levels that lookup already collapses, and the pass no longer pays three
+ * cube roots and an Oklab-to-sRGB round trip per pixel. Cells are filled on demand and
+ * always resolve from their own center, so the result does not depend on visit order.
+ *
+ * @param {ImageDataLite} image
+ * @param {Palette} palette
+ * @param {{
+ *   space?: 'oklab'|'srgb',
+ *   method?: string,
+ *   strength?: number,
+ *   serpentine?: boolean,
+ *   edgeStop?: number,
+ *   alphaThreshold?: number,
+ *   transparentIndex?: number,
+ *   mapper?: Mapper,
+ * }} [options]
+ */
+export function ditherErrorDiffusion(image, palette, options = {}) {
+  const settings = diffusionOptions(image, palette, options);
+  if (settings.strength === 0) {
+    // Zero strength means "nearest color only": no error ever leaves a pixel, so answer
+    // with the same mapping the plain preview uses. Omitting `exact: false` keeps the
+    // exact map for small unique-color images, where the LUT can answer differently.
+    const mapped = mapIndices(image, palette, {
+      space: settings.space,
+      alphaThreshold: settings.alphaThreshold,
+      transparentIndex: settings.transparentIndex,
+      mapper: settings.mapper,
+    });
+    return {
+      indices: mapped.indices,
+      width: image.width,
+      height: image.height,
+      mapper: settings.mapper,
+    };
+  }
+  const state = diffusionState(image, settings);
+  for (let y = 0; y < state.height; y++) diffusionRow(state, y);
+  return {
+    indices: state.indices,
+    width: state.width,
+    height: state.height,
+    mapper: state.mapper,
+  };
+}
+
+/**
+ * Cooperative async error-diffusion dithering for the worker loop.
+ * @param {ImageDataLite} image
+ * @param {Palette} palette
+ * @param {{
+ *   space?: 'oklab'|'srgb',
+ *   method?: string,
+ *   strength?: number,
+ *   serpentine?: boolean,
+ *   edgeStop?: number,
+ *   alphaThreshold?: number,
+ *   transparentIndex?: number,
+ *   mapper?: Mapper,
+ *   checkpoint?: () => void|Promise<void>,
+ * }} [options]
+ */
+export async function ditherErrorDiffusionAsync(image, palette, options = {}) {
+  const settings = diffusionOptions(image, palette, options);
+  const checkpoint = options.checkpoint;
+  if (settings.strength === 0) {
+    const mapped = await mapIndicesAsync(image, palette, {
+      space: settings.space,
+      alphaThreshold: settings.alphaThreshold,
+      transparentIndex: settings.transparentIndex,
+      mapper: settings.mapper,
+      checkpoint,
+    });
+    return {
+      indices: mapped.indices,
+      width: image.width,
+      height: image.height,
+      mapper: settings.mapper,
+    };
+  }
+  const state = diffusionState(image, settings);
+  for (let y = 0; y < state.height; y++) {
+    diffusionRow(state, y);
+    if (checkpoint && (y + 1) % 64 === 0) await checkpoint();
+  }
+  return {
+    indices: state.indices,
+    width: state.width,
+    height: state.height,
+    mapper: state.mapper,
+  };
 }

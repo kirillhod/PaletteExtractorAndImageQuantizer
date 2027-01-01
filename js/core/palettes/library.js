@@ -1,5 +1,6 @@
 // @ts-check
 import { formatHex, formatHexAlpha, parseHex } from '../color.js';
+import { ERROR_CODES, translatedError } from '../errors.js';
 import { BUILTIN_PALETTES } from './builtin.js';
 
 export const SAVED_PALETTE_VERSION = 1;
@@ -35,7 +36,11 @@ export function storedColor(color) {
  * @returns {string[]}
  */
 export function storedColorsFromPalette(entries) {
-  if (!Array.isArray(entries)) throw new Error('palette must contain 1..256 colors');
+  if (!Array.isArray(entries)) throw translatedError(
+      ERROR_CODES.PALETTE_TOO_LARGE,
+      'palette must contain 1..256 colors',
+      'error.paletteCount',
+    );
   return parseStoredColors(entries.map((entry) => storedColor(entry.color)));
 }
 
@@ -47,10 +52,20 @@ export function storedColorsFromPalette(entries) {
  */
 export function parseStoredColors(colors) {
   if (!Array.isArray(colors) || colors.length < 1 || colors.length > 256) {
-    throw new Error('palette must contain 1..256 colors');
+    throw translatedError(
+      ERROR_CODES.PALETTE_TOO_LARGE,
+      'palette must contain 1..256 colors',
+      'error.paletteCount',
+    );
   }
   return colors.map((value) => {
-    if (typeof value !== 'string') throw new Error('saved palette contains an invalid color');
+    if (typeof value !== 'string') {
+      throw translatedError(
+        ERROR_CODES.DECODE_FAILED,
+        'saved palette contains an invalid color',
+        'error.savedColorInvalid',
+      );
+    }
     const color = parseHex(value);
     return storedColor(color);
   });
@@ -137,13 +152,27 @@ function uniqueSavedPaletteId(colors, palettes) {
  */
 export function validateSavedPaletteName(name, palettes, options = {}) {
   const normalized = String(name ?? '').trim();
-  if (!normalized) throw new Error('saved palette name is empty');
+  if (!normalized) {
+    throw translatedError(
+      ERROR_CODES.INVALID_PARAMS,
+      'saved palette name is empty',
+      'error.savedNameEmpty',
+    );
+  }
   if (normalized.length > SAVED_PALETTE_NAME_MAX) {
-    throw new Error('saved palette name is too long');
+    throw translatedError(
+      ERROR_CODES.INVALID_PARAMS,
+      'saved palette name is too long',
+      'error.savedNameLong',
+    );
   }
   const lower = normalized.toLowerCase();
   if (BUILTIN_PALETTES.some((palette) => palette.name.toLowerCase() === lower)) {
-    throw new Error('saved palette name matches a built-in palette');
+    throw translatedError(
+      ERROR_CODES.INVALID_PARAMS,
+      'saved palette name matches a built-in palette',
+      'error.savedNameBuiltin',
+    );
   }
   if (
     palettes.some(
@@ -151,7 +180,11 @@ export function validateSavedPaletteName(name, palettes, options = {}) {
         palette.id !== options.ignoreId && palette.name.toLowerCase() === lower,
     )
   ) {
-    throw new Error('saved palette name already exists');
+    throw translatedError(
+      ERROR_CODES.INVALID_PARAMS,
+      'saved palette name already exists',
+      'error.savedNameDuplicate',
+    );
   }
   return normalized;
 }
@@ -192,7 +225,11 @@ export function addSavedPalette(palettes, name, colors) {
   }
   const validName = validateSavedPaletteName(name, palettes);
   if (palettes.length >= SAVED_PALETTE_LIMIT) {
-    throw new Error('saved palette limit reached');
+    throw translatedError(
+      ERROR_CODES.INVALID_PARAMS,
+      'saved palette limit reached',
+      'error.savedLimit',
+    );
   }
   const palette = {
     id: uniqueSavedPaletteId(normalizedColors, palettes),
@@ -218,7 +255,11 @@ export function addSavedPalette(palettes, name, colors) {
  */
 export function updateSavedPalette(palettes, id, name, colors) {
   const index = palettes.findIndex((palette) => palette.id === id);
-  if (index < 0) throw new Error('saved palette not found');
+  if (index < 0) throw translatedError(
+      ERROR_CODES.INVALID_PARAMS,
+      'saved palette not found',
+      'error.savedMissing',
+    );
   const normalizedColors = parseStoredColors(colors);
   const key = paletteColorKey(normalizedColors);
   if (
@@ -227,7 +268,11 @@ export function updateSavedPalette(palettes, id, name, colors) {
         position !== index && paletteColorKey(palette.colors) === key,
     )
   ) {
-    throw new Error('saved palette colors already exist');
+    throw translatedError(
+      ERROR_CODES.INVALID_PARAMS,
+      'saved palette colors already exist',
+      'error.savedColorsExist',
+    );
   }
   const validName = validateSavedPaletteName(name, palettes, { ignoreId: id });
   const palette = { id, name: validName, colors: normalizedColors };
@@ -242,7 +287,11 @@ export function updateSavedPalette(palettes, id, name, colors) {
  */
 export function removeSavedPalette(palettes, id) {
   if (!palettes.some((palette) => palette.id === id)) {
-    throw new Error('saved palette not found');
+    throw translatedError(
+      ERROR_CODES.INVALID_PARAMS,
+      'saved palette not found',
+      'error.savedMissing',
+    );
   }
   return palettes.filter((palette) => palette.id !== id);
 }
@@ -262,7 +311,11 @@ export function validateSavedPaletteRecord(value) {
     !Array.isArray(/** @type {any} */ (value).palettes) ||
     /** @type {any} */ (value).palettes.length > SAVED_PALETTE_LIMIT
   ) {
-    throw new Error('saved palette data is invalid');
+    throw translatedError(
+        ERROR_CODES.DECODE_FAILED,
+        'saved palette data is invalid',
+        'error.savedInvalid',
+      );
   }
   /** @type {SavedPalette[]} */
   const palettes = [];
@@ -272,10 +325,18 @@ export function validateSavedPaletteRecord(value) {
   const keys = new Set();
   for (const raw of /** @type {any} */ (value).palettes) {
     if (!raw || typeof raw !== 'object') {
-      throw new Error('saved palette data is invalid');
+      throw translatedError(
+        ERROR_CODES.DECODE_FAILED,
+        'saved palette data is invalid',
+        'error.savedInvalid',
+      );
     }
     if (typeof raw.id !== 'string' || !/^user-[a-z0-9-]+$/.test(raw.id)) {
-      throw new Error('saved palette data is invalid');
+      throw translatedError(
+        ERROR_CODES.DECODE_FAILED,
+        'saved palette data is invalid',
+        'error.savedInvalid',
+      );
     }
     let name;
     let colors;
@@ -283,11 +344,19 @@ export function validateSavedPaletteRecord(value) {
       name = validateSavedPaletteName(raw.name, palettes);
       colors = parseStoredColors(raw.colors);
     } catch {
-      throw new Error('saved palette data is invalid');
+      throw translatedError(
+        ERROR_CODES.DECODE_FAILED,
+        'saved palette data is invalid',
+        'error.savedInvalid',
+      );
     }
     const key = paletteColorKey(colors);
     if (ids.has(raw.id) || keys.has(key)) {
-      throw new Error('saved palette data is invalid');
+      throw translatedError(
+        ERROR_CODES.DECODE_FAILED,
+        'saved palette data is invalid',
+        'error.savedInvalid',
+      );
     }
     ids.add(raw.id);
     keys.add(key);
@@ -309,7 +378,11 @@ export function parseSavedPaletteRecord(text) {
     if (error instanceof Error && error.message === 'saved palette data is invalid') {
       throw error;
     }
-    throw new Error('saved palette data is invalid');
+    throw translatedError(
+        ERROR_CODES.DECODE_FAILED,
+        'saved palette data is invalid',
+        'error.savedInvalid',
+      );
   }
 }
 

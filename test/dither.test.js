@@ -8,6 +8,7 @@ import { mapIndices } from '../js/core/map.js';
 import {
   DITHER_METHODS,
   ditherPixels,
+  ditherPixelsAsync,
 } from '../js/core/dither/index.js';
 import {
   BAYER_2,
@@ -57,6 +58,34 @@ const image = makeImage(18, 12, (x, y) => ({
   g: Math.round((y / 11) * 255),
   b: 128,
 }));
+
+test('async dithering matches the sync path for every method and yields every 64 rows', async () => {
+  const tall = makeImage(12, 70, (x, y) => ({
+    r: (x * 19 + y * 3) & 255,
+    g: (y * 17) & 255,
+    b: 128,
+  }));
+  for (const method of DITHER_METHODS) {
+    let checkpoints = 0;
+    const options = {
+      method,
+      strength: 0.8,
+      serpentine: true,
+      edgeStop: 0.5,
+      transparentIndex: -1,
+      checkpoint: () => {
+        checkpoints++;
+      },
+    };
+    const asyncResult = await ditherPixelsAsync(tall, palette, options);
+    const syncResult = ditherPixels(tall, palette, {
+      ...options,
+      checkpoint: undefined,
+    });
+    assert.deepEqual([...asyncResult.indices], [...syncResult.indices], method);
+    assert.equal(checkpoints, 1, `${method} yields after row 64`);
+  }
+});
 
 test('error-diffusion kernel sums match the documented fractions', () => {
   const expected = {

@@ -60,6 +60,7 @@ import { initTheme } from './ui/theme.js';
 import { initTooltips } from './ui/tooltips.js';
 import { clearSession } from './ui/session-store.js';
 import { MAX_FILE_BYTES, MAX_PALETTE_COLORS, MAX_PIXELS } from './core/limits.js';
+import { ERROR_CODES, translatedError } from './core/errors.js';
 import {
   clearSavedPaletteRecord,
   loadSavedPaletteRecord,
@@ -548,7 +549,14 @@ function onWorkerMessage(event) {
     ) {
       return;
     }
-    toast(localizeError(message.message || t('toast.processingFailed')), 'error');
+    toast(
+      localizeError({
+        code: message.code,
+        message: message.message || t('toast.processingFailed'),
+        details: message.details,
+      }),
+      'error',
+    );
     setStatusMessage('status.error');
     if (message.requestId === app.exportRequestId) {
       exportController.finishExport();
@@ -1588,15 +1596,19 @@ async function loadFile(file, restore = null) {
 
     try {
       if (width < 1 || height < 1) {
-        throw new Error(t('error.invalidDimensions'));
+        throw translatedError(
+          ERROR_CODES.DECODE_FAILED,
+          t('error.invalidDimensions'),
+          'error.invalidDimensions',
+        );
       }
       if (width * height > MAX_PIXELS) {
-        throw new Error(
-          t('error.imageTooLarge', {
-            width,
-            height,
-            mp: formatN((width * height) / 1_000_000),
-          }),
+        const mp = formatN((width * height) / 1_000_000);
+        throw translatedError(
+          ERROR_CODES.IMAGE_TOO_LARGE,
+          t('error.imageTooLarge', { width, height, mp }),
+          'error.imageTooLarge',
+          { width, height, mp },
         );
       }
 
@@ -1698,7 +1710,11 @@ async function loadFile(file, restore = null) {
  */
 async function decodeBitmap(file) {
   if (typeof createImageBitmap !== 'function') {
-    throw new Error(t('error.createImageBitmapMissing'));
+    throw translatedError(
+      ERROR_CODES.DECODE_FAILED,
+      t('error.createImageBitmapMissing'),
+      'error.createImageBitmapMissing',
+    );
   }
   let failure = null;
   try {
@@ -1716,7 +1732,9 @@ async function decodeBitmap(file) {
   } catch (error) {
     failure = error;
   }
-  throw new Error(t('error.imageDecode'), { cause: failure ?? undefined });
+  const error = translatedError(ERROR_CODES.DECODE_FAILED, t('error.imageDecode'), 'error.imageDecode');
+  if (failure !== null) error.cause = failure;
+  throw error;
 }
 
 /**
@@ -1732,7 +1750,11 @@ async function decodeViaImageElement(file) {
     image.src = url;
     await image.decode();
     if (image.naturalWidth < 1 || image.naturalHeight < 1) {
-      throw new Error(t('error.invalidDimensions'));
+      throw translatedError(
+        ERROR_CODES.DECODE_FAILED,
+        t('error.invalidDimensions'),
+        'error.invalidDimensions',
+      );
     }
     return await createImageBitmap(image);
   } finally {
@@ -1752,7 +1774,13 @@ function drawToImageData(bitmap, width, height, smooth) {
   buffer.width = width;
   buffer.height = height;
   const ctx = buffer.getContext('2d');
-  if (!ctx) throw new Error(t('error.canvasUnavailable'));
+  if (!ctx) {
+    throw translatedError(
+      ERROR_CODES.INTERNAL,
+      t('error.canvasUnavailable'),
+      'error.canvasUnavailable',
+    );
+  }
   ctx.imageSmoothingEnabled = smooth;
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(bitmap, 0, 0, width, height);
@@ -1769,7 +1797,11 @@ async function decodeFullImage() {
   const bitmap = await decodeBitmap(lastFile);
   try {
     if (bitmap.width !== app.width || bitmap.height !== app.height) {
-      throw new Error(t('error.imageDecode'));
+      throw translatedError(
+        ERROR_CODES.DECODE_FAILED,
+        t('error.imageDecode'),
+        'error.imageDecode',
+      );
     }
     return drawToImageData(bitmap, bitmap.width, bitmap.height, false);
   } finally {
@@ -2041,7 +2073,13 @@ paletteInput?.addEventListener('change', async () => {
   if (!file) return;
 
   try {
-    if (file.size > MAX_FILE_BYTES) throw new Error(t('error.paletteFileTooLarge'));
+    if (file.size > MAX_FILE_BYTES) {
+      throw translatedError(
+        ERROR_CODES.FILE_TOO_LARGE,
+        t('error.paletteFileTooLarge'),
+        'error.paletteFileTooLarge',
+      );
+    }
     const lowerName = file.name.toLowerCase();
     const isBinary = lowerName.endsWith('.png') || lowerName.endsWith('.ase');
     const bytes = isBinary ? new Uint8Array(await file.arrayBuffer()) : undefined;

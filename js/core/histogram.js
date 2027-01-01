@@ -1,4 +1,5 @@
 // @ts-check
+import { ERROR_CODES, appError } from './errors.js';
 import { rgb8ToOklab } from './color.js';
 import { clampByte } from './quantize/shared.js';
 
@@ -16,13 +17,13 @@ const BIN_COUNT = 1 << 15;
  */
 export function buildHistogram(image, options = {}) {
   const bits = options.bits ?? 5;
-  if (bits !== 5) throw new RangeError('only 5-bit histograms are supported');
+  if (bits !== 5) throw appError(ERROR_CODES.INVALID_PARAMS, 'only 5-bit histograms are supported');
   const { data, width, height } = image;
   if (!(data instanceof Uint8ClampedArray) && !(data instanceof Uint8Array)) {
-    throw new TypeError('image.data must be a Uint8ClampedArray or Uint8Array');
+    throw appError(ERROR_CODES.INVALID_PARAMS, 'image.data must be a Uint8ClampedArray or Uint8Array');
   }
   if (data.length !== width * height * 4) {
-    throw new RangeError('image.data length must be width * height * 4');
+    throw appError(ERROR_CODES.INVALID_PARAMS, 'image.data length must be width * height * 4');
   }
 
   const weight = new Float64Array(BIN_COUNT);

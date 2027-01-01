@@ -113,6 +113,47 @@ test('RGBA PNG round-trips including alpha', async () => {
   assert.deepEqual([...decoded.data], [...image.data]);
 });
 
+test('encode and decode checkpoints yield every 64 rows', async () => {
+  const image = makeImage(4, 70, (x, y) => ({
+    r: x * 40,
+    g: y * 3,
+    b: 120,
+    a: 255,
+  }));
+  let rgbaEncodeChecks = 0;
+  const rgba = await encodeRgbaPng(image.width, image.height, image.data, {
+    checkpoint: () => {
+      rgbaEncodeChecks++;
+    },
+  });
+  assert.equal(rgbaEncodeChecks, 1);
+
+  let decodeChecks = 0;
+  const decoded = await decodePng(rgba, {
+    checkpoint: () => {
+      decodeChecks++;
+    },
+  });
+  assert.deepEqual([...decoded.data], [...image.data]);
+  assert.equal(decodeChecks, 2, 'unfilter and RGBA conversion each yield once');
+
+  const palette = [0, 1, 2, 3].map((value) => ({
+    color: { r: value * 80, g: 255 - value * 60, b: value * 20, a: 255 },
+  }));
+  const indices = new Uint8Array(image.width * image.height).map((_, index) => index % 4);
+  let indexedEncodeChecks = 0;
+  const indexed = await encodeIndexedPng({
+    width: image.width,
+    height: image.height,
+    indices,
+    palette,
+    checkpoint: () => {
+      indexedEncodeChecks++;
+    },
+  });
+  assert.equal(indexedEncodeChecks, 1);
+});
+
 test('strip with alpha keeps the alpha channel', async () => {
   const png = await encodeStripPng(
     [

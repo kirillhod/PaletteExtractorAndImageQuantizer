@@ -1,4 +1,5 @@
 // @ts-check
+import { ERROR_CODES, appError } from './errors.js';
 
 /** Preview keeps the full image up to this many pixels (about 4 MP). */
 export const PREVIEW_FULL_PIXELS = 4_194_304;
@@ -30,7 +31,7 @@ export function previewSize(width, height) {
     width < 1 ||
     height < 1
   ) {
-    throw new RangeError('previewSize needs positive integer dimensions');
+    throw appError(ERROR_CODES.INVALID_PARAMS, 'previewSize needs positive integer dimensions');
   }
   if (width * height <= PREVIEW_FULL_PIXELS) {
     return { width, height, scaled: false };

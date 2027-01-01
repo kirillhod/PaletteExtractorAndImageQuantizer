@@ -1,4 +1,5 @@
 // @ts-check
+import { ERROR_CODES, appError } from '../errors.js';
 import { PNG_SIGNATURE, concatBytes, deflateZlib, makeChunk } from './chunks.js';
 
 /**
@@ -6,20 +7,23 @@ import { PNG_SIGNATURE, concatBytes, deflateZlib, makeChunk } from './chunks.js'
  * @param {number} width
  * @param {number} height
  * @param {Uint8ClampedArray|Uint8Array} rgba
+ * @param {{ checkpoint?: () => void|Promise<void> }} [options]
  * @returns {Promise<Uint8Array>}
  */
-export async function encodeRgbaPng(width, height, rgba) {
+export async function encodeRgbaPng(width, height, rgba, options = {}) {
   assertDimensions(width, height);
   if (rgba.length !== width * height * 4) {
-    throw new RangeError('rgba length must be width * height * 4');
+    throw appError(ERROR_CODES.INVALID_PARAMS, 'rgba length must be width * height * 4');
   }
 
   const rowBytes = width * 4;
   const raw = new Uint8Array((rowBytes + 1) * height);
+  const checkpoint = options.checkpoint;
   for (let y = 0; y < height; y++) {
     const target = y * (rowBytes + 1);
     raw[target] = 0;
     raw.set(rgba.subarray(y * rowBytes, (y + 1) * rowBytes), target + 1);
+    if (checkpoint && (y + 1) % 64 === 0) await checkpoint();
   }
 
   return encodeFromRaw(width, height, 8, 6, raw);
@@ -34,11 +38,11 @@ export async function encodeRgbaPng(width, height, rgba) {
  */
 export async function encodeStripPng(colors, options = {}) {
   if (!Array.isArray(colors) || colors.length < 1 || colors.length > 256) {
-    throw new RangeError('strip must contain 1..256 colors');
+    throw appError(ERROR_CODES.INVALID_PARAMS, 'strip must contain 1..256 colors');
   }
   const orientation = options.orientation ?? 'Nx1';
   if (orientation !== 'Nx1' && orientation !== '1xN') {
-    throw new RangeError('orientation must be Nx1 or 1xN');
+    throw appError(ERROR_CODES.INVALID_PARAMS, 'orientation must be Nx1 or 1xN');
   }
 
   const hasAlpha = colors.some((color) => (color.a ?? 255) < 255);
@@ -81,6 +85,7 @@ export async function encodeStripPng(colors, options = {}) {
  *   indices:Uint8Array,
  *   palette:{ color:{ r:number,g:number,b:number,a:number } }[],
  *   transparentIndex?: number,
+ *   checkpoint?: () => void|Promise<void>,
  * }} input
  * @returns {Promise<Uint8Array>}
  */
@@ -88,10 +93,10 @@ export async function encodeIndexedPng(input) {
   const { width, height, indices, palette } = input;
   assertDimensions(width, height);
   if (!Array.isArray(palette) || palette.length < 1 || palette.length > 256) {
-    throw new RangeError('palette must contain 1..256 entries');
+    throw appError(ERROR_CODES.INVALID_PARAMS, 'palette must contain 1..256 entries');
   }
   if (indices.length !== width * height) {
-    throw new RangeError('indices length must be width * height');
+    throw appError(ERROR_CODES.INVALID_PARAMS, 'indices length must be width * height');
   }
 
   const colorCount = palette.length;
@@ -102,19 +107,20 @@ export async function encodeIndexedPng(input) {
     transparentIndex < -1 ||
     transparentIndex >= colorCount
   ) {
-    throw new RangeError('transparent index is out of range');
+    throw appError(ERROR_CODES.INVALID_PARAMS, 'transparent index is out of range');
   }
 
   const rowBytes = Math.ceil((width * bitDepth) / 8);
   const raw = new Uint8Array((rowBytes + 1) * height);
   const mask = (1 << bitDepth) - 1;
+  const checkpoint = input.checkpoint;
 
   for (let y = 0; y < height; y++) {
     const rowStart = y * (rowBytes + 1);
     raw[rowStart] = 0;
     for (let x = 0; x < width; x++) {
       const index = indices[y * width + x];
-      if (index >= colorCount) throw new RangeError(`index ${index} is outside the palette`);
+      if (index >= colorCount) throw appError(ERROR_CODES.INVALID_PARAMS, `index ${index} is outside the palette`);
       if (bitDepth === 8) {
         raw[rowStart + 1 + x] = index;
       } else {
@@ -124,6 +130,7 @@ export async function encodeIndexedPng(input) {
         raw[byteOffset] |= (index & mask) << shift;
       }
     }
+    if (checkpoint && (y + 1) % 64 === 0) await checkpoint();
   }
 
   const plte = new Uint8Array(colorCount * 3);
@@ -182,6 +189,6 @@ async function encodeFromRaw(width, height, bitDepth, colorType, raw, extraChunk
  */
 function assertDimensions(width, height) {
   if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1) {
-    throw new RangeError('width and height must be positive integers');
+    throw appError(ERROR_CODES.INVALID_PARAMS, 'width and height must be positive integers');
   }
 }

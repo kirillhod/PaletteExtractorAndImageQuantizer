@@ -1,4 +1,5 @@
 // @ts-check
+import { ERROR_CODES, appError, translatedError } from './errors.js';
 import { oklabDistanceSq, rgb8ToOklab } from './color.js';
 
 /** @typedef {import('./types.js').Palette} Palette */
@@ -27,11 +28,17 @@ import { oklabDistanceSq, rgb8ToOklab } from './color.js';
  * @returns {Mapper}
  */
 export function buildMapper(palette, options = {}) {
-  if (palette.length === 0) throw new Error('palette must not be empty');
+  if (palette.length === 0) {
+    throw translatedError(
+      ERROR_CODES.PALETTE_EMPTY,
+      'palette must not be empty',
+      'error.paletteEmpty',
+    );
+  }
   const space = options.space ?? 'oklab';
   const bits = options.bits ?? 6;
   if (!Number.isInteger(bits) || bits < 1 || bits > 8) {
-    throw new RangeError('bits must be an integer in 1..8');
+    throw appError(ERROR_CODES.INVALID_PARAMS, 'bits must be an integer in 1..8');
   }
 
   const size = 1 << (bits * 3);
@@ -173,13 +180,14 @@ export function buildExactMap(image, palette, options = {}) {
   return { map, uniqueCount: unique.size };
 }
 
+const CHECKPOINT_ROWS = 64;
+
 /**
  * @param {ImageDataLite} image
  * @param {Palette} palette
- * @param {{ space?: 'oklab'|'srgb', alphaThreshold?: number, transparentIndex?: number, mapper?: Mapper, exact?: boolean }} [options]
- * @returns {{ data: Uint8ClampedArray, width: number, height: number, mapper: Mapper }}
+ * @param {{ space?: 'oklab'|'srgb', alphaThreshold?: number, transparentIndex?: number, mapper?: Mapper, exact?: boolean }} options
  */
-export function mapPixels(image, palette, options = {}) {
+function mappingContext(image, palette, options) {
   const space = options.space ?? 'oklab';
   const mapper = options.mapper ?? buildMapper(palette, { space });
   const transparentIndex = options.transparentIndex ?? -1;
@@ -187,16 +195,32 @@ export function mapPixels(image, palette, options = {}) {
   const exact = options.exact === false || palette.length <= 1
     ? null
     : buildExactMap(image, palette, { space });
-
   const { data, width, height } = image;
   if (data.length !== width * height * 4) {
-    throw new RangeError('image.data length must be width * height * 4');
+    throw appError(ERROR_CODES.INVALID_PARAMS, 'image.data length must be width * height * 4');
   }
+  return {
+    data,
+    width,
+    height,
+    mapper,
+    transparentIndex,
+    alphaThreshold,
+    exact,
+    colors: palette.map((entry) => entry.color),
+  };
+}
 
-  const out = new Uint8ClampedArray(data.length);
-  const colors = palette.map((entry) => entry.color);
-
-  for (let i = 0; i < data.length; i += 4) {
+/**
+ * @param {ReturnType<typeof mappingContext>} context
+ * @param {Uint8ClampedArray} out
+ * @param {number} y
+ */
+function mapPixelsRow(context, out, y) {
+  const { data, width, mapper, transparentIndex, alphaThreshold, exact, colors } = context;
+  const start = y * width;
+  for (let p = start; p < start + width; p++) {
+    const i = p * 4;
     const alpha = data[i + 3];
     if (alpha === 0) {
       out[i + 3] = 0;
@@ -220,8 +244,57 @@ export function mapPixels(image, palette, options = {}) {
     out[i + 2] = color.b;
     out[i + 3] = alpha;
   }
+}
 
-  return { data: out, width, height, mapper };
+/**
+ * @param {ReturnType<typeof mappingContext>} context
+ * @param {Uint8Array} indices
+ * @param {number} y
+ */
+function mapIndicesRow(context, indices, y) {
+  const { data, width, mapper, transparentIndex, alphaThreshold, exact } = context;
+  const start = y * width;
+  for (let p = start; p < start + width; p++) {
+    const i = p * 4;
+    const alpha = data[i + 3];
+    if (alpha < alphaThreshold && transparentIndex >= 0) {
+      indices[p] = transparentIndex;
+      continue;
+    }
+    const key = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
+    indices[p] = exact?.map.get(key) ?? mapper.nearestRgb(data[i], data[i + 1], data[i + 2]);
+  }
+}
+
+/**
+ * @param {ImageDataLite} image
+ * @param {Palette} palette
+ * @param {{ space?: 'oklab'|'srgb', alphaThreshold?: number, transparentIndex?: number, mapper?: Mapper, exact?: boolean }} [options]
+ * @returns {{ data: Uint8ClampedArray, width: number, height: number, mapper: Mapper }}
+ */
+export function mapPixels(image, palette, options = {}) {
+  const context = mappingContext(image, palette, options);
+  const out = new Uint8ClampedArray(context.data.length);
+  for (let y = 0; y < context.height; y++) mapPixelsRow(context, out, y);
+  return { data: out, width: context.width, height: context.height, mapper: context.mapper };
+}
+
+/**
+ * Cooperative async mapping used by the worker so large previews can yield and cancel.
+ * @param {ImageDataLite} image
+ * @param {Palette} palette
+ * @param {{ space?: 'oklab'|'srgb', alphaThreshold?: number, transparentIndex?: number, mapper?: Mapper, exact?: boolean, checkpoint?: () => void|Promise<void> }} [options]
+ * @returns {Promise<{ data: Uint8ClampedArray, width: number, height: number, mapper: Mapper }>}
+ */
+export async function mapPixelsAsync(image, palette, options = {}) {
+  const context = mappingContext(image, palette, options);
+  const out = new Uint8ClampedArray(context.data.length);
+  const checkpoint = options.checkpoint;
+  for (let y = 0; y < context.height; y++) {
+    mapPixelsRow(context, out, y);
+    if (checkpoint && (y + 1) % CHECKPOINT_ROWS === 0) await checkpoint();
+  }
+  return { data: out, width: context.width, height: context.height, mapper: context.mapper };
 }
 
 /**
@@ -232,30 +305,28 @@ export function mapPixels(image, palette, options = {}) {
  * @returns {{ indices: Uint8Array, width:number, height:number, mapper: Mapper }}
  */
 export function mapIndices(image, palette, options = {}) {
-  const space = options.space ?? 'oklab';
-  const mapper = options.mapper ?? buildMapper(palette, { space });
-  const transparentIndex = options.transparentIndex ?? -1;
-  const alphaThreshold = options.alphaThreshold ?? 128;
-  const exact = options.exact === false || palette.length <= 1
-    ? null
-    : buildExactMap(image, palette, { space });
-  const { data, width, height } = image;
-  if (data.length !== width * height * 4) {
-    throw new RangeError('image.data length must be width * height * 4');
-  }
-  const indices = new Uint8Array(width * height);
+  const context = mappingContext(image, palette, options);
+  const indices = new Uint8Array(context.width * context.height);
+  for (let y = 0; y < context.height; y++) mapIndicesRow(context, indices, y);
+  return { indices, width: context.width, height: context.height, mapper: context.mapper };
+}
 
-  for (let p = 0, i = 0; i < data.length; i += 4, p++) {
-    const alpha = data[i + 3];
-    if (alpha < alphaThreshold && transparentIndex >= 0) {
-      indices[p] = transparentIndex;
-      continue;
-    }
-    const key = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
-    indices[p] = exact?.map.get(key) ?? mapper.nearestRgb(data[i], data[i + 1], data[i + 2]);
+/**
+ * Cooperative async index mapping used by the worker so large previews can yield.
+ * @param {ImageDataLite} image
+ * @param {Palette} palette
+ * @param {{ space?: 'oklab'|'srgb', alphaThreshold?: number, transparentIndex?: number, mapper?: Mapper, exact?: boolean, checkpoint?: () => void|Promise<void> }} [options]
+ * @returns {Promise<{ indices: Uint8Array, width:number, height:number, mapper: Mapper }>}
+ */
+export async function mapIndicesAsync(image, palette, options = {}) {
+  const context = mappingContext(image, palette, options);
+  const indices = new Uint8Array(context.width * context.height);
+  const checkpoint = options.checkpoint;
+  for (let y = 0; y < context.height; y++) {
+    mapIndicesRow(context, indices, y);
+    if (checkpoint && (y + 1) % CHECKPOINT_ROWS === 0) await checkpoint();
   }
-
-  return { indices, width, height, mapper };
+  return { indices, width: context.width, height: context.height, mapper: context.mapper };
 }
 
 /**
@@ -276,17 +347,17 @@ export function indicesToRgba(indices, width, height, palette, options = {}) {
   const transparentIndex = options.transparentIndex ?? -1;
   const alphaSource = options.alphaSource ?? null;
   if (indices.length !== width * height) {
-    throw new RangeError('index map length must equal width * height');
+    throw appError(ERROR_CODES.INVALID_PARAMS, 'index map length must equal width * height');
   }
   if (alphaSource && alphaSource.length !== indices.length * 4) {
-    throw new RangeError('alphaSource length must equal width * height * 4');
+    throw appError(ERROR_CODES.INVALID_PARAMS, 'alphaSource length must equal width * height * 4');
   }
   const out = new Uint8ClampedArray(width * height * 4);
   for (let p = 0; p < indices.length; p++) {
     const index = indices[p];
     const offset = p * 4;
     if (index >= palette.length) {
-      throw new RangeError(`palette index ${index} is outside the palette`);
+      throw appError(ERROR_CODES.INVALID_PARAMS, `palette index ${index} is outside the palette`);
     }
     if (index === transparentIndex && transparentIndex >= 0) continue;
     const color = palette[index].color;

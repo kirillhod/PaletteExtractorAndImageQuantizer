@@ -1,4 +1,5 @@
 // @ts-check
+import { ERROR_CODES, appError } from '../core/errors.js';
 import { copyText } from './dom.js';
 import { countLabel, t } from './i18n.js';
 import { toastKey } from './status.js';
@@ -141,10 +142,10 @@ async function copyFile(file) {
     if (file.mime === 'image/png') {
       const ClipboardItemCtor = /** @type {any} */ (window).ClipboardItem;
       if (!supportsImageClipboard(navigator.clipboard, ClipboardItemCtor)) {
-        throw new Error('image clipboard unavailable');
+        throw appError(ERROR_CODES.INTERNAL, 'image clipboard unavailable');
       }
       const blob = exportedPngBlob(file);
-      if (!blob) throw new Error('not a PNG export');
+      if (!blob) throw appError(ERROR_CODES.INTERNAL, 'not a PNG export');
       await navigator.clipboard.write([new ClipboardItemCtor({ 'image/png': blob })]);
     } else {
       const text = await new Blob([file.data]).text();

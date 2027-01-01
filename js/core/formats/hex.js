@@ -1,5 +1,6 @@
 // @ts-check
 import { parseHex } from '../color.js';
+import { ERROR_CODES, translatedError } from '../errors.js';
 
 /** @typedef {import('../types.js').RGBA8} RGBA8 */
 
@@ -18,7 +19,14 @@ export function parseHexPalette(text) {
     const line = rawLine.trim();
     if (!line || line.startsWith(';') || line.startsWith('//')) continue;
     const match = line.match(/^#?([0-9a-fA-F]{3,8})\b/);
-    if (!match) throw new Error(`invalid hex color: ${line}`);
+    if (!match) {
+      throw translatedError(
+        ERROR_CODES.DECODE_FAILED,
+        `invalid hex color: ${line}`,
+        'error.hexInvalid',
+        { hex: line },
+      );
+    }
     // `#rrggbb` is the common case; parseHex also accepts #rgb/#rgba/#rrggbbaa.
     const color = parseHex(line.startsWith('#') ? match[0] : `#${match[1]}`);
     colors.push(color);

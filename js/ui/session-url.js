@@ -9,6 +9,7 @@ import {
 import { pickedMarkersToArray } from '../core/picked-markers.js';
 import { URL_DEFAULTS, decodeUrlState, encodeUrlState } from '../core/url-state.js';
 import { BUILTIN_PALETTES } from '../core/palettes/builtin.js';
+import { ERROR_CODES, appError } from '../core/errors.js';
 import { localizeError, t } from './i18n.js';
 import { clearSession, loadSession, saveSession } from './session-store.js';
 import { setStatusMessage, toastKey } from './status.js';
@@ -204,7 +205,7 @@ export function createSessionUrl(deps) {
       const bytes = await file.arrayBuffer();
       if (deps.getLastFile() !== file || !session.persistence) return;
       if (bytes.byteLength === 0 || (file.size > 0 && bytes.byteLength !== file.size)) {
-        throw new Error('saved image bytes are incomplete');
+        throw appError(ERROR_CODES.INTERNAL, 'saved image bytes are incomplete');
       }
       const record = buildSessionRecord();
       if (!record) return;

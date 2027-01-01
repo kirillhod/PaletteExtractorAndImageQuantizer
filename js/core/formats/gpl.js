@@ -1,4 +1,6 @@
 // @ts-check
+import { ERROR_CODES, translatedError } from '../errors.js';
+
 /** @typedef {import('../types.js').RGBA8} RGBA8 */
 
 /**
@@ -14,7 +16,11 @@ export function parseGplPalette(text) {
   const lines = text.split(/\r?\n/);
 
   if (!/^GIMP Palette/i.test((lines[0] ?? '').trim())) {
-    throw new Error('not a GIMP palette (missing "GIMP Palette" header)');
+    throw translatedError(
+      ERROR_CODES.UNSUPPORTED_FORMAT,
+      'not a GIMP palette (missing "GIMP Palette" header)',
+      'error.gplHeader',
+    );
   }
 
   for (let lineIndex = 1; lineIndex < lines.length; lineIndex++) {
@@ -23,13 +29,25 @@ export function parseGplPalette(text) {
     if (/^(Name|Columns|Channels):/i.test(line)) continue;
     const match = line.match(/^(\d{1,3})\s+(\d{1,3})\s+(\d{1,3})\s*(.*)$/);
     if (!match) {
-      throw new Error(`invalid GPL color: line ${lineIndex + 1}: ${line}`);
+      const lineLabel = `line ${lineIndex + 1}: ${line}`;
+      throw translatedError(
+        ERROR_CODES.DECODE_FAILED,
+        `invalid GPL color: ${lineLabel}`,
+        'error.gplColor',
+        { line: lineLabel },
+      );
     }
     const r = Number(match[1]);
     const g = Number(match[2]);
     const b = Number(match[3]);
     if (r > 255 || g > 255 || b > 255) {
-      throw new Error(`invalid GPL color: line ${lineIndex + 1}: ${line}`);
+      const lineLabel = `line ${lineIndex + 1}: ${line}`;
+      throw translatedError(
+        ERROR_CODES.DECODE_FAILED,
+        `invalid GPL color: ${lineLabel}`,
+        'error.gplColor',
+        { line: lineLabel },
+      );
     }
     colors.push({ r, g, b, a: 255 });
     names.push(match[4].trim() || null);

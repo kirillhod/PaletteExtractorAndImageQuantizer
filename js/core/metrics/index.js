@@ -1,4 +1,5 @@
 // @ts-check
+import { ERROR_CODES, appError } from '../errors.js';
 import { deltaE00, rgb8ToLab } from '../color.js';
 
 /** @typedef {import('../types.js').ImageDataLite} ImageDataLite */
@@ -35,7 +36,7 @@ let rampCache = null;
  * }} input
  * @returns {QualityResult}
  */
-export function computeQuality(input) {
+function qualityContext(input) {
   const { original, mapped, width, height } = input;
   if (
     original.width !== width ||
@@ -43,81 +44,133 @@ export function computeQuality(input) {
     mapped.width !== width ||
     mapped.height !== height
   ) {
-    throw new Error('quality inputs must have matching dimensions');
+    throw appError(ERROR_CODES.INVALID_PARAMS, 'quality inputs must have matching dimensions');
   }
   if (original.data.length !== width * height * 4 || mapped.data.length !== width * height * 4) {
-    throw new Error('quality inputs must be width * height * 4');
-  }
-
-  const histogram = new Uint32Array(HISTOGRAM_BUCKETS);
-  const errorMap = new Uint8ClampedArray(width * height * 4);
-  const ramp = errorRamp();
-  /** @type {Map<number, {L:number,a:number,b:number}>} */
-  const labCache = new Map();
-  const worst = /** @type {{x:number,y:number,deltaE00:number}[]} */ ([]);
-
-  const labFor = (r, g, b) => {
-    const key = (r << 16) | (g << 8) | b;
-    let lab = labCache.get(key);
-    if (!lab) {
-      lab = rgb8ToLab(r, g, b);
-      labCache.set(key, lab);
-    }
-    return lab;
-  };
-
-  let sum = 0;
-  let count = 0;
-  let max = 0;
-
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const offset = (y * width + x) * 4;
-      const sourceAlpha = original.data[offset + 3];
-      const mappedAlpha = mapped.data[offset + 3];
-      if (sourceAlpha === 0 || mappedAlpha === 0) continue;
-
-      const delta = deltaE00(
-        labFor(original.data[offset], original.data[offset + 1], original.data[offset + 2]),
-        labFor(mapped.data[offset], mapped.data[offset + 1], mapped.data[offset + 2]),
-      );
-
-      sum += delta;
-      count++;
-      if (delta > max) max = delta;
-      const bucket = Math.min(
-        HISTOGRAM_BUCKETS - 1,
-        Math.floor(delta / HISTOGRAM_STEP),
-      );
-      histogram[bucket]++;
-
-      const rampIndex = Math.min(
-        RAMP_SIZE - 1,
-        Math.round(Math.min(delta, ERROR_MAP_MAX) / ERROR_MAP_MAX * (RAMP_SIZE - 1)),
-      );
-      errorMap[offset] = ramp[rampIndex * 3];
-      errorMap[offset + 1] = ramp[rampIndex * 3 + 1];
-      errorMap[offset + 2] = ramp[rampIndex * 3 + 2];
-      errorMap[offset + 3] = 255;
-
-      if (qualifiesForWorst(worst, x, y, delta)) {
-        worst.push({ x, y, deltaE00: delta });
-        worst.sort(
-          (a, b) => b.deltaE00 - a.deltaE00 || a.y - b.y || a.x - b.x,
-        );
-        if (worst.length > TOP_PIXELS) worst.pop();
-      }
-    }
+    throw appError(ERROR_CODES.INVALID_PARAMS, 'quality inputs must be width * height * 4');
   }
 
   return {
-    deltaE00Mean: count > 0 ? sum / count : 0,
-    deltaE00P95: percentile(histogram, count),
-    deltaE00Max: max,
-    pixels: count,
-    worstPixels: worst,
-    errorMap: { data: errorMap, width, height },
+    original,
+    mapped,
+    width,
+    height,
+    histogram: new Uint32Array(HISTOGRAM_BUCKETS),
+    errorMap: new Uint8ClampedArray(width * height * 4),
+    ramp: errorRamp(),
+    labCache: new Map(),
+    worst: /** @type {{x:number,y:number,deltaE00:number}[]} */ ([]),
+    sum: 0,
+    count: 0,
+    max: 0,
   };
+}
+
+/**
+ * @param {ReturnType<typeof qualityContext>} context
+ * @param {number} r
+ * @param {number} g
+ * @param {number} b
+ */
+function labFor(context, r, g, b) {
+  const key = (r << 16) | (g << 8) | b;
+  let lab = context.labCache.get(key);
+  if (!lab) {
+    lab = rgb8ToLab(r, g, b);
+    context.labCache.set(key, lab);
+  }
+  return lab;
+}
+
+/**
+ * @param {ReturnType<typeof qualityContext>} context
+ * @param {number} y
+ */
+function qualityRow(context, y) {
+  const { original, mapped, width, errorMap, ramp, histogram, worst } = context;
+  let { sum, count, max } = context;
+  for (let x = 0; x < width; x++) {
+    const offset = (y * width + x) * 4;
+    const sourceAlpha = original.data[offset + 3];
+    const mappedAlpha = mapped.data[offset + 3];
+    if (sourceAlpha === 0 || mappedAlpha === 0) continue;
+
+    const delta = deltaE00(
+      labFor(context, original.data[offset], original.data[offset + 1], original.data[offset + 2]),
+      labFor(context, mapped.data[offset], mapped.data[offset + 1], mapped.data[offset + 2]),
+    );
+
+    sum += delta;
+    count++;
+    if (delta > max) max = delta;
+    const bucket = Math.min(
+      HISTOGRAM_BUCKETS - 1,
+      Math.floor(delta / HISTOGRAM_STEP),
+    );
+    histogram[bucket]++;
+
+    const rampIndex = Math.min(
+      RAMP_SIZE - 1,
+      Math.round(Math.min(delta, ERROR_MAP_MAX) / ERROR_MAP_MAX * (RAMP_SIZE - 1)),
+    );
+    errorMap[offset] = ramp[rampIndex * 3];
+    errorMap[offset + 1] = ramp[rampIndex * 3 + 1];
+    errorMap[offset + 2] = ramp[rampIndex * 3 + 2];
+    errorMap[offset + 3] = 255;
+
+    if (qualifiesForWorst(worst, x, y, delta)) {
+      worst.push({ x, y, deltaE00: delta });
+      worst.sort(
+        (a, b) => b.deltaE00 - a.deltaE00 || a.y - b.y || a.x - b.x,
+      );
+      if (worst.length > TOP_PIXELS) worst.pop();
+    }
+  }
+  context.sum = sum;
+  context.count = count;
+  context.max = max;
+}
+
+/**
+ * @param {ReturnType<typeof qualityContext>} context
+ * @returns {QualityResult}
+ */
+function qualityResult(context) {
+  return {
+    deltaE00Mean: context.count > 0 ? context.sum / context.count : 0,
+    deltaE00P95: percentile(context.histogram, context.count),
+    deltaE00Max: context.max,
+    pixels: context.count,
+    worstPixels: context.worst,
+    errorMap: { data: context.errorMap, width: context.width, height: context.height },
+  };
+}
+
+export function computeQuality(input) {
+  const context = qualityContext(input);
+  for (let y = 0; y < context.height; y++) qualityRow(context, y);
+  return qualityResult(context);
+}
+
+/**
+ * Cooperative async quality pass used by the worker so long measurements can yield.
+ * @param {{
+ *   original: ImageDataLite,
+ *   mapped: ImageDataLite,
+ *   width: number,
+ *   height: number,
+ *   checkpoint?: () => void|Promise<void>,
+ * }} input
+ * @returns {Promise<QualityResult>}
+ */
+export async function computeQualityAsync(input) {
+  const { checkpoint } = input;
+  const context = qualityContext(input);
+  for (let y = 0; y < context.height; y++) {
+    qualityRow(context, y);
+    if (checkpoint && (y + 1) % 64 === 0) await checkpoint();
+  }
+  return qualityResult(context);
 }
 
 /**

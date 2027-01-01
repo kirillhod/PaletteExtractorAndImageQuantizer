@@ -4,6 +4,7 @@
  * dynamic-Huffman blocks, which covers normal PNG IDAT streams and palette strips.
  */
 
+import { ERROR_CODES, appError } from '../errors.js';
 import { adler32 } from './crc.js';
 
 const LENGTH_BASE = [
@@ -30,13 +31,13 @@ const CL_ORDER = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 
  * @returns {Uint8Array}
  */
 export function inflateZlibSync(bytes, maxOutput = Infinity) {
-  if (bytes.length < 6) throw new Error('truncated zlib stream');
+  if (bytes.length < 6) throw appError(ERROR_CODES.DECODE_FAILED, 'truncated zlib stream');
   const cmf = bytes[0];
   const flg = bytes[1];
-  if ((cmf & 0x0f) !== 8) throw new Error('unsupported zlib compression method');
-  if ((cmf >> 4) > 7) throw new Error('unsupported zlib window size');
-  if (((cmf << 8) | flg) % 31 !== 0) throw new Error('invalid zlib header checksum');
-  if (flg & 0x20) throw new Error('zlib preset dictionaries are not supported');
+  if ((cmf & 0x0f) !== 8) throw appError(ERROR_CODES.DECODE_FAILED, 'unsupported zlib compression method');
+  if ((cmf >> 4) > 7) throw appError(ERROR_CODES.DECODE_FAILED, 'unsupported zlib window size');
+  if (((cmf << 8) | flg) % 31 !== 0) throw appError(ERROR_CODES.DECODE_FAILED, 'invalid zlib header checksum');
+  if (flg & 0x20) throw appError(ERROR_CODES.DECODE_FAILED, 'zlib preset dictionaries are not supported');
 
   const expected = ((bytes[bytes.length - 4] << 24) |
     (bytes[bytes.length - 3] << 16) |
@@ -44,7 +45,7 @@ export function inflateZlibSync(bytes, maxOutput = Infinity) {
     bytes[bytes.length - 1]) >>> 0;
 
   const data = inflateRaw(bytes.subarray(2, bytes.length - 4), maxOutput);
-  if (adler32(data) !== expected) throw new Error('zlib Adler-32 mismatch');
+  if (adler32(data) !== expected) throw appError(ERROR_CODES.DECODE_FAILED, 'zlib Adler-32 mismatch');
   return data;
 }
 
@@ -66,7 +67,7 @@ function inflateRaw(data, maxOutput) {
       reader.align();
       const length = reader.readBits(16);
       const inverse = reader.readBits(16);
-      if ((length ^ 0xffff) !== inverse) throw new Error('invalid stored-block length');
+      if ((length ^ 0xffff) !== inverse) throw appError(ERROR_CODES.DECODE_FAILED, 'invalid stored-block length');
       for (let i = 0; i < length; i++) out.push(reader.readBits(8));
       continue;
     }
@@ -82,7 +83,7 @@ function inflateRaw(data, maxOutput) {
       continue;
     }
 
-    throw new Error(`invalid DEFLATE block type ${type}`);
+    throw appError(ERROR_CODES.DECODE_FAILED, `invalid DEFLATE block type ${type}`);
   }
 
   return out.finish();
@@ -105,15 +106,15 @@ function inflateHuffman(reader, out, literal, distance) {
 
     const lengthIndex = symbol - 257;
     if (lengthIndex < 0 || lengthIndex >= LENGTH_BASE.length) {
-      throw new Error('invalid DEFLATE length symbol');
+      throw appError(ERROR_CODES.DECODE_FAILED, 'invalid DEFLATE length symbol');
     }
     const length = LENGTH_BASE[lengthIndex] + reader.readBits(LENGTH_EXTRA[lengthIndex]);
     const distanceSymbol = decodeSymbol(reader, distance);
     if (distanceSymbol < 0 || distanceSymbol >= DIST_BASE.length) {
-      throw new Error('invalid DEFLATE distance symbol');
+      throw appError(ERROR_CODES.DECODE_FAILED, 'invalid DEFLATE distance symbol');
     }
     const dist = DIST_BASE[distanceSymbol] + reader.readBits(DIST_EXTRA[distanceSymbol]);
-    if (dist > out.length) throw new Error('DEFLATE distance exceeds output');
+    if (dist > out.length) throw appError(ERROR_CODES.DECODE_FAILED, 'DEFLATE distance exceeds output');
     out.copy(dist, length);
   }
 }
@@ -139,7 +140,7 @@ function dynamicTables(reader) {
       continue;
     }
     if (symbol === 16) {
-      if (lengths.length === 0) throw new Error('DEFLATE repeat with no previous length');
+      if (lengths.length === 0) throw appError(ERROR_CODES.DECODE_FAILED, 'DEFLATE repeat with no previous length');
       const repeat = reader.readBits(2) + 3;
       const value = lengths[lengths.length - 1];
       for (let i = 0; i < repeat; i++) lengths.push(value);
@@ -155,7 +156,7 @@ function dynamicTables(reader) {
       for (let i = 0; i < repeat; i++) lengths.push(0);
       continue;
     }
-    throw new Error('invalid DEFLATE code-length symbol');
+    throw appError(ERROR_CODES.DECODE_FAILED, 'invalid DEFLATE code-length symbol');
   }
 
   const literalLengths = lengths.slice(0, hlit);
@@ -174,7 +175,7 @@ function buildHuffmanTable(lengths) {
   const MAX_BITS = 15;
   const counts = new Array(MAX_BITS + 1).fill(0);
   for (const length of lengths) {
-    if (length > MAX_BITS) throw new Error('invalid Huffman code length');
+    if (length > MAX_BITS) throw appError(ERROR_CODES.DECODE_FAILED, 'invalid Huffman code length');
     if (length > 0) counts[length]++;
   }
 
@@ -213,7 +214,7 @@ function decodeSymbol(reader, tables) {
     const symbol = table.get(code);
     if (symbol !== undefined) return symbol;
   }
-  throw new Error('invalid Huffman code');
+  throw appError(ERROR_CODES.DECODE_FAILED, 'invalid Huffman code');
 }
 
 /** @type {Map<number, Map<number, number>>|null} */
@@ -247,7 +248,7 @@ function createBitReader(data) {
   let position = 0;
 
   function readBit() {
-    if (position >= data.length) throw new Error('unexpected end of DEFLATE data');
+    if (position >= data.length) throw appError(ERROR_CODES.DECODE_FAILED, 'unexpected end of DEFLATE data');
     const value = (data[position] >> bit) & 1;
     bit++;
     if (bit === 8) {
@@ -281,7 +282,7 @@ function createOutput(maxOutput) {
   let length = 0;
 
   function ensure(extra) {
-    if (length + extra > maxOutput) throw new Error('DEFLATE output exceeds limit');
+    if (length + extra > maxOutput) throw appError(ERROR_CODES.DECODE_FAILED, 'DEFLATE output exceeds limit');
     if (length + extra <= buffer.length) return;
     let size = buffer.length * 2;
     while (size < length + extra) size *= 2;
@@ -300,7 +301,7 @@ function createOutput(maxOutput) {
       buffer[length++] = value & 0xff;
     },
     copy(distance, count) {
-      if (distance < 1 || distance > length) throw new Error('invalid DEFLATE distance');
+      if (distance < 1 || distance > length) throw appError(ERROR_CODES.DECODE_FAILED, 'invalid DEFLATE distance');
       ensure(count);
       for (let i = 0; i < count; i++) {
         buffer[length] = buffer[length - distance];

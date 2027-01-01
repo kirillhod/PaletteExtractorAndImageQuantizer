@@ -6,6 +6,7 @@ import {
   rgb8ToLab,
   rgb8ToOklab,
 } from './color.js';
+import { ERROR_CODES, translatedError } from './errors.js';
 import { perceptualOrder } from './palette-order.js';
 import { sha256Hex, stableStringify } from './hash.js';
 import { MAX_PALETTE_COLORS } from './limits.js';
@@ -59,7 +60,11 @@ export function createPalette(colors) {
  */
 export function addPaletteEntry(palette, hex) {
   if (palette.length >= MAX_PALETTE_COLORS) {
-    throw new Error(`palette is limited to ${MAX_PALETTE_COLORS} colors`);
+    throw translatedError(
+      ERROR_CODES.PALETTE_TOO_LARGE,
+      `palette is limited to ${MAX_PALETTE_COLORS} colors`,
+      'error.paletteFull',
+    );
   }
   const color = parseHex(hex);
   assertUniqueColor(palette, color, -1);
@@ -111,7 +116,11 @@ export function findPaletteEntryByColor(palette, value, skipId = null) {
  */
 export function updatePaletteEntry(palette, id, hex) {
   const position = palette.findIndex((entry) => entry.id === id);
-  if (position < 0) throw new Error('palette entry not found');
+  if (position < 0) throw translatedError(
+      ERROR_CODES.INVALID_PARAMS,
+      'palette entry not found',
+      'error.paletteEntryMissing',
+    );
   const color = parseHex(hex);
   assertUniqueColor(palette, color, position);
   return palette.map((entry) =>
@@ -128,9 +137,25 @@ export function updatePaletteEntry(palette, id, hex) {
  */
 export function removePaletteEntry(palette, id) {
   const entry = palette.find((candidate) => candidate.id === id);
-  if (!entry) throw new Error('palette entry not found');
-  if (entry.locked) throw new Error('locked color cannot be removed');
-  if (palette.length <= 1) throw new Error('palette must keep at least one color');
+  if (!entry) throw translatedError(
+      ERROR_CODES.INVALID_PARAMS,
+      'palette entry not found',
+      'error.paletteEntryMissing',
+    );
+  if (entry.locked) {
+    throw translatedError(
+      ERROR_CODES.INVALID_PARAMS,
+      'locked color cannot be removed',
+      'error.lockedRemove',
+    );
+  }
+  if (palette.length <= 1) {
+    throw translatedError(
+      ERROR_CODES.PALETTE_EMPTY,
+      'palette must keep at least one color',
+      'error.paletteKeepOne',
+    );
+  }
   return palette
     .filter((candidate) => candidate.id !== id)
     .map((candidate, index) => ({ ...candidate, index }));
@@ -147,7 +172,11 @@ export function removePaletteEntry(palette, id) {
  */
 export function setPaletteLock(palette, id, locked) {
   if (!palette.some((entry) => entry.id === id)) {
-    throw new Error('palette entry not found');
+    throw translatedError(
+      ERROR_CODES.INVALID_PARAMS,
+      'palette entry not found',
+      'error.paletteEntryMissing',
+    );
   }
   return palette.map((entry) => (entry.id === id ? { ...entry, locked } : entry));
 }
@@ -164,11 +193,23 @@ export function setPaletteLock(palette, id, locked) {
  */
 export function movePaletteEntry(palette, id, direction) {
   const position = palette.findIndex((entry) => entry.id === id);
-  if (position < 0) throw new Error('palette entry not found');
-  if (palette[position].locked) throw new Error('locked color cannot be moved');
+  if (position < 0) throw translatedError(
+      ERROR_CODES.INVALID_PARAMS,
+      'palette entry not found',
+      'error.paletteEntryMissing',
+    );
+  if (palette[position].locked) throw translatedError(
+      ERROR_CODES.INVALID_PARAMS,
+      'locked color cannot be moved',
+      'error.lockedMove',
+    );
   const target = position + (direction === 'left' ? -1 : 1);
   if (target < 0 || target >= palette.length) return palette;
-  if (palette[target].locked) throw new Error('locked color blocks this move');
+  if (palette[target].locked) throw translatedError(
+      ERROR_CODES.INVALID_PARAMS,
+      'locked color blocks this move',
+      'error.lockedBlock',
+    );
   const next = palette.slice();
   [next[position], next[target]] = [next[target], next[position]];
   return next.map((entry, index) => ({ ...entry, index }));
@@ -188,7 +229,13 @@ function assertUniqueColor(palette, color, skipPosition) {
       entry.color.b === color.b &&
       entry.color.a === color.a,
   );
-  if (duplicate) throw new Error('color already exists in the palette');
+  if (duplicate) {
+    throw translatedError(
+      ERROR_CODES.INVALID_PARAMS,
+      'color already exists in the palette',
+      'error.duplicateColor',
+    );
+  }
 }
 
 /**
@@ -203,8 +250,16 @@ function assertUniqueColor(palette, color, skipPosition) {
  */
 export function movePaletteEntryTo(palette, id, position) {
   const from = palette.findIndex((entry) => entry.id === id);
-  if (from < 0) throw new Error('palette entry not found');
-  if (palette[from].locked) throw new Error('locked color cannot be moved');
+  if (from < 0) throw translatedError(
+      ERROR_CODES.INVALID_PARAMS,
+      'palette entry not found',
+      'error.paletteEntryMissing',
+    );
+  if (palette[from].locked) throw translatedError(
+      ERROR_CODES.INVALID_PARAMS,
+      'locked color cannot be moved',
+      'error.lockedMove',
+    );
   const target = Math.max(0, Math.min(palette.length - 1, Math.trunc(position)));
   if (target === from) return palette;
   const lockedPositions = palette
@@ -214,7 +269,11 @@ export function movePaletteEntryTo(palette, id, position) {
   const after = lockedPositions.find((index) => index > from);
   const min = before === undefined ? 0 : before + 1;
   const max = after === undefined ? palette.length - 1 : after - 1;
-  if (target < min || target > max) throw new Error('locked color blocks this move');
+  if (target < min || target > max) throw translatedError(
+      ERROR_CODES.INVALID_PARAMS,
+      'locked color blocks this move',
+      'error.lockedBlock',
+    );
   const next = palette.slice();
   const [moved] = next.splice(from, 1);
   next.splice(target, 0, moved);

@@ -1,4 +1,5 @@
 // @ts-check
+import { ERROR_CODES, appError, translatedError } from '../core/errors.js';
 import {
   emptySavedPaletteRecord,
   parseSavedPaletteRecord,
@@ -12,10 +13,14 @@ export const SAVED_PALETTES_STORAGE_KEY = 'peiq.palettes';
 function defaultStorage() {
   try {
     const storage = globalThis.localStorage;
-    if (!storage) throw new Error('missing localStorage');
+    if (!storage) throw appError(ERROR_CODES.INTERNAL, 'missing localStorage');
     return storage;
   } catch {
-    throw new Error('saved palette storage is unavailable');
+    throw translatedError(
+      ERROR_CODES.INTERNAL,
+      'saved palette storage is unavailable',
+      'error.savedStorageUnavailable',
+    );
   }
 }
 
@@ -46,7 +51,11 @@ export function loadSavedPaletteRecord(storage = defaultStorage()) {
   try {
     text = storage.getItem(SAVED_PALETTES_STORAGE_KEY);
   } catch {
-    throw new Error('saved palette storage is unavailable');
+    throw translatedError(
+      ERROR_CODES.INTERNAL,
+      'saved palette storage is unavailable',
+      'error.savedStorageUnavailable',
+    );
   }
   if (text === null) return emptySavedPaletteRecord();
   return parseSavedPaletteRecord(text);
@@ -62,8 +71,18 @@ export function saveSavedPaletteRecord(record, storage = defaultStorage()) {
   try {
     storage.setItem(SAVED_PALETTES_STORAGE_KEY, text);
   } catch (error) {
-    if (isQuotaError(error)) throw new Error('saved palette storage is full');
-    throw new Error('saved palette storage is unavailable');
+    if (isQuotaError(error)) {
+      throw translatedError(
+        ERROR_CODES.INTERNAL,
+        'saved palette storage is full',
+        'error.savedStorageFull',
+      );
+    }
+    throw translatedError(
+      ERROR_CODES.INTERNAL,
+      'saved palette storage is unavailable',
+      'error.savedStorageUnavailable',
+    );
   }
 }
 
@@ -74,6 +93,10 @@ export function clearSavedPaletteRecord(storage = defaultStorage()) {
   try {
     storage.removeItem(SAVED_PALETTES_STORAGE_KEY);
   } catch {
-    throw new Error('saved palette storage is unavailable');
+    throw translatedError(
+      ERROR_CODES.INTERNAL,
+      'saved palette storage is unavailable',
+      'error.savedStorageUnavailable',
+    );
   }
 }

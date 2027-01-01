@@ -17,7 +17,7 @@ import { BAYER_2, BAYER_4, BAYER_8 } from './kernels.js';
  *   mapper?: import('../map.js').Mapper,
  * }} [options]
  */
-export function ditherOrdered(image, palette, options = {}) {
+function orderedState(image, palette, options) {
   const space = options.space ?? 'oklab';
   const method = options.method ?? 'bayer4';
   const strength = options.strength ?? 1;
@@ -30,27 +30,93 @@ export function ditherOrdered(image, palette, options = {}) {
   const denominator = size * size;
   const { data, width, height } = image;
   const indices = new Uint8Array(width * height);
+  return {
+    data,
+    width,
+    height,
+    indices,
+    mapper,
+    matrix,
+    size,
+    denominator,
+    strength,
+    alphaThreshold,
+    transparentIndex,
+  };
+}
 
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const p = y * width + x;
-      const i = p * 4;
-      const alpha = data[i + 3];
-      if (alpha === 0) {
-        indices[p] = transparentIndex >= 0 ? transparentIndex : 0;
-        continue;
-      }
-      if (alpha < alphaThreshold && transparentIndex >= 0) {
-        indices[p] = transparentIndex;
-        continue;
-      }
-
-      const candidates = mapper.candidatesRgb(data[i], data[i + 1], data[i + 2]);
-      const threshold = (matrix[y % size][x % size] + 0.5) / denominator;
-      const probability = (candidates.probSecond / 255) * strength;
-      indices[p] = threshold < probability ? candidates.second : candidates.first;
+/**
+ * @param {ReturnType<typeof orderedState>} state
+ * @param {number} y
+ */
+function orderedRow(state, y) {
+  const {
+    data,
+    width,
+    indices,
+    mapper,
+    matrix,
+    size,
+    denominator,
+    strength,
+    alphaThreshold,
+    transparentIndex,
+  } = state;
+  for (let x = 0; x < width; x++) {
+    const p = y * width + x;
+    const i = p * 4;
+    const alpha = data[i + 3];
+    if (alpha === 0) {
+      indices[p] = transparentIndex >= 0 ? transparentIndex : 0;
+      continue;
     }
-  }
+    if (alpha < alphaThreshold && transparentIndex >= 0) {
+      indices[p] = transparentIndex;
+      continue;
+    }
 
-  return { indices, width, height, mapper };
+    const candidates = mapper.candidatesRgb(data[i], data[i + 1], data[i + 2]);
+    const threshold = (matrix[y % size][x % size] + 0.5) / denominator;
+    const probability = (candidates.probSecond / 255) * strength;
+    indices[p] = threshold < probability ? candidates.second : candidates.first;
+  }
+}
+
+export function ditherOrdered(image, palette, options = {}) {
+  const state = orderedState(image, palette, options);
+  for (let y = 0; y < state.height; y++) orderedRow(state, y);
+  return {
+    indices: state.indices,
+    width: state.width,
+    height: state.height,
+    mapper: state.mapper,
+  };
+}
+
+/**
+ * @param {import('../types.js').ImageDataLite} image
+ * @param {import('../types.js').Palette} palette
+ * @param {{
+ *   space?: 'oklab'|'srgb',
+ *   method?: 'bayer2'|'bayer4'|'bayer8',
+ *   strength?: number,
+ *   alphaThreshold?: number,
+ *   transparentIndex?: number,
+ *   mapper?: import('../map.js').Mapper,
+ *   checkpoint?: () => void|Promise<void>,
+ * }} [options]
+ */
+export async function ditherOrderedAsync(image, palette, options = {}) {
+  const state = orderedState(image, palette, options);
+  const checkpoint = options.checkpoint;
+  for (let y = 0; y < state.height; y++) {
+    orderedRow(state, y);
+    if (checkpoint && (y + 1) % 64 === 0) await checkpoint();
+  }
+  return {
+    indices: state.indices,
+    width: state.width,
+    height: state.height,
+    mapper: state.mapper,
+  };
 }

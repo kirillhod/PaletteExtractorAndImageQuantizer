@@ -1,4 +1,5 @@
 // @ts-check
+import { ERROR_CODES, appError, translatedError } from '../errors.js';
 import { concatBytes, inflateZlib, readChunks } from './chunks.js';
 import { MAX_FILE_BYTES, MAX_PIXELS } from '../limits.js';
 
@@ -10,13 +11,18 @@ export const PNG_MAX_PIXELS = MAX_PIXELS;
  * Indexed PNGs support bit depths 1/2/4/8. 16-bit and interlaced files are rejected.
  *
  * @param {Uint8Array} bytes
+ * @param {{ checkpoint?: () => void|Promise<void> }} [options]
  * @returns {Promise<{ width:number, height:number, data:Uint8ClampedArray }>}
  */
-export async function decodePng(bytes) {
-  if (bytes.length > PNG_MAX_BYTES) throw new Error('PNG file is too large');
+export async function decodePng(bytes, options = {}) {
+  if (bytes.length > PNG_MAX_BYTES) {
+    throw translatedError(ERROR_CODES.FILE_TOO_LARGE, 'PNG file is too large', 'error.fileTooLarge');
+  }
   const chunks = readChunks(bytes);
   const ihdr = chunks.find((chunk) => chunk.type === 'IHDR');
-  if (!ihdr || ihdr.data.length !== 13) throw new Error('PNG is missing a valid IHDR');
+  if (!ihdr || ihdr.data.length !== 13) {
+    throw translatedError(ERROR_CODES.DECODE_FAILED, 'PNG is missing a valid IHDR', 'error.pngIhdr');
+  }
 
   const header = new DataView(ihdr.data.buffer, ihdr.data.byteOffset, 13);
   const width = header.getUint32(0);
@@ -27,19 +33,50 @@ export async function decodePng(bytes) {
   const filterMethod = ihdr.data[11];
   const interlace = ihdr.data[12];
 
-  if (width < 1 || height < 1) throw new Error('PNG has invalid dimensions');
-  if (width > Math.floor(PNG_MAX_PIXELS / height)) throw new Error('PNG image is too large');
-  if (compression !== 0 || filterMethod !== 0) throw new Error('unsupported PNG compression/filter');
-  if (interlace !== 0) throw new Error('interlaced PNG is not supported');
-  if (bitDepth === 16) throw new Error('16-bit PNG is not supported');
+  if (width < 1 || height < 1) {
+    throw translatedError(
+      ERROR_CODES.DECODE_FAILED,
+      'PNG has invalid dimensions',
+      'error.pngDimensions',
+    );
+  }
+  if (width > Math.floor(PNG_MAX_PIXELS / height)) {
+    throw appError(ERROR_CODES.IMAGE_TOO_LARGE, 'PNG image is too large');
+  }
+  if (compression !== 0 || filterMethod !== 0) {
+    throw appError(ERROR_CODES.UNSUPPORTED_FORMAT, 'unsupported PNG compression/filter');
+  }
+  if (interlace !== 0) {
+    throw translatedError(
+      ERROR_CODES.UNSUPPORTED_FORMAT,
+      'interlaced PNG is not supported',
+      'error.pngInterlaced',
+    );
+  }
+  if (bitDepth === 16) {
+    throw translatedError(
+      ERROR_CODES.UNSUPPORTED_FORMAT,
+      '16-bit PNG is not supported',
+      'error.png16Bit',
+    );
+  }
   if (colorType !== 0 && colorType !== 2 && colorType !== 3 && colorType !== 6) {
-    throw new Error(`unsupported PNG color type ${colorType}`);
+    throw appError(
+      ERROR_CODES.UNSUPPORTED_FORMAT,
+      `unsupported PNG color type ${colorType}`,
+    );
   }
   if ((colorType === 0 || colorType === 2 || colorType === 6) && bitDepth !== 8) {
-    throw new Error(`unsupported PNG bit depth ${bitDepth} for color type ${colorType}`);
+    throw appError(
+      ERROR_CODES.UNSUPPORTED_FORMAT,
+      `unsupported PNG bit depth ${bitDepth} for color type ${colorType}`,
+    );
   }
   if (colorType === 3 && ![1, 2, 4, 8].includes(bitDepth)) {
-    throw new Error(`unsupported indexed PNG bit depth ${bitDepth}`);
+    throw appError(
+      ERROR_CODES.UNSUPPORTED_FORMAT,
+      `unsupported indexed PNG bit depth ${bitDepth}`,
+    );
   }
 
   const bitsPerPixel =
@@ -49,14 +86,29 @@ export async function decodePng(bytes) {
   const expected = (rowBytes + 1) * height;
 
   const idatParts = chunks.filter((chunk) => chunk.type === 'IDAT').map((chunk) => chunk.data);
-  if (idatParts.length === 0) throw new Error('PNG has no IDAT data');
+  if (idatParts.length === 0) {
+    throw translatedError(ERROR_CODES.DECODE_FAILED, 'PNG has no IDAT data', 'error.pngIdat');
+  }
   const raw = await inflateZlib(concatBytes(idatParts), expected);
   if (raw.length !== expected) {
-    throw new Error(`unexpected PNG data length: ${raw.length}, expected ${expected}`);
+    throw appError(
+      ERROR_CODES.DECODE_FAILED,
+      `unexpected PNG data length: ${raw.length}, expected ${expected}`,
+    );
   }
 
-  const pixels = unfilter(raw, width, height, rowBytes, bpp);
-  const data = toRgba(pixels, width, height, rowBytes, colorType, bitDepth, chunks);
+  const checkpoint = options.checkpoint;
+  const pixels = await unfilter(raw, width, height, rowBytes, bpp, checkpoint);
+  const data = await toRgba(
+    pixels,
+    width,
+    height,
+    rowBytes,
+    colorType,
+    bitDepth,
+    chunks,
+    checkpoint,
+  );
 
   return { width, height, data };
 }
@@ -67,9 +119,10 @@ export async function decodePng(bytes) {
  * @param {number} height
  * @param {number} rowBytes
  * @param {number} bpp
- * @returns {Uint8Array}
+ * @param {(() => void|Promise<void>)|undefined} checkpoint
+ * @returns {Promise<Uint8Array>}
  */
-function unfilter(raw, width, height, rowBytes, bpp) {
+async function unfilter(raw, width, height, rowBytes, bpp, checkpoint) {
   const out = new Uint8Array(rowBytes * height);
   for (let y = 0; y < height; y++) {
     const src = y * (rowBytes + 1);
@@ -98,10 +151,11 @@ function unfilter(raw, width, height, rowBytes, bpp) {
           decoded = value + paeth(a, b, c);
           break;
         default:
-          throw new Error(`unsupported PNG filter ${filter}`);
+          throw appError(ERROR_CODES.DECODE_FAILED, `unsupported PNG filter ${filter}`);
       }
       out[dst + x] = decoded & 0xff;
     }
+    if (checkpoint && (y + 1) % 64 === 0) await checkpoint();
   }
   return out;
 }
@@ -129,9 +183,10 @@ function paeth(a, b, c) {
  * @param {number} colorType
  * @param {number} bitDepth
  * @param {{ type:string, data:Uint8Array }[]} chunks
- * @returns {Uint8ClampedArray}
+ * @param {(() => void|Promise<void>)|undefined} checkpoint
+ * @returns {Promise<Uint8ClampedArray>}
  */
-function toRgba(pixels, width, height, rowBytes, colorType, bitDepth, chunks) {
+async function toRgba(pixels, width, height, rowBytes, colorType, bitDepth, chunks, checkpoint) {
   const rgba = new Uint8ClampedArray(width * height * 4);
   const paletteChunk = chunks.find((chunk) => chunk.type === 'PLTE');
   const trnsChunk = chunks.find((chunk) => chunk.type === 'tRNS');
@@ -141,6 +196,7 @@ function toRgba(pixels, width, height, rowBytes, colorType, bitDepth, chunks) {
       const src = y * rowBytes;
       const dst = y * width * 4;
       rgba.set(pixels.subarray(src, src + width * 4), dst);
+      if (checkpoint && (y + 1) % 64 === 0) await checkpoint();
     }
     return rgba;
   }
@@ -155,6 +211,7 @@ function toRgba(pixels, width, height, rowBytes, colorType, bitDepth, chunks) {
         rgba[dst + x * 4 + 2] = pixels[src + x * 3 + 2];
         rgba[dst + x * 4 + 3] = 255;
       }
+      if (checkpoint && (y + 1) % 64 === 0) await checkpoint();
     }
     return rgba;
   }
@@ -170,11 +227,18 @@ function toRgba(pixels, width, height, rowBytes, colorType, bitDepth, chunks) {
         rgba[dst + x * 4 + 2] = value;
         rgba[dst + x * 4 + 3] = 255;
       }
+      if (checkpoint && (y + 1) % 64 === 0) await checkpoint();
     }
     return rgba;
   }
 
-  if (!paletteChunk) throw new Error('indexed PNG is missing PLTE');
+  if (!paletteChunk) {
+    throw translatedError(
+      ERROR_CODES.DECODE_FAILED,
+      'indexed PNG is missing PLTE',
+      'error.pngPlte',
+    );
+  }
   const palette = paletteChunk.data;
   const trns = trnsChunk?.data;
   const maxIndex = 1 << bitDepth;
@@ -193,12 +257,19 @@ function toRgba(pixels, width, height, rowBytes, colorType, bitDepth, chunks) {
         index = (byte >> shift) & (maxIndex - 1);
       }
       const p = index * 3;
-      if (p + 2 >= palette.length) throw new Error('PNG palette index out of range');
+      if (p + 2 >= palette.length) {
+        throw translatedError(
+          ERROR_CODES.DECODE_FAILED,
+          'PNG palette index out of range',
+          'error.pngIndex',
+        );
+      }
       rgba[dst + x * 4] = palette[p];
       rgba[dst + x * 4 + 1] = palette[p + 1];
       rgba[dst + x * 4 + 2] = palette[p + 2];
       rgba[dst + x * 4 + 3] = trns && index < trns.length ? trns[index] : 255;
     }
+    if (checkpoint && (y + 1) % 64 === 0) await checkpoint();
   }
   return rgba;
 }

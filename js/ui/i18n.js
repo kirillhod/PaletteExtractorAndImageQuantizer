@@ -1,5 +1,6 @@
 // @ts-check
 import { MESSAGES } from '../content/messages.js';
+import { ERROR_CODES } from '../core/errors.js';
 import {
   DEFAULT_LOCALE,
   formatMessage,
@@ -186,21 +187,52 @@ export function initI18n() {
   setLocaleMode(mode, { persist: false, announce: false });
 }
 
+const CODE_ERROR_KEYS = {
+  [ERROR_CODES.DECODE_FAILED]: 'error.code.DECODE_FAILED',
+  [ERROR_CODES.UNSUPPORTED_FORMAT]: 'error.code.UNSUPPORTED_FORMAT',
+  [ERROR_CODES.IMAGE_TOO_LARGE]: 'error.code.IMAGE_TOO_LARGE',
+  [ERROR_CODES.FILE_TOO_LARGE]: 'error.code.FILE_TOO_LARGE',
+  [ERROR_CODES.INVALID_PARAMS]: 'error.code.INVALID_PARAMS',
+  [ERROR_CODES.PALETTE_EMPTY]: 'error.code.PALETTE_EMPTY',
+  [ERROR_CODES.PALETTE_TOO_LARGE]: 'error.code.PALETTE_TOO_LARGE',
+  [ERROR_CODES.EXPORT_FAILED]: 'error.code.EXPORT_FAILED',
+  [ERROR_CODES.CANCELLED]: 'error.code.CANCELLED',
+  [ERROR_CODES.INTERNAL]: 'error.code.INTERNAL',
+};
+
 /**
- * Map common core and import errors to localized text. Unknown errors keep their
- * original message so diagnostics are not lost.
+ * Map structured core and import errors to localized text by code/details. Unknown
+ * errors keep their original message so diagnostics are not lost.
  * @param {unknown} error
  * @returns {string}
  */
 export function localizeError(error) {
+  /** @type {{ code?: unknown, message?: unknown, details?: unknown }} */
+  const candidate =
+    error && typeof error === 'object'
+      ? /** @type {{ code?: unknown, message?: unknown, details?: unknown }} */ (error)
+      : { message: error };
   const message =
-    error instanceof Error ? error.message : String(error ?? '').trim();
-  if (!message) return t('error.unknown');
-  if (message in EXACT_ERRORS) return t(EXACT_ERRORS[message]);
-  for (const pattern of ERROR_PATTERNS) {
-    const match = pattern.re.exec(message);
-    if (match) return t(pattern.key, pattern.params(match));
+    typeof candidate.message === 'string'
+      ? candidate.message.trim()
+      : candidate.message === undefined || candidate.message === null
+        ? ''
+        : String(candidate.message).trim();
+  const details =
+    candidate.details && typeof candidate.details === 'object'
+      ? /** @type {{ key?: unknown, params?: unknown }} */ (candidate.details)
+      : null;
+  if (details && typeof details.key === 'string') {
+    const params =
+      details.params && typeof details.params === 'object'
+        ? /** @type {Record<string, unknown>} */ (details.params)
+        : {};
+    return t(details.key, params);
   }
+  if (typeof candidate.code === 'string' && candidate.code in CODE_ERROR_KEYS) {
+    return t(CODE_ERROR_KEYS[candidate.code]);
+  }
+  if (!message) return t('error.unknown');
   return message;
 }
 
@@ -289,94 +321,4 @@ export function localizeDetail(detail) {
   return text;
 }
 
-/** @type {Record<string, string>} */
-const EXACT_ERRORS = {
-  'palette must not be empty': 'error.paletteEmpty',
-  'palette entry not found': 'error.paletteEntryMissing',
-  'locked color cannot be removed': 'error.lockedRemove',
-  'palette must keep at least one color': 'error.paletteKeepOne',
-  'locked color cannot be moved': 'error.lockedMove',
-  'locked color blocks this move': 'error.lockedBlock',
-  'color already exists in the palette': 'error.duplicateColor',
-  'PNG palette file is missing bytes': 'error.palettePngBytes',
-  'palette file is missing text': 'error.paletteTextMissing',
-  'palette PNG must be exactly 1 pixel tall or 1 pixel wide':
-    'error.palettePngShape',
-  'palette PNG must contain 1..256 colors': 'error.palettePngCount',
-  'palette must contain 1..256 colors': 'error.paletteCount',
-  'palette contains an invalid color channel': 'error.paletteChannel',
-  'saved palette name is empty': 'error.savedNameEmpty',
-  'saved palette name is too long': 'error.savedNameLong',
-  'saved palette name matches a built-in palette': 'error.savedNameBuiltin',
-  'saved palette name already exists': 'error.savedNameDuplicate',
-  'saved palette limit reached': 'error.savedLimit',
-  'saved palette data is invalid': 'error.savedInvalid',
-  'saved palette storage is unavailable': 'error.savedStorageUnavailable',
-  'saved palette storage is full': 'error.savedStorageFull',
-  'saved palette not found': 'error.savedMissing',
-  'saved palette colors already exist': 'error.savedColorsExist',
-  'saved palette contains an invalid color': 'error.savedColorInvalid',
-  'not a GIMP palette (missing "GIMP Palette" header)': 'error.gplHeader',
-  'invalid palette JSON': 'error.jsonInvalid',
-  'palette JSON is missing entries': 'error.jsonEntries',
-  'invalid palette entry': 'error.jsonEntry',
-  'invalid RGB(A) palette entry': 'error.jsonRgb',
-  'palette entry needs hex or rgb': 'error.jsonColor',
-  'not a JASC palette (missing JASC-PAL)': 'error.jascHeader',
-  'invalid JASC palette count': 'error.jascCount',
-  'not a PNG: too short': 'error.pngSignatureShort',
-  'not a PNG: bad signature': 'error.pngSignature',
-  'PNG has invalid dimensions': 'error.pngDimensions',
-  'interlaced PNG is not supported': 'error.pngInterlaced',
-  '16-bit PNG is not supported': 'error.png16Bit',
-  'PNG is missing a valid IHDR': 'error.pngIhdr',
-  'PNG has no IDAT data': 'error.pngIdat',
-  'truncated PNG chunk': 'error.pngTruncated',
-  'indexed PNG is missing PLTE': 'error.pngPlte',
-  'PNG palette index out of range': 'error.pngIndex',
-};
 
-/** @type {{ re: RegExp, key: string, params: (match: RegExpExecArray) => Record<string, string> }[]} */
-const ERROR_PATTERNS = [
-  {
-    re: /^invalid hex color: (.+)$/,
-    key: 'error.hexInvalid',
-    params: (match) => ({ hex: match[1] }),
-  },
-  { re: /^palette is limited to \d+ colors$/, key: 'error.paletteFull', params: () => ({}) },
-  {
-    re: /^unsupported palette JSON format: (.+)$/,
-    key: 'error.jsonFormat',
-    params: (match) => ({ format: match[1] }),
-  },
-  {
-    re: /^unsupported palette JSON version: (.+)$/,
-    key: 'error.jsonVersion',
-    params: (match) => ({ version: match[1] }),
-  },
-  {
-    re: /^invalid GPL color: (.+)$/,
-    key: 'error.gplColor',
-    params: (match) => ({ line: match[1] }),
-  },
-  {
-    re: /^unsupported JASC version: (.+)$/,
-    key: 'error.jascVersion',
-    params: (match) => ({ version: match[1] }),
-  },
-  {
-    re: /^missing JASC color (\d+)$/,
-    key: 'error.jascMissing',
-    params: (match) => ({ index: match[1] }),
-  },
-  {
-    re: /^invalid JASC color: (.+)$/,
-    key: 'error.jascColor',
-    params: (match) => ({ line: match[1] }),
-  },
-  {
-    re: /^PNG CRC mismatch in (.+)$/,
-    key: 'error.pngCrc',
-    params: (match) => ({ type: match[1] }),
-  },
-];

@@ -4,6 +4,7 @@ import { formatAsePalette, parseAsePalette } from '../core/formats/ase.js';
 import { formatGplPalette, parseGplPalette } from '../core/formats/gpl.js';
 import { formatHexPalette, parseHexPalette } from '../core/formats/hex.js';
 import { formatPaletteJson, parsePaletteJson } from '../core/formats/json.js';
+import { ERROR_CODES, translatedError } from '../core/errors.js';
 import { baseName } from '../core/pipeline.js';
 import { formatPalPalette, parsePalPalette } from '../core/formats/pal.js';
 import { copyText } from './dom.js';
@@ -162,7 +163,13 @@ export function createExportController(deps) {
     const name = app.name;
     try {
       const full = await deps.decodeFullImage();
-      if (!full) throw new Error(t('error.imageDecode'));
+      if (!full) {
+        throw translatedError(
+          ERROR_CODES.DECODE_FAILED,
+          t('error.imageDecode'),
+          'error.imageDecode',
+        );
+      }
       if (!app.exportBusy || app.exportRequestId !== id) return;
       deps.getWorker().postMessage(
         {
@@ -191,7 +198,13 @@ export function createExportController(deps) {
     const palette = app.palette.map((entry) => ({ ...entry, color: { ...entry.color } }));
     try {
       const full = await deps.decodeFullImage();
-      if (!full) throw new Error(t('error.imageDecode'));
+      if (!full) {
+        throw translatedError(
+          ERROR_CODES.DECODE_FAILED,
+          t('error.imageDecode'),
+          'error.imageDecode',
+        );
+      }
       if (!app.exportBusy || app.exportRequestId !== id) return;
       deps.getWorker().postMessage(
         {
