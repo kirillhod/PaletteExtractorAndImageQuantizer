@@ -36,7 +36,7 @@
  * @typedef {Object} ExtractParams
  * @property {'popularity'|'median-cut'|'wu'|'octree'|'kmeans'} method
  * @property {number} colors
- * @property {'oklab'|'srgb'} space
+ * @property {'oklab'|'srgb'=} space
  * @property {number=} seed
  * @property {number=} maxIters
  * @property {boolean=} refine

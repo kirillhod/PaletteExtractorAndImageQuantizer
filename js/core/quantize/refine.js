@@ -13,7 +13,7 @@ import { oklabToRgb8 } from '../color.js';
  * @param {Histogram} hist
  * @param {RGBA8[]} colors
  * @param {{ space:'oklab'|'srgb', passes?:number }} options
- * @returns {RGBA8[]}
+ * @returns {{ r:number, g:number, b:number, a:number, weight:number }[]}
  */
 export function refinePalette(hist, colors, options) {
   if (colors.length <= 1) return colors;
@@ -62,9 +62,25 @@ export function refinePalette(hist, colors, options) {
     });
   }
 
-  /** @type {Map<number, RGBA8>} */
+  const weights = new Array(centroids.length).fill(0);
+  for (const bin of bins) {
+    const point = coordsOf({ r: bin.r, g: bin.g, b: bin.b, a: 255 }, space);
+    let best = 0;
+    let bestDistance = Infinity;
+    for (let i = 0; i < centroids.length; i++) {
+      const d = distanceSq(point, centroids[i]);
+      if (d < bestDistance) {
+        bestDistance = d;
+        best = i;
+      }
+    }
+    weights[best] += bin.weight;
+  }
+
+  /** @type {Map<number, { r:number, g:number, b:number, a:number, weight:number }>} */
   const unique = new Map();
-  for (const centroid of centroids) {
+  for (let index = 0; index < centroids.length; index++) {
+    const centroid = centroids[index];
     const rgb = space === 'oklab'
       ? oklabToRgb8(centroid.L, centroid.a, centroid.b)
       : {
@@ -73,7 +89,9 @@ export function refinePalette(hist, colors, options) {
           b: clampByte(centroid.b),
         };
     const key = (rgb.r << 16) | (rgb.g << 8) | rgb.b;
-    if (!unique.has(key)) unique.set(key, { ...rgb, a: 255 });
+    const existing = unique.get(key);
+    if (existing) existing.weight += weights[index];
+    else unique.set(key, { ...rgb, a: 255, weight: weights[index] });
   }
   return [...unique.values()];
 }

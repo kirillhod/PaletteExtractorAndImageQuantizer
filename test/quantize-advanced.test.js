@@ -46,6 +46,34 @@ for (const method of methods) {
   });
 }
 
+test('refined palettes keep a positive weight per entry', () => {
+  const image = quadrantsImage(16);
+  for (const method of ['median-cut', 'wu', 'kmeans']) {
+    const palette = extract(image, { method, colors: 4, space: 'oklab' });
+    for (const entry of palette) {
+      assert.ok(Number.isFinite(entry.weight) && entry.weight > 0, `${method} weight`);
+    }
+  }
+});
+
+test('an omitted working space defaults to Oklab for every extractor', () => {
+  const image = makeImage(8, 8, (x, y) => ({ r: x * 36, g: y * 36, b: (x + y) * 18 }));
+  for (const method of ['popularity', 'median-cut', 'wu', 'octree', 'kmeans']) {
+    const omitted = extract(image, { method, colors: 5 });
+    const oklab = extract(image, { method, colors: 5, space: 'oklab' });
+    assert.deepEqual(omitted, oklab, method);
+  }
+});
+
+test('fast extractors skip refinement even when refine is requested', () => {
+  const image = quadrantsImage(8);
+  for (const method of ['popularity', 'octree']) {
+    const plain = extract(image, { method, colors: 4, space: 'oklab' });
+    const refined = extract(image, { method, colors: 4, space: 'oklab', refine: true });
+    assert.deepEqual(refined, plain, method);
+  }
+});
+
 test('Wu works in sRGB as well as Oklab', () => {
   const image = makeImage(8, 8, (x, y) => ({ r: x * 36, g: y * 36, b: (x + y) * 18 }));
   const oklab = extract(image, { method: 'wu', colors: 5, space: 'oklab' });

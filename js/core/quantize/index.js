@@ -19,6 +19,7 @@ export function extractPalette(hist, params) {
   if (!Number.isInteger(colors) || colors < 1 || colors > 256) {
     throw new RangeError('colors must be an integer in 1..256');
   }
+  const space = params.space === 'srgb' ? 'srgb' : 'oklab';
 
   let palette;
   switch (params.method) {
@@ -26,10 +27,10 @@ export function extractPalette(hist, params) {
       palette = extractPopularity(hist, { colors });
       break;
     case 'median-cut':
-      palette = extractMedianCut(hist, { colors, space: params.space });
+      palette = extractMedianCut(hist, { colors, space });
       break;
     case 'wu':
-      palette = extractWu(hist, { colors, space: params.space });
+      palette = extractWu(hist, { colors, space });
       break;
     case 'octree':
       palette = extractOctree(hist, { colors });
@@ -37,7 +38,7 @@ export function extractPalette(hist, params) {
     case 'kmeans':
       palette = extractKMeans(hist, {
         colors,
-        space: params.space,
+        space,
         seed: params.seed ?? 0,
         maxIters: params.maxIters ?? 20,
       });
@@ -46,9 +47,10 @@ export function extractPalette(hist, params) {
       throw new Error(`unsupported extraction method: ${String(params.method)}`);
   }
 
+  const refineAllowed = params.method !== 'popularity' && params.method !== 'octree';
   const refineDefault = params.method === 'median-cut' || params.method === 'wu';
-  if ((params.refine ?? refineDefault) && palette.length > 1) {
-    palette = refinePalette(hist, palette, { space: params.space, passes: 2 });
+  if (refineAllowed && (params.refine ?? refineDefault) && palette.length > 1) {
+    palette = refinePalette(hist, palette, { space, passes: 2 });
   }
   return palette;
 }
