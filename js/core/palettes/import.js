@@ -4,6 +4,7 @@ import { parseHexPalette } from '../formats/hex.js';
 import { parseGplPalette } from '../formats/gpl.js';
 import { parsePalPalette } from '../formats/pal.js';
 import { parsePaletteJson } from '../formats/json.js';
+import { parseAsePalette } from '../formats/ase.js';
 
 /** @typedef {import('../types.js').RGBA8} RGBA8 */
 
@@ -32,7 +33,14 @@ export async function parsePaletteFile(input) {
   }
 
   if (extension === 'ase') {
-    throw new Error('ASE palette import arrives in M3; use .gpl, .pal, .hex, .json or a PNG strip');
+    if (!input.bytes) throw new Error('palette file is missing bytes');
+    const parsed = parseAsePalette(input.bytes);
+    return {
+      name: parsed.name || name,
+      colors: validateColors(parsed.colors),
+      names: parsed.names,
+      format: 'ase',
+    };
   }
 
   if (text === undefined) throw new Error('palette file is missing text');
@@ -60,7 +68,7 @@ export async function parsePaletteFile(input) {
   }
 
   throw new Error(
-    `unsupported palette format "${extension || 'unknown'}"; use .hex, .gpl, .pal, .json or a PNG strip`,
+    `unsupported palette format "${extension || 'unknown'}"; use .hex, .gpl, .pal, .ase, .json or a PNG strip`,
   );
 }
 

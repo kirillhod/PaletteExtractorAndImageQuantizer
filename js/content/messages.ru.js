@@ -246,7 +246,7 @@ export const RU_MESSAGES = {
 
   'targetPalette.label': 'Целевая палитра',
   'targetPalette.tooltip':
-    'Откройте выбор палитры, чтобы указать встроенную палитру или одну из сохранённых. «Загрузить файл палитры» добавляет свои .hex, .gpl, .pal, .json или индексированную PNG-полосу и сохраняет её здесь.',
+    'Откройте выбор палитры, чтобы указать встроенную палитру или одну из сохранённых. «Загрузить файл палитры» добавляет свои .hex, .gpl, .pal, .ase, .json или индексированную PNG-полосу и сохраняет её здесь.',
   'targetPalette.builtinGroup': 'Встроенные',
   'targetPalette.savedGroup': 'Мои палитры',
   'targetPalette.chooseAria': 'Целевая палитра: {name} · {countLabel}. Выбрать палитру.',
@@ -623,8 +623,6 @@ export const RU_MESSAGES = {
   'error.duplicateColor': 'Этот цвет уже есть в палитре.',
   'error.paletteEmpty': 'Палитра не должна быть пустой.',
   'error.palettePngBytes': 'В PNG-файле палитры отсутствуют данные.',
-  'error.paletteAseUnsupported':
-    'Импорт .ase не поддерживается; используйте .gpl, .pal, .hex, .json или PNG-полосу.',
   'error.paletteTextMissing': 'В файле палитры отсутствует текст.',
   'error.palettePngShape':
     'PNG-палитра должна иметь высоту или ширину ровно 1 пиксель.',

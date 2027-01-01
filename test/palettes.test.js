@@ -7,6 +7,7 @@ import { parseHex } from '../js/core/color.js';
 import { BUILTIN_PALETTES } from '../js/core/palettes/builtin.js';
 import { parsePaletteFile } from '../js/core/palettes/import.js';
 import { encodeStripPng } from '../js/core/png/encode.js';
+import { formatAsePalette } from '../js/core/formats/ase.js';
 
 test('built-in palettes have the documented counts and valid hex values', () => {
   const expected = new Map([
@@ -109,6 +110,29 @@ test('imports a vertical PNG palette strip', async () => {
   assert.deepEqual(parsed.colors.map((color) => color.r), [1, 4]);
 });
 
+test('imports an Adobe .ase palette with its group and color names', async () => {
+  const bytes = formatAsePalette(
+    [
+      { r: 10, g: 20, b: 30, a: 255 },
+      { r: 40, g: 50, b: 60, a: 255 },
+    ],
+    'ASE test',
+    ['Deep', 'Slate'],
+  );
+  const parsed = await parsePaletteFile({ name: 'swatches.ase', bytes });
+  assert.equal(parsed.name, 'ASE test');
+  assert.equal(parsed.format, 'ase');
+  assert.deepEqual(parsed.colors, [
+    { r: 10, g: 20, b: 30, a: 255 },
+    { r: 40, g: 50, b: 60, a: 255 },
+  ]);
+  assert.deepEqual(parsed.names, ['Deep', 'Slate']);
+  await assert.rejects(
+    () => parsePaletteFile({ name: 'swatches.ase' }),
+    /missing bytes/,
+  );
+});
+
 test('rejects non-strip PNGs and unsupported formats', async () => {
   const png = await encodeStripPng([{ r: 1, g: 2, b: 3 }]);
   await assert.rejects(
@@ -116,8 +140,8 @@ test('rejects non-strip PNGs and unsupported formats', async () => {
     /PNG|not a PNG/,
   );
   await assert.rejects(
-    () => parsePaletteFile({ name: 'palette.ase', text: 'x' }),
-    /M3/,
+    () => parsePaletteFile({ name: 'palette.txt', text: 'x' }),
+    /unsupported palette format/,
   );
   assert.ok(png.length > 0);
 });

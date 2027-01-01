@@ -306,8 +306,6 @@ const EXACT_ERRORS = {
   'locked color blocks this move': 'error.lockedBlock',
   'color already exists in the palette': 'error.duplicateColor',
   'PNG palette file is missing bytes': 'error.palettePngBytes',
-  'ASE palette import arrives in M3; use .gpl, .pal, .hex, .json or a PNG strip':
-    'error.paletteAseUnsupported',
   'palette file is missing text': 'error.paletteTextMissing',
   'palette PNG must be exactly 1 pixel tall or 1 pixel wide':
     'error.palettePngShape',

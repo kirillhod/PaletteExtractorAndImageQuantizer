@@ -345,7 +345,7 @@
               <div class="peiq-field">
                 <div class="peiq-label-row">
                   <span class="peiq-label" data-i18n="targetPalette.label">Target palette</span>
-                  <button class="peiq-help" type="button" data-i18n-tooltip="targetPalette.tooltip" data-tooltip="Open the palette picker to choose a built-in palette or one of your saved palettes. Load palette file adds your own .hex, .gpl, .pal, .json, or indexed PNG strip.">?</button>
+                  <button class="peiq-help" type="button" data-i18n-tooltip="targetPalette.tooltip" data-tooltip="Open the palette picker to choose a built-in palette or one of your saved palettes. Load palette file adds your own .hex, .gpl, .pal, .ase, .json, or indexed PNG strip.">?</button>
                 </div>
                 <button class="peiq-palette-current" id="palette-choose" type="button" aria-haspopup="dialog" aria-controls="palette-picker-dialog" aria-label="Choose target palette">
                   <span class="peiq-palette-current__swatches" id="palette-current-swatches" aria-hidden="true"></span>
@@ -362,7 +362,7 @@
                 <div class="peiq-palette-actions">
                   <button class="peiq-btn peiq-btn--small" id="import-palette" type="button" data-i18n="palette.importButton">Load palette file…</button>
                 </div>
-                <input id="palette-input" type="file" accept=".hex,.gpl,.pal,.json,.png,image/png" hidden>
+                <input id="palette-input" type="file" accept=".hex,.gpl,.pal,.ase,.json,.png,image/png" hidden>
               </div>
               <p class="peiq-hint" data-i18n="mode.mapHint">Map replaces each pixel with the nearest color in this palette; the right half of the preview shows the result. A transparent index appears only after you choose one.</p>
             </div>

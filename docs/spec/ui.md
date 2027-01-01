@@ -132,8 +132,8 @@ becomes the button’s `aria-label`.
   status line names source, output, and preview sizes when they differ. A resize warning
   appears in the export result.
 - Map: ten built-in target palettes (PICO-8, Game Boy, C64, ZX Spectrum, EGA, NES, CGA,
-  Apple II, MSX, Teletext), "Load palette file…" for `.hex`, `.gpl`, `.pal`, `.json`, and
-  1×N/N×1 PNG strips, transparent index, alpha threshold. Target palette is a button
+  Apple II, MSX, Teletext), "Load palette file…" for `.hex`, `.gpl`, `.pal`, `.ase`, `.json`,
+  and 1×N/N×1 PNG strips, transparent index, alpha threshold. Target palette is a button
   showing the current palette's swatches, name, and color count; it opens the palette
   picker dialog instead of a dropdown. The picker has two tabs, **Built-in** and
   **My palettes**, showing one full-width list at a time so rows can preview all colors

@@ -73,7 +73,7 @@ Reordering changes the exported index order. The preview and reduced PNG keep th
 | MSX | 16 |
 | Teletext | 8 |
 
-- **Import:** `.hex`, `.gpl`, `.pal`, `.json`, or a PNG palette strip (`N×1` or `1×N`), up to 256 colors. Importing saves the palette under **My palettes** in this browser; the palette picker's **My palettes** list removes one or clears all separately.
+- **Import:** `.hex`, `.gpl`, `.pal`, `.ase`, `.json`, or a PNG palette strip (`N×1` or `1×N`), up to 256 colors. Importing saves the palette under **My palettes** in this browser; the palette picker's **My palettes** list removes one or clears all separately.
 - **Saved palettes:** **Target palette** opens a picker with separate **Built-in** and **My palettes** tabs, each row showing a palette name, count, and up to 32 color swatches. Saved palettes hold colors and a name only, stay local (not in share links), and survive **Forget saved session**.
 - **Mapping:** every pixel becomes the nearest color in the target palette. Method and color count apply in Extract mode only; mapping uses the working space from the current settings.
 - **Transparent index:** starts at **None**, so every palette color stays visible. If the image has transparency, indexed export reserves the least-used entry automatically and names it in the result. Pixels mapped to the chosen index become transparent in the preview and in indexed and strip output.

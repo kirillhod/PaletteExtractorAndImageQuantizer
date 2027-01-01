@@ -2023,9 +2023,10 @@ paletteInput?.addEventListener('change', async () => {
   if (!file) return;
 
   try {
-    const isPng = file.name.toLowerCase().endsWith('.png');
-    const bytes = isPng ? new Uint8Array(await file.arrayBuffer()) : undefined;
-    const text = isPng ? undefined : await file.text();
+    const lowerName = file.name.toLowerCase();
+    const isBinary = lowerName.endsWith('.png') || lowerName.endsWith('.ase');
+    const bytes = isBinary ? new Uint8Array(await file.arrayBuffer()) : undefined;
+    const text = isBinary ? undefined : await file.text();
     const parsed = await parsePaletteFile({ name: file.name, text, bytes });
     const name = parsed.name || file.name;
     importedColors = parsed.colors;

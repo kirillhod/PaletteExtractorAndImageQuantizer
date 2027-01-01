@@ -245,7 +245,7 @@ export const EN_MESSAGES = {
 
   'targetPalette.label': 'Target palette',
   'targetPalette.tooltip':
-    'Open the palette picker to choose a built-in palette or one of your saved palettes. Load palette file adds your own .hex, .gpl, .pal, .json, or indexed PNG strip and saves it here.',
+    'Open the palette picker to choose a built-in palette or one of your saved palettes. Load palette file adds your own .hex, .gpl, .pal, .ase, .json, or indexed PNG strip and saves it here.',
   'targetPalette.builtinGroup': 'Built-in',
   'targetPalette.savedGroup': 'My palettes',
   'targetPalette.chooseAria': 'Target palette: {name} · {countLabel}. Choose palette.',
@@ -617,8 +617,6 @@ export const EN_MESSAGES = {
   'error.duplicateColor': 'That color is already in the palette.',
   'error.paletteEmpty': 'The palette must not be empty.',
   'error.palettePngBytes': 'The PNG palette file is missing bytes.',
-  'error.paletteAseUnsupported':
-    'ASE palette import is not supported; use .gpl, .pal, .hex, .json, or a PNG strip.',
   'error.paletteTextMissing': 'The palette file is missing text.',
   'error.palettePngShape': 'The palette PNG must be exactly 1 pixel tall or 1 pixel wide.',
   'error.palettePngCount': 'The palette PNG must contain 1 to 256 colors.',
