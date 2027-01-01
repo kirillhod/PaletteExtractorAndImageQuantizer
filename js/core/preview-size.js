@@ -36,13 +36,26 @@ export function previewSize(width, height) {
     return { width, height, scaled: false };
   }
   const scale = Math.sqrt(PREVIEW_FULL_PIXELS / (width * height));
-  // Rounding can land one pixel above the budget, so step the long edge down until the
-  // product fits. The loop runs at most a couple of times.
   let previewWidth = Math.max(1, Math.round(width * scale));
   let previewHeight = Math.max(1, Math.round(height * scale));
-  while (previewWidth * previewHeight > PREVIEW_FULL_PIXELS && previewWidth > 1) {
-    previewWidth -= 1;
-    previewHeight = Math.max(1, Math.round((height * previewWidth) / width));
+  // Rounding can land above the budget. Trim the longer edge directly so a 1×N or N×1
+  // source (where one side cannot shrink below 1) still fits in one or two passes.
+  while (previewWidth * previewHeight > PREVIEW_FULL_PIXELS) {
+    if (previewWidth >= previewHeight) {
+      if (previewWidth <= 1) break;
+      previewWidth = Math.max(1, Math.floor(PREVIEW_FULL_PIXELS / previewHeight));
+      previewHeight = Math.min(
+        previewHeight,
+        Math.max(1, Math.round((height * previewWidth) / width)),
+      );
+    } else {
+      if (previewHeight <= 1) break;
+      previewHeight = Math.max(1, Math.floor(PREVIEW_FULL_PIXELS / previewWidth));
+      previewWidth = Math.min(
+        previewWidth,
+        Math.max(1, Math.round((width * previewHeight) / height)),
+      );
+    }
   }
   return { width: previewWidth, height: previewHeight, scaled: true };
 }

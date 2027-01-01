@@ -53,6 +53,32 @@ test('the long edge is not fixed at 2048', () => {
   assert.equal(wide.height, 1024);
 });
 
+test('one-pixel-wide or one-pixel-tall sources stay within the budget', () => {
+  for (const [width, height] of [
+    [1, 16_777_216],
+    [16_777_216, 1],
+    [2, 8_000_000],
+    [8_000_000, 2],
+  ]) {
+    const size = previewSize(width, height);
+    assert.equal(size.scaled, true, `${width}x${height}`);
+    assert.ok(
+      size.width * size.height <= PREVIEW_FULL_PIXELS,
+      `${width}x${height} -> ${size.width}x${size.height} over budget`,
+    );
+    assert.ok(
+      size.width * size.height > PREVIEW_FULL_PIXELS * 0.95,
+      `${width}x${height} -> ${size.width}x${size.height} wastes the budget`,
+    );
+    assert.ok(size.width >= 1 && size.height >= 1);
+  }
+  assert.deepEqual(previewSize(1, 16_777_216), {
+    width: 1,
+    height: PREVIEW_FULL_PIXELS,
+    scaled: true,
+  });
+});
+
 test('one pixel over the budget must scale', () => {
   const over = previewSize(2048, 2049);
   assert.equal(over.scaled, true);
