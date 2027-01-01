@@ -59,7 +59,7 @@ export function normalizeLocaleMode(value) {
  * @returns {LocaleMode}
  */
 export function nextLocaleMode(mode) {
-  const index = LOCALE_MODES.indexOf(mode);
+  const index = LOCALE_MODES.indexOf(normalizeLocaleMode(mode));
   return LOCALE_MODES[(index + 1) % LOCALE_MODES.length];
 }
 

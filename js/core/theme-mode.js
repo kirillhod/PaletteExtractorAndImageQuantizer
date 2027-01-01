@@ -27,6 +27,7 @@ export function nextThemeMode(mode) {
  * @returns {'light'|'dark'}
  */
 export function resolveTheme(mode, prefersDark) {
-  if (mode !== 'auto') return mode;
+  const safe = normalizeThemeMode(mode);
+  if (safe !== 'auto') return safe;
   return prefersDark ? 'dark' : 'light';
 }

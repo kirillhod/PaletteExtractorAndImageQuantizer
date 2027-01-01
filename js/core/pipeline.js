@@ -417,7 +417,7 @@ function applyResize(image, resize) {
     resize.side === 'height' ? 'height' : 'width',
     resize.value ?? 0,
   );
-  return resizeImage(image, target, resize.kernel === 'nearest' ? 'nearest' : 'area');
+  return resizeImage(image, target, resize.kernel ?? 'area');
 }
 
 /**

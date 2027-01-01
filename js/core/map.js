@@ -240,6 +240,9 @@ export function mapIndices(image, palette, options = {}) {
     ? null
     : buildExactMap(image, palette, { space });
   const { data, width, height } = image;
+  if (data.length !== width * height * 4) {
+    throw new RangeError('image.data length must be width * height * 4');
+  }
   const indices = new Uint8Array(width * height);
 
   for (let p = 0, i = 0; i < data.length; i += 4, p++) {

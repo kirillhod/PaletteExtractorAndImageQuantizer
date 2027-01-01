@@ -55,10 +55,10 @@ export function resizeImage(image, target, kernel) {
   if (width > image.width || height > image.height) {
     throw new Error('resize must not upscale');
   }
-  if (width === image.width && height === image.height) return image;
   if (kernel !== 'area' && kernel !== 'nearest') {
     throw new Error(`unknown resize kernel: ${kernel}`);
   }
+  if (width === image.width && height === image.height) return image;
 
   const data = new Uint8ClampedArray(width * height * 4);
   if (kernel === 'nearest') {

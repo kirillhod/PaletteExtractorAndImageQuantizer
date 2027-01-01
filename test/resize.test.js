@@ -79,4 +79,6 @@ test('resize rejects an upscale and an unknown kernel', () => {
   assert.throws(() => resizeImage(source, { width: 3, height: 2 }, 'area'), /upscale/);
   // @ts-expect-error -- unknown kernel is a boundary error
   assert.throws(() => resizeImage(source, { width: 1, height: 1 }, 'lanczos'), /kernel/);
+  // @ts-expect-error -- unknown kernel fails even when the size is unchanged
+  assert.throws(() => resizeImage(source, { width: 2, height: 2 }, 'lanczos'), /kernel/);
 });

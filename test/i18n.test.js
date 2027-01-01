@@ -35,6 +35,8 @@ test('manual locale modes override auto detection', () => {
   assert.equal(nextLocaleMode('auto'), 'en');
   assert.equal(nextLocaleMode('en'), 'ru');
   assert.equal(nextLocaleMode('ru'), 'auto');
+  // @ts-expect-error -- unknown values normalize to auto before cycling
+  assert.equal(nextLocaleMode('ru-RU'), 'en');
 });
 
 test('interpolation fills named parameters and leaves missing values empty', () => {

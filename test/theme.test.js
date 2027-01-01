@@ -125,6 +125,10 @@ test('auto follows the system and manual modes always win', () => {
   assert.equal(resolveTheme('auto', false), 'light');
   assert.equal(resolveTheme('light', true), 'light');
   assert.equal(resolveTheme('dark', false), 'dark');
+  // @ts-expect-error -- unknown stored values normalize to auto
+  assert.equal(resolveTheme('sepia', true), 'dark');
+  // @ts-expect-error -- unknown stored values normalize to auto
+  assert.equal(resolveTheme('sepia', false), 'light');
 });
 
 test('the toggle cycles auto, light, dark and back', () => {
