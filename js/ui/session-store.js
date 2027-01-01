@@ -13,7 +13,7 @@ let dbPromise = null;
  */
 function openDatabase() {
   if (dbPromise) return dbPromise;
-  dbPromise = new Promise((resolve, reject) => {
+  const opening = new Promise((resolve, reject) => {
     if (typeof indexedDB === 'undefined') {
       reject(new Error('IndexedDB is unavailable'));
       return;
@@ -27,7 +27,11 @@ function openDatabase() {
     request.onerror = () => reject(request.error ?? new Error('Could not open session storage'));
     request.onblocked = () => reject(new Error('Session storage is blocked'));
   });
-  return dbPromise;
+  dbPromise = opening;
+  opening.catch(() => {
+    if (dbPromise === opening) dbPromise = null;
+  });
+  return opening;
 }
 
 /**
@@ -52,9 +56,15 @@ function withStore(db, mode, run) {
 export async function loadSession() {
   const db = await openDatabase();
   return new Promise((resolve, reject) => {
+    let result = null;
     const tx = db.transaction(STORE, 'readonly');
+    tx.oncomplete = () => resolve(result);
+    tx.onerror = () => reject(tx.error ?? new Error('Session storage transaction failed'));
+    tx.onabort = () => reject(tx.error ?? new Error('Session storage transaction aborted'));
     const request = tx.objectStore(STORE).get(KEY);
-    request.onsuccess = () => resolve(request.result ?? null);
+    request.onsuccess = () => {
+      result = request.result ?? null;
+    };
     request.onerror = () => reject(request.error ?? new Error('Could not read saved session'));
   });
 }
